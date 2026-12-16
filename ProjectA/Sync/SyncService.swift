@@ -1,0 +1,200 @@
+import Foundation
+import SwiftUI
+
+// Состояние связи с компьютером, синхронизация и обновления
+@MainActor
+final class SyncService: ObservableObject {
+    @Published var host: String { didSet { UserDefaults.standard.set(host, forKey: "pc.host") } }
+    @Published var code: String { didSet { UserDefaults.standard.set(code, forKey: "pc.code") } }
+    @Published var repo: String { didSet { UserDefaults.standard.set(repo, forKey: "gh.repo") } }
+    @Published private(set) var pc: PCInfo? = nil
+    @Published private(set) var online = false
+    @Published private(set) var busy = false
+    @Published private(set) var scanning = false
+    @Published private(set) var found: [PCInfo] = []
+    @Published var message = ""
+    @Published var messageIsError = false
+    @Published var pushOffered = false
+    @Published var update: UpdateInfo? = nil
+    @Published private(set) var downloaded: URL? = nil
+    @Published private(set) var checkingUpdate = false
+    @Published var pendingFile: URL? = nil
+
+    private var polling = false
+    private var handledPush: String {
+        get { UserDefaults.standard.string(forKey: "pc.handledPush") ?? "0" }
+        set { UserDefaults.standard.set(newValue, forKey: "pc.handledPush") }
+    }
+
+    init() {
+        host = UserDefaults.standard.string(forKey: "pc.host") ?? ""
+        code = UserDefaults.standard.string(forKey: "pc.code") ?? ""
+        repo = UserDefaults.standard.string(forKey: "gh.repo") ?? ""
+    }
+
+    var paired: Bool { !host.isEmpty && code.count == 6 }
+
+    var pcTitle: String { pc?.name ?? (host.isEmpty ? "Компьютер не выбран" : host) }
+
+    private func say(_ text: String, error: Bool = false) {
+        message = text
+        messageIsError = error
+    }
+
+    // MARK: поиск
+
+    func scan() async {
+        if scanning { return }
+        scanning = true
+        say("Ищу компьютер в сети…")
+        let list = await PCClient.scan()
+        found = list
+        scanning = false
+        if list.isEmpty {
+            say("Не нашёл. Открой Project A на компьютере (Настройки → iPhone) и проверь, что вы в одной сети.", error: true)
+        } else if list.count == 1 {
+            choose(list[0])
+            say("Нашёл: \(list[0].name)")
+        } else {
+            say("Нашёл компьютеров: \(list.count). Выбери свой.")
+        }
+    }
+
+    func choose(_ info: PCInfo) {
+        host = info.host
+        pc = info
+        online = true
+    }
+
+    // тихая проверка связи — раз в несколько секунд, пока приложение открыто
+    func poll() async {
+        if polling || host.isEmpty || busy { return }
+        polling = true
+        let info = await PCClient.hello(host: host, timeout: 2)
+        polling = false
+        if let info = info {
+            pc = info
+            online = true
+            if paired && info.push != "0" && !info.push.isEmpty && info.push != handledPush && !pushOffered {
+                pushOffered = true
+            }
+        } else {
+            online = false
+        }
+    }
+
+    func declinePush() {
+        if let p = pc?.push { handledPush = p }
+        pushOffered = false
+    }
+
+    // MARK: синхронизация
+
+    func pull(_ store: DataStore) async {
+        guard paired else {
+            say("Сначала найди компьютер и введи код", error: true)
+            return
+        }
+        busy = true
+        say("Загружаю с компьютера…")
+        do {
+            let text = try await PCClient.pull(host: host, code: code)
+            let from = try store.applyBundle(text)
+            if let p = pc?.push { handledPush = p }
+            pushOffered = false
+            say("Готово: данные с \(from.isEmpty ? "компьютера" : from) загружены")
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+        busy = false
+    }
+
+    func push(_ store: DataStore) async {
+        guard paired else {
+            say("Сначала найди компьютер и введи код", error: true)
+            return
+        }
+        if store.changedFiles.isEmpty {
+            say("На iPhone нет новых изменений — отправлять нечего")
+            return
+        }
+        busy = true
+        say("Отправляю на компьютер…")
+        do {
+            try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone"))
+            store.markPushed()
+            say("Готово: компьютер обновлён (копия старых данных сохранена там)")
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+        busy = false
+    }
+
+    // MARK: файлы
+
+    func exportFile(_ store: DataStore) -> URL? {
+        let name = "ProjectA-iPhone-\(Days.key(Date())).pab"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do {
+            try store.makeBundle(device: "iPhone").write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            say("Не удалось создать файл: \(error.localizedDescription)", error: true)
+            return nil
+        }
+    }
+
+    func importFile(_ url: URL, _ store: DataStore) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message("Файл не читается") }
+            let from = try store.applyBundle(text)
+            say("Данные из файла загружены" + (from.isEmpty ? "" : " (\(from))"))
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+    }
+
+    // MARK: обновления
+
+    func checkUpdates(fromGitHub: Bool) async {
+        if checkingUpdate { return }
+        checkingUpdate = true
+        downloaded = nil
+        say(fromGitHub ? "Проверяю GitHub…" : "Спрашиваю компьютер…")
+        do {
+            let info: UpdateInfo?
+            if fromGitHub {
+                info = try await PCClient.updateFromGitHub(repo: repo)
+            } else {
+                guard paired else { throw SyncError.message("Сначала подключи компьютер") }
+                info = try await PCClient.updateFromPC(host: host, code: code)
+            }
+            if let info = info, AppInfo.isNewer(info.version, info.build, than: AppInfo.version, AppInfo.build) {
+                update = info
+                say("Есть новая версия \(info.version)" + (info.build > 0 ? " (сборка \(info.build))" : ""))
+            } else {
+                update = nil
+                say(info == nil ? (fromGitHub ? "На GitHub нет сборки .ipa" : "На компьютере не выбрано обновление") : "У тебя последняя версия \(AppInfo.label)")
+            }
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+        checkingUpdate = false
+    }
+
+    func downloadUpdate() async {
+        guard let info = update else { return }
+        checkingUpdate = true
+        say("Скачиваю \(info.version)…")
+        do {
+            downloaded = try await PCClient.download(info, code: code)
+            say("Скачано. Нажми «Установить» и выбери AltStore")
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+        checkingUpdate = false
+    }
+}

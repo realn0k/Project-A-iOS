@@ -1,0 +1,88 @@
+# Сборка Project A для iPhone на облачном Mac GitHub.
+# Запускается сама после каждой отправки изменений (push) и вручную во вкладке Actions.
+# Результат: .ipa в разделе Releases (скачивается прямо на iPhone или на компьютер).
+name: Build IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Код
+        uses: actions/checkout@v4
+
+      - name: XcodeGen
+        run: brew install xcodegen
+
+      - name: Версия
+        id: ver
+        run: |
+          VERSION=$(tr -d ' \r\n' < VERSION)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "Версия $VERSION, сборка ${{ github.run_number }}"
+
+      - name: Проект Xcode
+        run: xcodegen generate
+
+      - name: Сборка
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ProjectA.xcodeproj \
+            -scheme ProjectA \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION=${{ steps.ver.outputs.version }} \
+            CURRENT_PROJECT_VERSION=${{ steps.ver.outputs.build }} \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/ProjectA.app
+
+      - name: Ошибки сборки (если есть)
+        if: failure()
+        run: grep -E "error:" -A3 xcodebuild.log | head -200 || true
+
+      - name: Лог сборки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Упаковка .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ProjectA.app Payload/
+          zip -qry "ProjectA-${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}.ipa" Payload
+          ls -la *.ipa
+
+      - name: Файл .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectA-${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}
+          path: "*.ipa"
+
+      - name: Релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}
+          name: Project A ${{ steps.ver.outputs.version }} (сборка ${{ steps.ver.outputs.build }})
+          body: |
+            Project A для iPhone, версия ${{ steps.ver.outputs.version }}, сборка ${{ steps.ver.outputs.build }}.
+            Установка: открой .ipa в AltStore (или Sideloadly на компьютере). Данные на телефоне сохранятся.
+          files: "*.ipa"
+          make_latest: "true"
