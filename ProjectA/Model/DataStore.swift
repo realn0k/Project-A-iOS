@@ -297,9 +297,10 @@ final class DataStore: ObservableObject {
 
     // MARK: пакет для синхронизации (формат резервной копии компьютера)
 
-    func makeBundle(device: String) -> String {
+    func makeBundle(device: String, auto: Bool = false) -> String {
         var out: [String] = ["PROJECTA-BACKUP 1",
                              "@@META source=iphone",
+                             "@@META auto=\(auto ? "1" : "0")",
                              "@@META app=\(AppInfo.version)",
                              "@@META device=\(Fmt.clean(device))",
                              "@@META created=\(DataStore.stamp(Date()))",
@@ -413,6 +414,27 @@ final class DataStore: ObservableObject {
             changedProfileKeys = []
             UserDefaults.standard.set([String](), forKey: "sync.profileKeys")
         }
+        load()
+    }
+
+    // MARK: полный сброс приложения — как будто его только что установили
+
+    func wipeAll() {
+        let fm = FileManager.default
+        if let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            for u in items { try? fm.removeItem(at: u) }
+        }
+        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let items = try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) {
+            for u in items { try? fm.removeItem(at: u) }
+        }
+        if let items = try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil) {
+            for u in items { try? fm.removeItem(at: u) }
+        }
+        files = [:]
+        changedFiles = []
+        changedProfileKeys = []
+        lastPull = ""
         load()
     }
 

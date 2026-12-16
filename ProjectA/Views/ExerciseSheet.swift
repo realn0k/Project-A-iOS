@@ -13,6 +13,7 @@ struct ExerciseSheet: View {
     @State private var isMax = false
 
     private var info: LibraryExercise? { store.exInfo(ex.id) }
+    @AppStorage(Pref.body3D) private var show3D = true
     private var bodyweight: Bool { info?.bodyweight ?? false }
 
     private struct Point: Identifiable {
@@ -47,6 +48,13 @@ struct ExerciseSheet: View {
                             }
                         }
                         .padding(.vertical, 2)
+                    }
+                    if show3D && !(info.primary.isEmpty && info.secondary.isEmpty) {
+                        Section {
+                            MuscleBodyCard(title: "Какие мышцы работают", exercises: [ex.id], height: 260)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets())
+                        }
                     }
                 }
 

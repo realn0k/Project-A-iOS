@@ -203,6 +203,13 @@ enum Days {
     static let months = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
                          "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"]
 
+    // «Пн, Ср, Пт»
+    static func list(_ days: [Int]) -> String {
+        let d = days.filter { $0 >= 0 && $0 < 7 }.sorted()
+        if d.isEmpty { return "дни не выбраны" }
+        return d.map { short[$0] }.joined(separator: ", ")
+    }
+
     static func key(_ d: Date) -> String { keyFormatter.string(from: d) }
     static func date(_ key: String) -> Date? { keyFormatter.date(from: key) }
     static var today: Date { cal.startOfDay(for: Date()) }

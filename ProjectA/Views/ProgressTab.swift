@@ -6,13 +6,14 @@ struct ProgressTab: View {
     @State private var part = 0
 
     var body: some View {
-        Group {
+        ZStack {
             switch part {
-            case 1: CalendarTab()
-            case 2: BodyWeightView()
-            default: StatsView()
+            case 1: CalendarTab().transition(.opacity)
+            case 2: BodyWeightView().transition(.opacity)
+            default: StatsView().transition(.opacity)
             }
         }
+        .animation(Motion.smooth, value: part)
         .safeAreaInset(edge: .top, spacing: 0) {
             Picker("Раздел", selection: $part) {
                 Text("Сила").tag(0)
@@ -22,7 +23,7 @@ struct ProgressTab: View {
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(Color.appBackground.opacity(0.94))
+            .background(.ultraThinMaterial)
         }
     }
 }
@@ -132,7 +133,7 @@ struct BodyWeightView: View {
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
-        .background(Color.appBackground.ignoresSafeArea())
+        .background(AppBackground())
         .scrollDismissesKeyboard(.interactively)
     }
 

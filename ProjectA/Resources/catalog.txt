@@ -766,3 +766,390 @@ E	4	seated_calf	3	15
 E	4	dead_bug	3	10	
 D	5	Отдых	Отдых		
 D	6	Отдых	Отдых		
+P	cat_home2	Дома: 2 дня на всё тело	Минимум без инвентаря — держать форму дома	tone	beginner	home
+D	0	Отдых	Отдых		
+D	1	Тело A	Всё тело · A		
+E	1	bw_squat	3	15–20	
+E	1	pushup	3	8–15	
+E	1	inverted_row	3	8–12	
+E	1	bw_lunges	3	10–12	
+E	1	plank	3	30–45 с	
+D	2	Отдых	Отдых		
+D	3	Отдых	Отдых		
+D	4	Тело B	Всё тело · B		
+E	4	glute_bridge	3	15–20	
+E	4	pike_pushup	3	8–12	
+E	4	superman	3	12–15	
+E	4	reverse_lunge	3	10	
+E	4	dead_bug	3	10–12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_gvt4	Немецкий объём 10×10	4 дня, по 10 подходов в главных упражнениях — для массы	mass	advanced	gym
+D	0	Грудь+Сп	Грудь + спина		
+E	0	db_press	10	10	
+E	0	seated_row	10	10	
+E	0	incline_db_fly	3	10–12	
+E	0	lat_pulldown	3	10–12	
+D	1	Ноги	Ноги + пресс		
+E	1	squat	10	10	
+E	1	leg_curl	10	10	
+E	1	calf_raise	3	15	
+E	1	hanging_knee	3	12	
+D	2	Отдых	Отдых		
+D	3	Руки	Руки		
+E	3	close_bench	10	10	
+E	3	ez_curl	10	10	
+E	3	rope_pushdown	3	12	
+E	3	hammer_curl	3	12	
+D	4	Плечи	Плечи + спина		
+E	4	db_ohp	10	10	
+E	4	chinup	10	6–10	
+E	4	lateral_raise	3	12–15	
+E	4	face_pull	3	15	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ul_str4	Верх / Низ: сила	4 дня: тяжёлая база на 3–6 повторений	strength	intermediate	gym
+D	0	Верх	Верх · сила		
+E	0	bench	5	3–5	
+E	0	pendlay_row	5	3–5	
+E	0	ohp	3	5–6	
+E	0	neutral_pullup	3	6–8	
+E	0	close_bench	2	6–8	
+D	1	Низ	Низ · сила		
+E	1	squat	5	3–5	
+E	1	romanian_dl	3	5–6	
+E	1	leg_press	3	8	
+E	1	calf_raise	3	8–10	
+E	1	ab_wheel	3	8–10	
+D	2	Отдых	Отдых		
+D	3	Верх	Верх · объём		
+E	3	incline_press	4	6–8	
+E	3	barbell_row	4	6–8	
+E	3	db_ohp	3	8	
+E	3	lat_pulldown	3	8–10	
+E	3	ez_curl	3	8	
+D	4	Низ	Низ · тяга		
+E	4	deadlift	5	3	
+E	4	front_squat	3	5–6	
+E	4	good_morning	3	8	
+E	4	leg_curl	3	8–10	
+E	4	pallof_press	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_busy2	Занятому: 2 × 45 минут	Две плотные тренировки на всё тело для занятых	mass	intermediate	gym
+D	0	Отдых	Отдых		
+D	1	Тело A	Всё тело · A		
+E	1	squat	3	6–8	
+E	1	bench	3	6–8	
+E	1	lat_pulldown	3	8–10	
+E	1	lateral_raise	3	12–15	
+E	1	ez_curl	2	10	
+D	2	Отдых	Отдых		
+D	3	Отдых	Отдых		
+D	4	Тело B	Всё тело · B		
+E	4	romanian_dl	3	8	
+E	4	db_ohp	3	8–10	
+E	4	seated_row	3	8–10	
+E	4	walking_lunge	2	10	
+E	4	rope_pushdown	2	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ppl5	Push / Pull / Legs + Верх / Низ	5 дней: PPL и верх/низ — каждая мышца дважды	mass	intermediate	gym
+D	0	Push	Грудь + плечи + трицепс		
+E	0	bench	4	6–8	
+E	0	incline_db_fly	3	10–12	
+E	0	db_ohp	3	8–10	
+E	0	cable_lateral	3	12–15	
+E	0	rope_pushdown	3	10–12	
+D	1	Pull	Спина + бицепс		
+E	1	pullup	4	6–10	
+E	1	pendlay_row	3	6–8	
+E	1	machine_row	3	10–12	
+E	1	reverse_pec_deck	3	15	
+E	1	incline_db_curl	3	10–12	
+D	2	Ноги	Ноги + пресс		
+E	2	squat	4	6–8	
+E	2	db_rdl	3	8–10	
+E	2	leg_ext	3	12	
+E	2	leg_curl	3	12	
+E	2	calf_raise	4	12–15	
+D	3	Отдых	Отдых		
+D	4	Верх	Верх		
+E	4	incline_press	3	8–10	
+E	4	single_arm_pulldown	3	10–12	
+E	4	machine_shoulder_press	3	10	
+E	4	hammer_curl	3	12	
+E	4	cable_overhead_ext	3	12	
+D	5	Низ	Низ		
+E	5	hack_squat	3	8–10	
+E	5	hip_thrust	3	8–10	
+E	5	walking_lunge	3	10	
+E	5	seated_calf	3	15	
+E	5	hanging_knee	3	12	
+D	6	Отдых	Отдых		
+P	cat_girls3	Для девушек: всё тело	3 дня: ягодицы, ноги и подтянутый верх	tone	beginner	gym
+D	0	Тело A	Ягодицы + верх		
+E	0	hip_thrust	3	10–12	
+E	0	goblet_squat	3	10–12	
+E	0	lat_pulldown	3	10–12	
+E	0	db_press	3	10–12	
+E	0	dead_bug	3	10	
+D	1	Отдых	Отдых		
+D	2	Тело B	Ноги + спина		
+E	2	db_rdl	3	10–12	
+E	2	reverse_lunge	3	10	
+E	2	machine_row	3	12	
+E	2	cable_lateral	3	12–15	
+E	2	glute_kickback	3	12–15	
+D	3	Отдых	Отдых		
+D	4	Тело C	Ягодицы + руки		
+E	4	leg_press	3	12	
+E	4	cable_pull_through	3	12–15	
+E	4	abductor	3	15	
+E	4	rope_pushdown	3	12	
+E	4	db_curl	3	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_glutes5	Ягодицы: 5 дней	Высокий объём на ягодицы и ноги, верх — для баланса	tone	advanced	gym
+D	0	Ягодицы	Ягодицы · тяжело		
+E	0	hip_thrust	4	6–8	
+E	0	romanian_dl	3	8	
+E	0	bulgarian	3	8–10	
+E	0	abductor	3	15–20	
+D	1	Верх	Спина + плечи		
+E	1	lat_pulldown	3	10	
+E	1	machine_row	3	10–12	
+E	1	db_ohp	3	10	
+E	1	lateral_raise	3	15	
+E	1	face_pull	3	15	
+D	2	Ноги	Квадрицепсы + ягодицы		
+E	2	squat	4	6–8	
+E	2	walking_lunge	3	10	
+E	2	leg_ext	3	12–15	
+E	2	frog_pump	3	20–30	
+D	3	Отдых	Отдых		
+D	4	Ягодицы	Ягодицы · объём		
+E	4	glute_bridge	4	12	
+E	4	single_leg_rdl	3	10	
+E	4	cable_pull_through	3	15	
+E	4	glute_kickback	3	15	
+E	4	leg_curl	3	12	
+D	5	Верх	Грудь + руки + пресс		
+E	5	db_press	3	10	
+E	5	cable_fly	3	12	
+E	5	rope_pushdown	3	12	
+E	5	db_curl	3	12	
+E	5	hollow_hold	3	30 с	
+D	6	Отдых	Отдых		
+P	cat_calis4	Калистеника: 4 дня	Турник, брусья и свой вес — сила и рельеф	strength	intermediate	home
+D	0	Тяни	Спина + бицепс		
+E	0	pullup	5	5–8	
+E	0	chinup	3	6–8	
+E	0	inverted_row	3	10–12	
+E	0	hanging_knee	3	12	
+D	1	Ноги	Ноги		
+E	1	bw_squat	4	20	
+E	1	bulgarian	3	10–12	
+E	1	nordic_curl	3	4–6	
+E	1	jump_squat	3	10	
+E	1	side_plank	3	30 с	
+D	2	Отдых	Отдых		
+D	3	Жми	Грудь + плечи + трицепс		
+E	3	dips	5	8–12	
+E	3	pushup	3	15–20	
+E	3	pike_pushup	3	8–10	
+E	3	diamond_pushup	3	10–12	
+D	4	Сила	Всё тело · сила		
+E	4	handstand_pushup	4	3–6	
+E	4	neutral_pullup	4	5–8	
+E	4	sissy_squat	3	8–12	
+E	4	hollow_hold	3	30–45 с	
+E	4	v_up	3	10–12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_athlete3	Атлет: сила и выносливость	3 дня: база, кор и кондиции	tone	intermediate	gym
+D	0	Сила	Сила · всё тело		
+E	0	front_squat	4	5	
+E	0	bench	4	5	
+E	0	pendlay_row	4	5	
+E	0	pallof_press	3	10	
+D	1	Отдых	Отдых		
+D	2	Мощь	Взрыв + кондиции		
+E	2	kb_swing	4	15	
+E	2	jump_squat	3	8	
+E	2	landmine_press	3	8	
+E	2	sled_push	4	20–30 с	
+E	2	battle_ropes	4	30 с	
+D	3	Отдых	Отдых		
+D	4	Объём	Объём · всё тело		
+E	4	deadlift	3	5	
+E	4	neutral_pullup	3	8	
+E	4	db_ohp	3	8–10	
+E	4	walking_lunge	3	12	
+E	4	woodchop	3	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_cut5	Сушка: 5 дней	Силовые + кардио: сохраняем мышцы, сжигаем жир	fat	advanced	gym
+D	0	Верх	Верх		
+E	0	bench	4	6–8	
+E	0	barbell_row	4	6–8	
+E	0	db_ohp	3	10	
+E	0	lat_pulldown	3	10–12	
+E	0	stairmaster	1	15–20 мин	
+D	1	Низ	Низ		
+E	1	squat	4	6–8	
+E	1	romanian_dl	3	8–10	
+E	1	walking_lunge	3	12	
+E	1	calf_raise	3	15	
+E	1	bike	1	20 мин	
+D	2	Кардио	Кардио + пресс		
+E	2	hiit	1	15–20 мин	
+E	2	hollow_hold	3	30 с	
+E	2	reverse_crunch	3	15	
+E	2	woodchop	3	12	
+D	3	Отдых	Отдых		
+D	4	Push	Грудь + плечи + трицепс		
+E	4	incline_press	3	8–10	
+E	4	db_press	3	10–12	
+E	4	cable_lateral	3	15	
+E	4	rope_pushdown	3	12	
+E	4	battle_ropes	4	30 с	
+D	5	Pull	Спина + бицепс + ноги		
+E	5	pullup	3	6–10	
+E	5	machine_row	3	10–12	
+E	5	hip_thrust	3	10	
+E	5	incline_db_curl	3	12	
+E	5	elliptical	1	20 мин	
+D	6	Отдых	Отдых		
+P	cat_arms5	Акцент на руки	5 дней: полноценный сплит с отдельным днём рук	mass	intermediate	gym
+D	0	Грудь	Грудь + трицепс		
+E	0	bench	4	6–8	
+E	0	incline_db_fly	3	10–12	
+E	0	dips	3	8–12	
+E	0	rope_pushdown	3	10–12	
+D	1	Спина	Спина + бицепс		
+E	1	pullup	4	6–10	
+E	1	barbell_row	4	8	
+E	1	seated_row	3	10–12	
+E	1	spider_curl	3	10–12	
+D	2	Ноги	Ноги + пресс		
+E	2	squat	4	6–8	
+E	2	romanian_dl	3	8–10	
+E	2	leg_press	3	12	
+E	2	calf_raise	4	12–15	
+E	2	hanging_knee	3	12	
+D	3	Отдых	Отдых		
+D	4	Плечи	Плечи		
+E	4	ohp	4	6–8	
+E	4	cable_lateral	4	12–15	
+E	4	reverse_pec_deck	3	15	
+E	4	shrug	3	12	
+D	5	Руки	Руки		
+E	5	close_bench	4	6–8	
+E	5	ez_curl	4	8–10	
+E	5	cable_overhead_ext	3	12	
+E	5	incline_db_curl	3	10–12	
+E	5	kickback	3	12–15	
+E	5	zottman_curl	3	10–12	
+E	5	reverse_curl	2	12	
+D	6	Отдых	Отдых		
+P	cat_shoulders4	Широкие плечи и спина	4 дня с акцентом на дельты и широчайшие	mass	intermediate	gym
+D	0	Верх A	Плечи + спина		
+E	0	ohp	4	6–8	
+E	0	pullup	4	6–10	
+E	0	cable_lateral	4	12–15	
+E	0	reverse_pec_deck	3	15	
+E	0	hammer_curl	3	12	
+D	1	Низ	Ноги		
+E	1	squat	4	6–8	
+E	1	romanian_dl	3	8–10	
+E	1	leg_ext	3	12	
+E	1	seated_calf	3	15	
+D	2	Отдых	Отдых		
+D	3	Верх B	Грудь + спина + плечи		
+E	3	incline_press	4	8–10	
+E	3	single_arm_pulldown	3	10–12	
+E	3	landmine_press	3	10	
+E	3	lateral_raise	4	15–20	
+E	3	rope_pushdown	3	12	
+D	4	Низ	Ноги + пресс		
+E	4	deadlift	3	5	
+E	4	walking_lunge	3	10	
+E	4	leg_curl	3	12	
+E	4	ab_wheel	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_soft40	Мягкий старт 40+	3 дня в тренажёрах: суставы в безопасности	tone	beginner	gym
+D	0	Тело A	Всё тело · A		
+E	0	leg_press	3	12	
+E	0	chest_press_machine	3	12	
+E	0	machine_row	3	12	
+E	0	pallof_press	2	10	
+E	0	bike	1	15 мин	
+D	1	Отдых	Отдых		
+D	2	Тело B	Всё тело · B		
+E	2	smith_squat	3	10–12	
+E	2	lat_pulldown	3	12	
+E	2	machine_shoulder_press	3	12	
+E	2	leg_curl	3	12	
+E	2	walk	1	20 мин	
+D	3	Отдых	Отдых		
+D	4	Тело C	Всё тело · C		
+E	4	db_rdl	3	10–12	
+E	4	db_press	3	10–12	
+E	4	seated_row	3	12	
+E	4	glute_bridge	3	15	
+E	4	elliptical	1	15 мин	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_powerlift4	Пауэрлифтинг: 4 дня	Присед, жим и становая — подготовка к максимуму	strength	advanced	gym
+D	0	Присед	Присед · тяжело		
+E	0	squat	5	3	
+E	0	pendlay_row	4	5	
+E	0	good_morning	3	6	
+E	0	ab_wheel	3	8	
+D	1	Жим	Жим · тяжело		
+E	1	bench	5	3	
+E	1	close_bench	3	5	
+E	1	pullup	4	6	
+E	1	face_pull	3	15	
+D	2	Отдых	Отдых		
+D	3	Тяга	Становая · тяжело		
+E	3	deadlift	5	2–3	
+E	3	front_squat	3	5	
+E	3	rack_pull	2	5	
+E	3	pallof_press	3	10	
+D	4	Объём	Жим · объём		
+E	4	incline_press	4	6	
+E	4	ohp	3	6	
+E	4	barbell_row	4	8	
+E	4	rope_pushdown	3	12	
+E	4	hammer_curl	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_fitcardio4	Силовые + кардио: 4 дня	Форма, выносливость и расход калорий	fat	intermediate	gym
+D	0	Тело A	Силовая · всё тело		
+E	0	goblet_squat	3	12	
+E	0	db_press	3	10–12	
+E	0	lat_pulldown	3	12	
+E	0	reverse_lunge	3	10	
+E	0	bike	1	20 мин	
+D	1	Кардио	Интервалы + пресс		
+E	1	hiit	1	15–20 мин	
+E	1	mountain_climber	3	45 с	
+E	1	v_up	3	12	
+E	1	side_plank	3	30 с	
+D	2	Отдых	Отдых		
+D	3	Тело B	Силовая · всё тело		
+E	3	db_rdl	3	10–12	
+E	3	db_ohp	3	10–12	
+E	3	machine_row	3	12	
+E	3	step_up	3	10	
+E	3	stairmaster	1	15 мин	
+D	4	Отдых	Отдых		
+D	5	Кардио	Длинное кардио		
+E	5	elliptical	1	30–40 мин	
+E	5	kb_swing	4	15	
+E	5	battle_ropes	4	30 с	
+E	5	hollow_hold	3	30 с	
+D	6	Отдых	Отдых		

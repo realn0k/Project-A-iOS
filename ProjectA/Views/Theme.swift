@@ -35,21 +35,22 @@ enum Palette {
 
     static let bgKeys = ["dark", "black", "graphite", "midnight"]
     static let bgNames = ["Тёмный", "Чёрный", "Графит", "Полночь"]
-    // фон, карточка, карточка выше
+    // верх окна, низ окна, карточка, карточка выше — как на компьютере
     static let bgHex: [[UInt32]] = [
-        [0x000000, 0x1C1C1E, 0x2C2C2E],
-        [0x000000, 0x111113, 0x222225],
-        [0x1D1D21, 0x303035, 0x3E3E44],
-        [0x080C17, 0x1B2337, 0x29344F]
+        [0x17171A, 0x0B0B0C, 0x1C1C1E, 0x2C2C2E],
+        [0x080808, 0x000000, 0x131315, 0x242427],
+        [0x2A2A2F, 0x1D1D21, 0x303035, 0x3E3E44],
+        [0x151C2E, 0x080C17, 0x1B2337, 0x29344F]
     ]
 
     static var accentIndex = 0
     static var bgIndex = 0
 
     static var accent: Color { Color(hex: accentHex[accentIndex]) }
-    static var background: Color { Color(hex: bgHex[bgIndex][0]) }
-    static var card: Color { Color(hex: bgHex[bgIndex][1]) }
-    static var cardHigh: Color { Color(hex: bgHex[bgIndex][2]) }
+    static var top: Color { Color(hex: bgHex[bgIndex][0]) }
+    static var background: Color { Color(hex: bgHex[bgIndex][1]) }
+    static var card: Color { Color(hex: bgHex[bgIndex][2]) }
+    static var cardHigh: Color { Color(hex: bgHex[bgIndex][3]) }
 
     static func apply(accent: String, background: String) {
         accentIndex = accentKeys.firstIndex(of: accent) ?? 0
@@ -57,15 +58,61 @@ enum Palette {
     }
 }
 
-extension View {
-    // списки и формы в цветах выбранного фона
-    func themedList() -> some View {
-        self.scrollContentBackground(.hidden)
-            .background(Color.appBackground.ignoresSafeArea())
+// Переключатели функций этого iPhone (Ещё → Функции)
+enum Pref {
+    static let tabNutrition = "ui.tab.nutrition"
+    static let tabSupplements = "ui.tab.supps"
+    static let body3D = "ui.body3d"
+    static let bodyRotate = "ui.body3d.rotate"
+    static let targets = "ui.targets"
+    static let lastResult = "ui.last"
+    static let notes = "ui.notes"
+    static let animations = "ui.anim"
+    static let haptics = "ui.haptics"
+    static let glow = "ui.glow"
+    static let weekStrip = "ui.week"
+    static let celebrate = "ui.celebrate"
+    static let onboarded = "onboarded"
+
+    static let all = [tabNutrition, tabSupplements, body3D, bodyRotate, targets, lastResult, notes,
+                      animations, haptics, glow, weekStrip, celebrate]
+
+    static func bool(_ key: String, _ def: Bool = true) -> Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? def
     }
 }
 
-// карточка в стиле iOS
+// Плавность: все анимации приложения идут через Motion — их можно выключить в настройках
+enum Motion {
+    static var on: Bool { Pref.bool(Pref.animations) }
+    static var spring: Animation? { on ? .spring(response: 0.42, dampingFraction: 0.82) : nil }
+    static var bouncy: Animation? { on ? .spring(response: 0.36, dampingFraction: 0.62) : nil }
+    static var smooth: Animation? { on ? .easeInOut(duration: 0.3) : nil }
+    static var slow: Animation? { on ? .spring(response: 0.7, dampingFraction: 0.86) : nil }
+
+    static func run(_ animation: Animation?, _ body: () -> Void) {
+        withAnimation(animation) { body() }
+    }
+}
+
+// фон как на компьютере: мягкий градиент сверху вниз и свечение цвета акцента
+struct AppBackground: View {
+    @AppStorage(Pref.glow) private var glow = true
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Palette.top, Palette.background], startPoint: .top, endPoint: .bottom)
+            if glow {
+                RadialGradient(colors: [Palette.accent.opacity(0.22), Palette.accent.opacity(0)],
+                               center: UnitPoint(x: 0.5, y: -0.08), startRadius: 0, endRadius: 420)
+                    .blendMode(.plusLighter)
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// карточка в стиле iOS с тонкой рамкой, как на компьютере
 struct CardModifier: ViewModifier {
     var padding: CGFloat = 16
 
@@ -73,12 +120,57 @@ struct CardModifier: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.card)
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            )
+    }
+}
+
+// появление снизу с лёгким пружинным движением
+struct AppearModifier: ViewModifier {
+    let delay: Double
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 18)
+            .scaleEffect(shown ? 1 : 0.985, anchor: .top)
+            .onAppear {
+                if shown { return }
+                if Motion.on {
+                    withAnimation(.spring(response: 0.55, dampingFraction: 0.86).delay(delay)) { shown = true }
+                } else {
+                    shown = true
+                }
+            }
+    }
+}
+
+// кнопка-карточка: чуть сжимается при нажатии
+struct PressStyle: ButtonStyle {
+    var scale: CGFloat = 0.965
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && Motion.on ? scale : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(Motion.on ? .spring(response: 0.25, dampingFraction: 0.7) : nil, value: configuration.isPressed)
     }
 }
 
 extension View {
     func card(_ padding: CGFloat = 16) -> some View { modifier(CardModifier(padding: padding)) }
+
+    func appear(_ delay: Double = 0) -> some View { modifier(AppearModifier(delay: delay)) }
+
+    // списки и формы в цветах выбранного фона
+    func themedList() -> some View {
+        self.scrollContentBackground(.hidden)
+            .background(AppBackground())
+    }
 }
 
 struct Caption: View {
@@ -96,9 +188,12 @@ struct Caption: View {
 
 @MainActor
 enum Haptic {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func done() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-    static func error() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+    private static var on: Bool { Pref.bool(Pref.haptics) }
+    static func tap() { if on { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
+    static func soft() { if on { UIImpactFeedbackGenerator(style: .soft).impactOccurred() } }
+    static func done() { if on { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } }
+    static func success() { if on { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
+    static func error() { if on { UINotificationFeedbackGenerator().notificationOccurred(.error) } }
 }
 
 // круг-галочка «сделал»

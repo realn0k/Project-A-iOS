@@ -89,6 +89,7 @@ struct Questionnaire {
     var goal = ""
     var level = ""
     var days = 3
+    var weekDays: [Int] = []          // выбранные дни недели (0 — понедельник)
     var perKg: Double = 1.8
     var customPerKg = false
 }
@@ -181,7 +182,7 @@ enum Generator {
         }
     }
 
-    private static func schedule(_ days: Int) -> [Int] {
+    static func schedule(_ days: Int) -> [Int] {
         switch days {
         case 2: return [0, 3]
         case 3: return [0, 2, 4]
@@ -192,8 +193,13 @@ enum Generator {
     }
 
     static func generate(_ q: Questionnaire) -> [TrainingProgram] {
-        let days = max(2, min(6, q.days))
-        let sched = schedule(days)
+        var days = max(2, min(6, q.days))
+        var sched = schedule(days)
+        let chosen = Array(Set(q.weekDays.filter { $0 >= 0 && $0 < 7 })).sorted()
+        if chosen.count >= 2 && chosen.count <= 6 {
+            sched = chosen
+            days = chosen.count
+        }
         let name = q.name.trimmingCharacters(in: .whitespaces)
         var result: [TrainingProgram] = []
         for (vi, v) in variants(days, female: q.sex == "f").enumerated() {

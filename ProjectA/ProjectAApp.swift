@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 // уведомления показываются и когда приложение открыто
@@ -57,9 +58,14 @@ struct RootView: View {
     @EnvironmentObject var store: DataStore
     @EnvironmentObject var sync: SyncService
     @EnvironmentObject var lock: LockManager
+    @EnvironmentObject var rest: RestTimer
     @Environment(\.scenePhase) private var phase
     @State private var tab = 0
     @State private var rescheduleTask: Task<Void, Never>? = nil
+    @State private var autoTask: Task<Void, Never>? = nil
+    @AppStorage(Pref.tabNutrition) private var showNutrition = true
+    @AppStorage(Pref.tabSupplements) private var showSupplements = true
+    @AppStorage(Pref.onboarded) private var onboarded = false
     private let poller = Timer.publish(every: 6, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -68,12 +74,16 @@ struct RootView: View {
                 TodayView(openSync: { tab = 4 })
                     .tabItem { Label("Тренировка", systemImage: "dumbbell.fill") }
                     .tag(0)
-                NutritionView()
-                    .tabItem { Label("Питание", systemImage: "fork.knife") }
-                    .tag(1)
-                SupplementsView()
-                    .tabItem { Label("Добавки", systemImage: "pills.fill") }
-                    .tag(2)
+                if showNutrition {
+                    NutritionView()
+                        .tabItem { Label("Питание", systemImage: "fork.knife") }
+                        .tag(1)
+                }
+                if showSupplements {
+                    SupplementsView()
+                        .tabItem { Label("Добавки", systemImage: "pills.fill") }
+                        .tag(2)
+                }
                 ProgressTab()
                     .tabItem { Label("Прогресс", systemImage: "chart.bar.fill") }
                     .tag(3)
@@ -93,16 +103,39 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: lock.locked)
+        .fullScreenCover(isPresented: onboardingBinding) {
+            OnboardingView()
+                .environmentObject(store)
+                .environmentObject(sync)
+                .environmentObject(rest)
+                .environmentObject(lock)
+                .preferredColorScheme(.dark)
+                .tint(store.accent)
+        }
         .onAppear {
+            checkOnboarding()
             RestTimer.askPermission()
-            Task { @MainActor in await sync.poll() }
+            Task { @MainActor in
+                if sync.autoOn { await sync.autoSync(store) } else { await sync.poll() }
+            }
             Reminders.reschedule(store)
         }
         .onReceive(poller) { _ in
-            if phase == .active { Task { @MainActor in await sync.poll() } }
+            guard phase == .active else { return }
+            Task { @MainActor in
+                if sync.mode == "live" && sync.autoOn {
+                    await sync.autoSync(store)
+                } else {
+                    await sync.poll()
+                }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openTab)) { _ in
-            tab = UserDefaults.standard.integer(forKey: "openTab")
+            switchTab(UserDefaults.standard.integer(forKey: "openTab"))
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .appReset)) { _ in
+            tab = 0
+            Reminders.reschedule(store)
         }
         .onChange(of: store.revision) { _, _ in
             // напоминания пересчитываются после изменений (с небольшой задержкой)
@@ -111,16 +144,40 @@ struct RootView: View {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 if !Task.isCancelled { Reminders.reschedule(store) }
             }
+            // режим «Сразу»: изменения уходят на компьютер через полторы секунды тишины
+            if sync.mode == "live" && sync.autoOn && !store.changedFiles.isEmpty {
+                autoTask?.cancel()
+                autoTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    if !Task.isCancelled { await sync.autoSync(store) }
+                }
+            }
+        }
+        .onChange(of: showNutrition) { _, on in
+            if !on && tab == 1 { tab = 0 }
+        }
+        .onChange(of: showSupplements) { _, on in
+            if !on && tab == 2 { tab = 0 }
         }
         .onChange(of: phase) { _, newPhase in
             switch newPhase {
             case .active:
                 lock.willEnterForeground()
-                Task { @MainActor in await sync.poll() }
+                Task { @MainActor in
+                    if sync.autoOn { await sync.autoSync(store) } else { await sync.poll() }
+                }
                 Reminders.reschedule(store)
             case .background:
                 lock.didEnterBackground()
                 Reminders.reschedule(store)
+                if sync.autoOn && !store.changedFiles.isEmpty {
+                    // успеть отправить изменения, пока iPhone сворачивает приложение
+                    let bg = UIApplication.shared.beginBackgroundTask(withName: "pa.sync", expirationHandler: nil)
+                    Task { @MainActor in
+                        await sync.autoSync(store, pushOnly: true)
+                        if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) }
+                    }
+                }
             default:
                 break
             }
@@ -145,5 +202,29 @@ struct RootView: View {
 
     private var pendingFileBinding: Binding<Bool> {
         Binding(get: { sync.pendingFile != nil }, set: { if !$0 { sync.pendingFile = nil } })
+    }
+
+    // приветствие — только при первом запуске; кто обновился с прошлой версии, его не увидит
+    private var onboardingBinding: Binding<Bool> {
+        Binding(get: {
+            if onboarded || lock.locked { return false }
+            let fresh = !store.everSynced && store.programsAreDefault && store.visits.isEmpty
+            return fresh || UserDefaults.standard.bool(forKey: "onboard.checked")
+        }, set: { if !$0 { onboarded = true } })
+    }
+
+    private func checkOnboarding() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "onboard.checked") { return }
+        d.set(true, forKey: "onboard.checked")
+        if store.everSynced || !store.programsAreDefault || !store.visits.isEmpty {
+            onboarded = true
+        }
+    }
+
+    private func switchTab(_ t: Int) {
+        if t == 1 && !showNutrition { tab = 0; return }
+        if t == 2 && !showSupplements { tab = 0; return }
+        tab = t
     }
 }

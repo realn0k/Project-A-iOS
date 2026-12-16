@@ -20,6 +20,28 @@ final class SyncService: ObservableObject {
     @Published private(set) var checkingUpdate = false
     @Published var pendingFile: URL? = nil
 
+    // автосинхронизация: off — вручную, open — при открытии и сворачивании, live — сразу после каждого изменения
+    @Published var mode: String { didSet { UserDefaults.standard.set(mode, forKey: "sync.mode") } }
+    @Published private(set) var autoStatus = ""
+    @Published private(set) var autoBusy = false
+    private var lastPCStamp: String {
+        get { UserDefaults.standard.string(forKey: "sync.pcStamp") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "sync.pcStamp") }
+    }
+    var syncedOnce: Bool {
+        get { UserDefaults.standard.bool(forKey: "sync.once") }
+        set { UserDefaults.standard.set(newValue, forKey: "sync.once") }
+    }
+
+    static let modes = ["off", "open", "live"]
+    static func modeTitle(_ m: String) -> String {
+        switch m {
+        case "open": return "При открытии"
+        case "live": return "Сразу"
+        default: return "Вручную"
+        }
+    }
+
     private var polling = false
     private var handledPush: String {
         get { UserDefaults.standard.string(forKey: "pc.handledPush") ?? "0" }
@@ -30,7 +52,10 @@ final class SyncService: ObservableObject {
         host = UserDefaults.standard.string(forKey: "pc.host") ?? ""
         code = UserDefaults.standard.string(forKey: "pc.code") ?? ""
         repo = UserDefaults.standard.string(forKey: "gh.repo") ?? ""
+        mode = UserDefaults.standard.string(forKey: "sync.mode") ?? "live"
     }
+
+    var autoOn: Bool { mode != "off" && paired && syncedOnce }
 
     var paired: Bool { !host.isEmpty && code.count == 6 }
 
@@ -83,6 +108,80 @@ final class SyncService: ObservableObject {
         }
     }
 
+    // MARK: автосинхронизация
+
+    // сначала отправить изменения iPhone, потом забрать изменения компьютера
+    func autoSync(_ store: DataStore, pushOnly: Bool = false) async {
+        guard autoOn, !busy, !autoBusy else { return }
+        autoBusy = true
+        defer { autoBusy = false }
+        guard let info = await PCClient.hello(host: host, timeout: 2.5) else {
+            online = false
+            autoStatus = "компьютер не в сети"
+            return
+        }
+        pc = info
+        online = true
+        if info.stamp.isEmpty {
+            // старая версия на компьютере: она не умеет автосинхронизацию
+            autoStatus = "обнови Project A на компьютере до 5.5 — тогда заработает автосинхронизация"
+            if info.push != "0" && !info.push.isEmpty && info.push != handledPush && !pushOffered { pushOffered = true }
+            return
+        }
+        if !info.auto {
+            autoStatus = "на компьютере выключена автосинхронизация"
+            if info.push != "0" && !info.push.isEmpty && info.push != handledPush && !pushOffered { pushOffered = true }
+            return
+        }
+        let pcChanged = !info.stamp.isEmpty && info.stamp != lastPCStamp
+        if !store.changedFiles.isEmpty {
+            do {
+                let answer = try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone", auto: true))
+                store.markPushed()
+                let stamp = PCClient.keyValues(answer)["stamp"] ?? ""
+                if !pcChanged && !stamp.isEmpty { lastPCStamp = stamp }
+            } catch {
+                autoStatus = error.localizedDescription
+                return
+            }
+        }
+        if (pcChanged || lastPCStamp.isEmpty) && !pushOnly {
+            do {
+                let text = try await PCClient.pull(host: host, code: code)
+                if !store.changedFiles.isEmpty { return }   // пока качали, на iPhone что-то отметили — заберём в следующий раз
+                try store.applyBundle(text)
+                if let stamp = DataStore.parseBundle(text)?.meta["stamp"] { lastPCStamp = stamp }
+                if info.push != "0" { handledPush = info.push }
+                pushOffered = false
+            } catch {
+                autoStatus = error.localizedDescription
+                return
+            }
+        }
+        autoStatus = "синхронизировано в " + Days.timeString(Date())
+    }
+
+    // полный сброс: забыть компьютер, код и все настройки связи
+    func resetAll() {
+        host = ""
+        code = ""
+        repo = ""
+        mode = "live"
+        pc = nil
+        online = false
+        found = []
+        message = ""
+        messageIsError = false
+        pushOffered = false
+        update = nil
+        downloaded = nil
+        pendingFile = nil
+        autoStatus = ""
+        lastPCStamp = ""
+        syncedOnce = false
+        handledPush = "0"
+    }
+
     func declinePush() {
         if let p = pc?.push { handledPush = p }
         pushOffered = false
@@ -100,6 +199,8 @@ final class SyncService: ObservableObject {
         do {
             let text = try await PCClient.pull(host: host, code: code)
             let from = try store.applyBundle(text)
+            if let stamp = DataStore.parseBundle(text)?.meta["stamp"] { lastPCStamp = stamp }
+            syncedOnce = true
             if let p = pc?.push { handledPush = p }
             pushOffered = false
             say("Готово: данные с \(from.isEmpty ? "компьютера" : from) загружены")
@@ -121,8 +222,10 @@ final class SyncService: ObservableObject {
         busy = true
         say("Отправляю на компьютер…")
         do {
-            try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone"))
+            let answer = try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone"))
             store.markPushed()
+            if let stamp = PCClient.keyValues(answer)["stamp"], !stamp.isEmpty, pc?.stamp == lastPCStamp { lastPCStamp = stamp }
+            syncedOnce = true
             say("Готово: компьютер обновлён (копия старых данных сохранена там)")
         } catch {
             say(error.localizedDescription, error: true)

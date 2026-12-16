@@ -12,15 +12,24 @@ struct TodayView: View {
     var openSync: () -> Void
 
     @State private var day = Days.dow(Date())
+    @State private var dayDir: CGFloat = 1
     @State private var logSheet: SheetEx? = nil
     @State private var detail: SheetEx? = nil
     @State private var showSession = false
     @State private var showPrograms = false
     @State private var showWizard = false
     @State private var editDay: PlanDay? = nil
+    @Namespace private var weekNS
     @AppStorage("welcome.hidden") private var welcomeHidden = false
     @AppStorage("askLog") private var askLog = true
     @AppStorage("rest.auto") private var restAuto = false
+    @AppStorage(Pref.body3D) private var show3D = true
+    @AppStorage(Pref.targets) private var showTargets = true
+    @AppStorage(Pref.lastResult) private var showLast = true
+    @AppStorage(Pref.notes) private var showNotes = true
+    @AppStorage(Pref.weekStrip) private var showWeek = true
+    @AppStorage(Pref.celebrate) private var celebrateOn = true
+    @State private var celebrate = false
 
     private var weekStart: Date { Days.weekStart(Date()) }
     private var date: Date { Days.add(weekStart, day) }
@@ -28,19 +37,40 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
+                header.appear()
                 if store.programsAreDefault && !store.everSynced && !welcomeHidden {
-                    welcomeCard
+                    welcomeCard.appear(0.05)
                 }
-                weekStrip
-                dayHeader
-                dayContent
+                if showWeek {
+                    weekStrip.appear(0.06)
+                }
+                Group {
+                    dayHeader
+                    dayContent
+                }
+                .id(day)
+                .transition(.asymmetric(insertion: .move(edge: dayDir > 0 ? .trailing : .leading).combined(with: .opacity),
+                                        removal: .opacity))
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
-        .background(Color.appBackground.ignoresSafeArea())
+        .background(AppBackground())
+        .overlay {
+            if celebrate {
+                CelebrationView()
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 40)
+                .onEnded { v in
+                    guard abs(v.translation.width) > abs(v.translation.height) * 1.6, abs(v.translation.width) > 70 else { return }
+                    select(v.translation.width < 0 ? min(6, day + 1) : max(0, day - 1))
+                }
+        )
         .sheet(item: $logSheet) { s in
             LogSheet(ex: s.ex, date: s.date)
                 .presentationDetents([.medium])
@@ -68,42 +98,50 @@ struct TodayView: View {
         }
     }
 
+    private func select(_ i: Int) {
+        guard i != day else { return }
+        Haptic.tap()
+        dayDir = i > day ? 1 : -1
+        Motion.run(Motion.spring) { day = i }
+    }
+
     // MARK: шапка
 
     private var header: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .bottom, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Caption("\(Days.full[Days.dow(Date())]), \(Days.dateShort(Date()))")
                 Text(store.programName)
-                    .font(.system(size: 30, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .font(.system(size: 28, weight: .bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.65)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Button {
-                Haptic.tap()
+            Spacer(minLength: 4)
+            roundButton("square.stack.3d.up.fill", active: false) {
                 showPrograms = true
-            } label: {
-                Image(systemName: "square.stack.3d.up.fill")
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(width: 46, height: 46)
-                    .background(Circle().fill(Color.card))
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Программы")
-            Button {
-                Haptic.tap()
+            roundButton(rest.running ? "timer.circle.fill" : "timer", active: rest.running) {
                 rest.toggle()
-            } label: {
-                Image(systemName: rest.running ? "timer.circle.fill" : "timer")
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(rest.running ? Color.accentColor : Color.primary)
-                    .frame(width: 46, height: 46)
-                    .background(Circle().fill(Color.card))
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Таймер отдыха")
         }
+    }
+
+    private func roundButton(_ icon: String, active: Bool, _ action: @escaping () -> Void) -> some View {
+        Button {
+            Haptic.tap()
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(active ? Color.accentColor : Color.primary)
+                .symbolEffect(.bounce, value: active)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Color.card).overlay(Circle().strokeBorder(Color.white.opacity(0.07))))
+        }
+        .buttonStyle(PressStyle(scale: 0.9))
     }
 
     private var welcomeCard: some View {
@@ -112,16 +150,17 @@ struct TodayView: View {
                 Image(systemName: "sparkles")
                     .font(.system(size: 26))
                     .foregroundStyle(Color.accentColor)
+                    .symbolEffect(.pulse, options: .repeating)
                 Spacer()
                 Button {
-                    withAnimation { welcomeHidden = true }
+                    Motion.run(Motion.spring) { welcomeHidden = true }
                 } label: {
                     Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
             }
             Text("Начнём").font(.title3.bold())
-            Text("Сейчас стоит программа по умолчанию. Подбери свою под цель, выбери из каталога — или загрузи всё с компьютера.")
+            Text("Сейчас стоит программа по умолчанию. Подбери свою под цель и дни, выбери из каталога — или загрузи всё с компьютера.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
@@ -144,7 +183,7 @@ struct TodayView: View {
             .padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardHigh))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
     }
 
     // MARK: неделя
@@ -158,8 +197,7 @@ struct TodayView: View {
                 let allDone = done > 0 && done >= list.count
                 let selected = i == day
                 Button {
-                    Haptic.tap()
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { day = i }
+                    select(i)
                 } label: {
                     VStack(spacing: 3) {
                         Circle()
@@ -174,13 +212,20 @@ struct TodayView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .fill(selected ? Color.accentColor : Color.card)
-                    )
+                    .background {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Color.card)
+                            if selected {
+                                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                    .fill(Color.accentColor)
+                                    .shadow(color: Color.accentColor.opacity(0.45), radius: 10, y: 3)
+                                    .matchedGeometryEffect(id: "weekPill", in: weekNS)
+                            }
+                        }
+                    }
                     .foregroundStyle(selected ? Color.white : Color.primary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle(scale: 0.92))
             }
         }
     }
@@ -213,7 +258,7 @@ struct TodayView: View {
                         .padding(.vertical, 8)
                         .background(Capsule().fill(Color.cardHigh))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 Button {
                     Haptic.tap()
                     editDay = store.planDay(day)
@@ -223,16 +268,31 @@ struct TodayView: View {
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(Color.cardHigh))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle(scale: 0.9))
                 .accessibilityLabel("Изменить день в программе")
                 Spacer()
                 if !list.isEmpty {
                     Text(progressText(done: done, total: list.count))
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(done >= list.count && date <= Days.today ? Color.okGreen : Color.secondary)
+                        .contentTransition(.numericText())
+                        .animation(Motion.spring, value: done)
                 }
             }
             .padding(.top, 2)
+            if !list.isEmpty && date <= Days.today {
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.08))
+                        Capsule()
+                            .fill(done >= list.count ? Color.okGreen : Color.accentColor)
+                            .frame(width: max(6, geo.size.width * CGFloat(done) / CGFloat(max(1, list.count))))
+                            .animation(Motion.spring, value: done)
+                    }
+                }
+                .frame(height: 5)
+                .padding(.top, 4)
+            }
         }
     }
 
@@ -250,6 +310,7 @@ struct TodayView: View {
                 Image(systemName: "moon.zzz.fill")
                     .font(.system(size: 30))
                     .foregroundStyle(Color(hex: 0xFFD60A))
+                    .symbolEffect(.pulse, options: .repeating)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("День отдыха").font(.title3.bold())
                     Text("Мышцы растут во время восстановления: сон 7–9 часов, белок и вода. Тренировался всё же? Нажми «Что было на самом деле».")
@@ -258,14 +319,20 @@ struct TodayView: View {
                 }
             }
             .card(18)
+            .appear(0.05)
         } else {
             VStack(spacing: 10) {
                 ForEach(Array(list.enumerated()), id: \.offset) { i, ex in
                     exerciseRow(ex, number: i + 1)
+                        .appear(0.04 * Double(min(i, 8)))
                 }
             }
+            if show3D {
+                MuscleBodyCard(title: "Мышцы тренировки", exercises: list.map { $0.id })
+                    .appear(0.1)
+            }
             let notes = store.planDay(store.actualDay(date) >= 0 ? store.actualDay(date) : day).notes
-            if !notes.isEmpty {
+            if showNotes && !notes.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Caption("Заметки")
                     ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
@@ -276,6 +343,7 @@ struct TodayView: View {
                     }
                 }
                 .card()
+                .appear(0.12)
             }
         }
     }
@@ -283,8 +351,8 @@ struct TodayView: View {
     private func exerciseRow(_ ex: PlanExercise, number: Int) -> some View {
         let done = store.isDone(date, ex.id)
         let bw = store.exInfo(ex.id)?.bodyweight ?? false
-        let target = date >= Days.today ? store.target(ex) : ProgressTarget()
-        let last = store.lastWorking(ex.id)
+        let target = date >= Days.today && showTargets ? store.target(ex) : ProgressTarget()
+        let last = showLast ? store.lastWorking(ex.id) : nil
         return HStack(alignment: .center, spacing: 12) {
             CheckCircle(number: number, done: done, enabled: date <= Days.today) {
                 toggle(ex)
@@ -293,7 +361,8 @@ struct TodayView: View {
                 Text(store.exName(ex.id))
                     .font(.system(size: 16.5, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                    .opacity(done ? 0.7 : 1)
+                    .strikethrough(done, color: Color.white.opacity(0.35))
+                    .opacity(done ? 0.6 : 1)
                 Text("\(ex.sets) × \(ex.reps)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -316,7 +385,13 @@ struct TodayView: View {
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.card))
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(done ? Color.okGreen.opacity(0.10) : Color.card)
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(done ? Color.okGreen.opacity(0.35) : Color.white.opacity(0.07), lineWidth: 1))
+        )
+        .animation(Motion.spring, value: done)
         .contentShape(Rectangle())
         .onTapGesture {
             detail = SheetEx(ex: ex, date: date)
@@ -329,11 +404,68 @@ struct TodayView: View {
             return
         }
         let now = !store.isDone(date, ex.id)
-        store.setDone(date, ex, now)
-        Haptic.done()
+        Motion.run(Motion.bouncy) { _ = store.setDone(date, ex, now) }
+        if now { Haptic.success() } else { Haptic.tap() }
+        if now && celebrateOn && date == Days.today {
+            let list = store.sessionExercises(date)
+            if !list.isEmpty && store.doneCount(date, list) >= list.count {
+                Motion.run(Motion.smooth) { celebrate = true }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 2_600_000_000)
+                    Motion.run(Motion.smooth) { celebrate = false }
+                }
+            }
+        }
         if now {
             if restAuto && date == Days.today { rest.start(RestTimer.seconds) }
             if askLog && store.needsLog(ex) { logSheet = SheetEx(ex: ex, date: date) }
+        }
+    }
+}
+
+// MARK: - Праздник: все упражнения дня выполнены
+
+struct CelebrationView: View {
+    @State private var go = false
+    private let symbols = ["star.fill", "flame.fill", "bolt.fill", "heart.fill", "sparkle", "trophy.fill"]
+    private let colors: [Color] = [Color(hex: 0xFFD60A), Color(hex: 0xFF9F0A), Color(hex: 0x30D158), Color(hex: 0x0A84FF), Color(hex: 0xBF5AF2), Color(hex: 0xFF375F)]
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(go ? 0.35 : 0).ignoresSafeArea()
+            ForEach(0..<18, id: \.self) { i in
+                let angle = Double(i) / 18.0 * 2 * Double.pi
+                let dist: CGFloat = 120 + CGFloat((i * 37) % 70)
+                Image(systemName: symbols[i % symbols.count])
+                    .font(.system(size: CGFloat(14 + (i * 7) % 14), weight: .bold))
+                    .foregroundStyle(colors[i % colors.count])
+                    .offset(x: go ? CGFloat(cos(angle)) * dist : 0, y: go ? CGFloat(sin(angle)) * dist : 0)
+                    .scaleEffect(go ? 1 : 0.1)
+                    .opacity(go ? 1 : 0)
+                    .rotationEffect(.degrees(go ? Double(i * 40) : 0))
+            }
+            VStack(spacing: 10) {
+                Image(systemName: "trophy.fill")
+                    .font(.system(size: 54, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xFFD60A))
+                    .symbolEffect(.bounce, value: go)
+                Text("Тренировка выполнена!")
+                    .font(.title2.bold())
+                Text("Отличная работа — день отмечен в календаре")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(26)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .scaleEffect(go ? 1 : 0.7)
+            .opacity(go ? 1 : 0)
+        }
+        .onAppear {
+            if Motion.on {
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.6)) { go = true }
+            } else {
+                go = true
+            }
         }
     }
 }

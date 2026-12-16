@@ -65,6 +65,11 @@ struct SettingsView: View {
 
                 Section("Оформление и защита") {
                     NavigationLink {
+                        FeaturesView()
+                    } label: {
+                        row("Функции", "switch.2", .pink)
+                    }
+                    NavigationLink {
                         AppearanceView()
                     } label: {
                         row("Оформление", "paintpalette.fill", .purple, value: Palette.accentNames[Palette.accentIndex])
@@ -86,6 +91,7 @@ struct SettingsView: View {
                         SyncView()
                     } label: {
                         row("Компьютер и обновления", "arrow.triangle.2.circlepath", .teal, value: syncValue)
+                            .symbolEffect(.pulse, isActive: sync.autoBusy)
                     }
                     NavigationLink {
                         DataView()
@@ -97,7 +103,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Версия", value: AppInfo.label)
                 } footer: {
-                    Text("Project A для iPhone 13 · iOS 17+. Те же данные, что на компьютере: синхронизация по Wi-Fi, режиму модема (USB, Bluetooth) или файлом.")
+                    Text("Project A для iPhone 13 · iOS 17+. Те же данные, что на компьютере: автосинхронизация по Wi-Fi, режиму модема (USB, Bluetooth) или файлом.")
                 }
             }
             .themedList()
@@ -123,7 +129,9 @@ struct SettingsView: View {
     }
 
     private var syncValue: String {
-        if !store.changedFiles.isEmpty { return "есть изменения" }
+        if sync.autoBusy { return "синхронизация…" }
+        if !store.changedFiles.isEmpty { return sync.autoOn ? "отправляю…" : "есть изменения" }
+        if sync.autoOn && sync.online { return "авто" }
         return sync.online ? "на связи" : ""
     }
 
@@ -494,6 +502,11 @@ struct TrainingSettingsView: View {
 
 struct DataView: View {
     @EnvironmentObject var store: DataStore
+    @EnvironmentObject var sync: SyncService
+    @EnvironmentObject var lock: LockManager
+    @EnvironmentObject var rest: RestTimer
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmWipe = false
     @State private var backupURL: URL? = nil
     @State private var importing = false
     @State private var restoreURL: URL? = nil
@@ -550,6 +563,16 @@ struct DataView: View {
             } footer: {
                 Text("Выбери, что обнулить на iPhone. Остальное останется. Если потом отправить данные на компьютер, сброс перейдёт и туда — компьютер сделает копию перед изменением.")
             }
+
+            Section {
+                Button(role: .destructive) {
+                    confirmWipe = true
+                } label: {
+                    Label("Сбросить приложение полностью", systemImage: "trash.fill")
+                }
+            } footer: {
+                Text("Удалит с iPhone все данные, программы, настройки, код-пароль, связь с компьютером и иконку — приложение станет как новое. Данные на компьютере не тронет. Перед сбросом можно сохранить копию выше.")
+            }
         }
         .themedList()
         .navigationTitle("Данные")
@@ -565,6 +588,16 @@ struct DataView: View {
             Button("Отмена", role: .cancel) { restoreURL = nil }
         } message: {
             Text("Текущие данные на iPhone будут заменены данными из файла.")
+        }
+        .confirmationDialog("Сбросить приложение полностью?", isPresented: $confirmWipe, titleVisibility: .visible) {
+            Button("Стереть всё на iPhone", role: .destructive) {
+                Haptic.done()
+                dismiss()
+                AppReset.run(store: store, sync: sync, lock: lock, rest: rest)
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Это нельзя отменить. На компьютере всё останется.")
         }
         .confirmationDialog("Точно сбросить?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Сбросить", role: .destructive) {

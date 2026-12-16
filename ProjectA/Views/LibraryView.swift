@@ -95,6 +95,7 @@ struct ExerciseLibraryRow: View {
 struct ExerciseInfoView: View {
     @EnvironmentObject var store: DataStore
     let id: String
+    @AppStorage(Pref.body3D) private var show3D = true
 
     var body: some View {
         List {
@@ -130,6 +131,14 @@ struct ExerciseInfoView: View {
                             }
                             .padding(.vertical, 2)
                         }
+                    }
+                }
+
+                if show3D && !(e.primary.isEmpty && e.secondary.isEmpty) {
+                    Section {
+                        MuscleBodyCard(title: "Мышцы", exercises: [e.id], height: 260)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
                     }
                 }
 

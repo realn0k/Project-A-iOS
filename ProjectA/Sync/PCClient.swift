@@ -11,6 +11,8 @@ struct PCInfo: Equatable {
     var push: String
     var update: String
     var build: Int
+    var stamp: String = ""
+    var auto: Bool = true
 }
 
 struct UpdateInfo: Equatable {
@@ -65,7 +67,9 @@ enum PCClient {
                           changed: kv["changed"] ?? "",
                           push: kv["push"] ?? "0",
                           update: kv["update"] ?? "",
-                          build: Int(kv["build"] ?? "") ?? 0)
+                          build: Int(kv["build"] ?? "") ?? 0,
+                          stamp: kv["stamp"] ?? "",
+                          auto: (kv["auto"] ?? "1") != "0")
         } catch {
             return nil
         }
@@ -165,8 +169,11 @@ enum PCClient {
         return text
     }
 
-    static func push(host: String, code: String, bundle: String) async throws {
-        _ = try await request(host, "/pa/data", code: code, method: "POST", body: Data(bundle.utf8), timeout: 120)
+    // ответ компьютера: «OK» и отметка его данных после изменения (stamp=…)
+    @discardableResult
+    static func push(host: String, code: String, bundle: String) async throws -> String {
+        let data = try await request(host, "/pa/data", code: code, method: "POST", body: Data(bundle.utf8), timeout: 120)
+        return String(data: data, encoding: .utf8) ?? ""
     }
 
     // своя иконка → компьютер кладёт её в папку проекта iPhone (CustomIcons) для следующей сборки

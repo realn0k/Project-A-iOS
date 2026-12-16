@@ -123,7 +123,7 @@ struct StatsView: View {
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
-        .background(Color.appBackground.ignoresSafeArea())
+        .background(AppBackground())
         .sheet(item: $detail) { s in
             ExerciseSheet(ex: s.ex, date: s.date)
                 .environmentObject(store)

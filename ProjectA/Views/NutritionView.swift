@@ -41,7 +41,7 @@ struct NutritionView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 130)
             }
-            .background(Color.appBackground.ignoresSafeArea())
+            .background(AppBackground())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $addSheet) { s in
                 AddFoodSheet(date: date, focus: s.focus)

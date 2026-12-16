@@ -98,7 +98,7 @@ struct LockView: View {
 
     var body: some View {
         ZStack {
-            Color.appBackground.ignoresSafeArea()
+            AppBackground()
             VStack(spacing: 26) {
                 Spacer()
                 Image(systemName: "lock.fill")
@@ -231,7 +231,7 @@ struct PinSetupView: View {
                     .padding(.bottom, 24)
             }
             .frame(maxWidth: .infinity)
-            .background(Color.appBackground.ignoresSafeArea())
+            .background(AppBackground())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Отмена") { dismiss() }

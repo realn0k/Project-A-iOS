@@ -102,7 +102,7 @@ struct SupplementsView: View {
             .padding(.top, 8)
             .padding(.bottom, 130)
         }
-        .background(Color.appBackground.ignoresSafeArea())
+        .background(AppBackground())
         .sheet(item: $editing) { s in
             SupplementEditor(supp: s.supp, isNew: s.isNew)
                 .environmentObject(store)

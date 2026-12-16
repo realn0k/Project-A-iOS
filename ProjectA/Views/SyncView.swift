@@ -18,6 +18,7 @@ struct SyncView: View {
     var body: some View {
             Form {
                 computerSection
+                autoSection
                 dataSection
                 if !sync.message.isEmpty {
                     Section {
@@ -34,7 +35,7 @@ struct SyncView: View {
                 } header: {
                     Text("О приложении")
                 } footer: {
-                    Text("Данные хранятся на iPhone и синхронизируются с компьютером по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.")
+                    Text("Данные хранятся на iPhone и синхронизируются с компьютером автоматически или по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.")
                 }
             }
             .navigationTitle("Компьютер")
@@ -156,6 +157,70 @@ struct SyncView: View {
         } footer: {
             Text("На компьютере: Project A → Настройки → iPhone. Там адрес и код. Подойдёт общая Wi-Fi сеть или режим модема iPhone — компьютер подключается к нему по USB-кабелю, Bluetooth или Wi-Fi.")
         }
+    }
+
+    // MARK: автосинхронизация
+
+    private var autoSection: some View {
+        Section {
+            Picker("Режим", selection: $sync.mode) {
+                ForEach(SyncService.modes, id: \.self) { m in
+                    Text(SyncService.modeTitle(m)).tag(m)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            if sync.mode != "off" {
+                HStack(spacing: 10) {
+                    Image(systemName: autoIcon)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(autoColor)
+                        .symbolEffect(.pulse, isActive: sync.autoBusy)
+                        .frame(width: 26)
+                    Text(autoLine)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    if sync.autoOn {
+                        Button("Сейчас") {
+                            Haptic.tap()
+                            Task { await sync.autoSync(store) }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .disabled(sync.autoBusy)
+                    }
+                }
+                .animation(Motion.smooth, value: sync.autoBusy)
+            }
+        } header: {
+            Text("Автосинхронизация")
+        } footer: {
+            Text(SyncModeHelp.text(sync.mode))
+        }
+    }
+
+    private var autoLine: String {
+        if !sync.paired { return "Сначала найди компьютер и введи код" }
+        if !sync.syncedOnce { return "Один раз загрузи или отправь данные кнопкой ниже — дальше всё пойдёт само" }
+        if sync.autoBusy { return "Синхронизирую…" }
+        if !sync.autoStatus.isEmpty { return sync.autoStatus.prefix(1).uppercased() + String(sync.autoStatus.dropFirst()) }
+        return "Включено"
+    }
+
+    private var autoIcon: String {
+        if !sync.autoOn { return "pause.circle.fill" }
+        if sync.autoBusy { return "arrow.triangle.2.circlepath" }
+        if sync.autoStatus.hasPrefix("синхронизировано") { return "checkmark.circle.fill" }
+        if sync.autoStatus.isEmpty { return "bolt.circle.fill" }
+        return "exclamationmark.circle.fill"
+    }
+
+    private var autoColor: Color {
+        if !sync.autoOn { return Color.secondary }
+        if sync.autoStatus.hasPrefix("синхронизировано") || sync.autoStatus.isEmpty || sync.autoBusy { return Color.okGreen }
+        return Color.warnOrange
     }
 
     // MARK: данные

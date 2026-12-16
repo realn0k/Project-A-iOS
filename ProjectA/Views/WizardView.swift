@@ -14,6 +14,8 @@ struct WizardView: View {
     @State private var preview: TrainingProgram? = nil
     @State private var loading = false
     @State private var prefilled = false
+    @State private var forward = true
+    var onFinish: (() -> Void)? = nil
 
     private let steps = 8
 
@@ -25,6 +27,7 @@ struct WizardView: View {
                         .tint(Color.accentColor)
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
+                        .animation(Motion.spring, value: step)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 18) {
                             Caption("Шаг \(step + 1) из \(steps)")
@@ -32,14 +35,18 @@ struct WizardView: View {
                         }
                         .padding(20)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .id(step)
+                        .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                                                removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)))
                     }
                     .scrollDismissesKeyboard(.interactively)
                     bottomBar
                 } else {
                     resultList
+                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
                 }
             }
-            .background(Color.appBackground.ignoresSafeArea())
+            .background(AppBackground())
             .navigationTitle(results.isEmpty ? "Подбор программы" : "Твои варианты")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -59,7 +66,7 @@ struct WizardView: View {
                 }
             }
             .navigationDestination(item: $preview) { p in
-                ProgramDetailView(program: p, fromCatalog: true, onAdopt: { finishProfile() })
+                ProgramDetailView(program: p, fromCatalog: true, onAdopt: { adopted() })
             }
         }
     }
@@ -94,23 +101,43 @@ struct WizardView: View {
                      ("intermediate", "Средний — 1–3 года", "2.circle.fill"),
                      ("advanced", "Опытный — больше 3 лет", "3.circle.fill")], selection: $q.level)
         case 6:
-            title("Сколько дней в неделю?", "Столько тренировок реально выдержать стабильно.")
-            HStack(spacing: 10) {
-                ForEach(2...6, id: \.self) { n in
+            title("В какие дни сможешь ходить в зал?", "Отметь от 2 до 6 дней — программа встанет ровно на них.")
+            HStack(spacing: 6) {
+                ForEach(0..<7, id: \.self) { i in
+                    let on = q.weekDays.contains(i)
                     Button {
-                        Haptic.tap()
-                        q.days = n
+                        toggleDay(i)
                     } label: {
-                        Text("\(n)")
-                            .font(.system(size: 24, weight: .bold, design: .rounded))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 64)
-                            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(q.days == n ? Color.accentColor : Color.card))
-                            .foregroundStyle(q.days == n ? Color.white : Color.primary)
+                        VStack(spacing: 6) {
+                            Text(Days.short[i])
+                                .font(.system(size: 17, weight: .bold))
+                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 15, weight: .semibold))
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 74)
+                        .background(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .fill(on ? Color.accentColor : Color.card)
+                                .shadow(color: on ? Color.accentColor.opacity(0.4) : Color.clear, radius: 8, y: 3)
+                        )
+                        .foregroundStyle(on ? Color.white : Color.primary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle(scale: 0.9))
                 }
             }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(daysTitle)
+                    .font(.headline)
+                    .contentTransition(.numericText())
+                    .animation(Motion.spring, value: q.weekDays.count)
+                Text(daysHint)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .card(16)
         default:
             title("Белок", proteinHint)
             Toggle("Своё значение", isOn: $q.customPerKg)
@@ -172,7 +199,9 @@ struct WizardView: View {
         HStack(spacing: 12) {
             if step > 0 {
                 Button {
-                    withAnimation { step -= 1 }
+                    Haptic.tap()
+                    forward = false
+                    Motion.run(Motion.spring) { step -= 1 }
                 } label: {
                     Text("Назад")
                         .font(.headline)
@@ -180,7 +209,8 @@ struct WizardView: View {
                         .padding(.vertical, 15)
                         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.cardHigh))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
+                .transition(.move(edge: .leading).combined(with: .opacity))
             }
             Button(action: next) {
                 Text(step == steps - 1 ? "Подобрать" : "Далее")
@@ -189,9 +219,11 @@ struct WizardView: View {
                     .padding(.vertical, 15)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(canGo ? Color.accentColor : Color.cardHigh))
                     .foregroundStyle(.white)
+                    .animation(Motion.smooth, value: canGo)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
+        .animation(Motion.spring, value: step > 0)
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
     }
@@ -201,7 +233,7 @@ struct WizardView: View {
     private var resultList: some View {
         List {
             Section {
-                Text("Три варианта под цель «\(Names.goal(q.goal).lowercased())», \(q.days) " + Fmt.plural(q.days, "день", "дня", "дней") + " в неделю. Открой любой, посмотри дни и оценку и выбери.")
+                Text("Три варианта под цель «\(Names.goal(q.goal).lowercased())»: " + Days.list(q.weekDays) + ". Открой любой, посмотри дни и оценку и выбери.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -217,8 +249,11 @@ struct WizardView: View {
             }
             Section {
                 Button("Пройти заново") {
-                    results = []
-                    step = 0
+                    forward = false
+                    Motion.run(Motion.spring) {
+                        results = []
+                        step = 0
+                    }
                 }
             }
         }
@@ -243,7 +278,71 @@ struct WizardView: View {
         case 3: return weight >= 30 && weight <= 300 && (Fmt.parse(heightText) ?? 0) >= 100 && (Fmt.parse(heightText) ?? 0) <= 250
         case 4: return !q.goal.isEmpty
         case 5: return !q.level.isEmpty
+        case 6: return q.weekDays.count >= 2 && q.weekDays.count <= 6
         default: return true
+        }
+    }
+
+    private var daysTitle: String {
+        let n = q.weekDays.count
+        if n == 0 { return "Дни не выбраны" }
+        return String(n) + " " + Fmt.plural(n, "день", "дня", "дней") + " в неделю"
+    }
+
+    private var daysHint: String {
+        let n = q.weekDays.count
+        var t: String
+        switch n {
+        case 0, 1: t = "Выбери хотя бы 2 дня."
+        case 2: t = "2 дня — всё тело за тренировку. Отлично для старта или плотного графика."
+        case 3: t = "3 дня — классика: всё тело или верх/низ. Хватит для уверенного роста."
+        case 4: t = "4 дня — верх/низ ×2. Каждая мышца дважды в неделю."
+        case 5: t = "5 дней — сплит или верх/низ + слабые места. Нужен хороший сон."
+        case 6: t = "6 дней — тяни/толкай/ноги ×2. Для опытных, нужен отличный сон и еда."
+        default: t = "Больше 6 дней — оставь хотя бы день отдыха."
+        }
+        let sorted = q.weekDays.sorted()
+        var streak = 1
+        var best = 1
+        if sorted.count > 1 {
+            for k in 1..<sorted.count {
+                if sorted[k] == sorted[k - 1] + 1 {
+                    streak += 1
+                    best = max(best, streak)
+                } else {
+                    streak = 1
+                }
+            }
+        }
+        if best >= 3 && n <= 4 { t += " Подряд три дня и больше — тяжело восстанавливаться, лучше чередовать с отдыхом." }
+        return t
+    }
+
+    private func toggleDay(_ i: Int) {
+        if let k = q.weekDays.firstIndex(of: i) {
+            Haptic.tap()
+            Motion.run(Motion.bouncy) { _ = q.weekDays.remove(at: k) }
+        } else {
+            guard q.weekDays.count < 6 else {
+                Haptic.error()
+                return
+            }
+            Haptic.tap()
+            Motion.run(Motion.bouncy) {
+                q.weekDays.append(i)
+                q.weekDays.sort()
+            }
+        }
+        q.days = max(2, min(6, q.weekDays.count))
+    }
+
+    private func adopted() {
+        finishProfile()
+        if let f = onFinish {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                f()
+            }
         }
     }
 
@@ -253,9 +352,12 @@ struct WizardView: View {
             return
         }
         if step < steps - 1 {
-            withAnimation { step += 1 }
+            Haptic.tap()
+            forward = true
+            Motion.run(Motion.spring) { step += 1 }
             return
         }
+        q.days = max(2, min(6, q.weekDays.count))
         q.age = Int(ageText) ?? 0
         q.weight = weight
         q.height = Fmt.parse(heightText) ?? 0
@@ -263,8 +365,11 @@ struct WizardView: View {
         loading = true
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 900_000_000)
-            results = Generator.generate(q)
-            loading = false
+            let r = Generator.generate(q)
+            Motion.run(Motion.spring) {
+                results = r
+                loading = false
+            }
             Haptic.done()
         }
     }
@@ -280,6 +385,12 @@ struct WizardView: View {
         q.goal = store.goal
         q.level = store.level
         q.days = max(2, min(6, store.activeProgram?.daysPerWeek ?? 3))
+        var wd: [Int] = []
+        if let p = store.activeProgram, !store.programsAreDefault {
+            wd = (0..<7).filter { !p.days[$0].isRest }
+        }
+        if wd.count < 2 || wd.count > 6 { wd = Generator.schedule(q.days) }
+        q.weekDays = wd
         q.customPerKg = store.customPerKg
         q.perKg = store.proteinPerKg
     }
