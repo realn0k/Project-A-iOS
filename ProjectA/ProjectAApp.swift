@@ -66,6 +66,7 @@ struct RootView: View {
     @AppStorage(Pref.tabNutrition) private var showNutrition = true
     @AppStorage(Pref.tabSupplements) private var showSupplements = true
     @AppStorage(Pref.onboarded) private var onboarded = false
+    @State private var awardBanner: String? = nil
     private let poller = Timer.publish(every: 6, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -96,6 +97,35 @@ struct RootView: View {
                     .padding(.bottom, 58)
             }
 
+            if let text = awardBanner {
+                VStack {
+                    HStack(spacing: 12) {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Color(hex: 0xFFD60A))
+                            .symbolEffect(.bounce, value: awardBanner)
+                        Text(text)
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.1)))
+                    .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+                    .padding(.horizontal, 16)
+                    .onTapGesture {
+                        withAnimation(Motion.spring) { awardBanner = nil }
+                        tab = 3
+                    }
+                    Spacer()
+                }
+                .padding(.top, 6)
+                .transition(.move(edge: .top).combined(with: .blurFade))
+                .zIndex(5)
+            }
+
             if lock.locked {
                 LockView()
                     .transition(.opacity)
@@ -103,6 +133,7 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: lock.locked)
+        .animation(Motion.spring, value: awardBanner)
         .fullScreenCover(isPresented: onboardingBinding) {
             OnboardingView()
                 .environmentObject(store)
@@ -114,6 +145,7 @@ struct RootView: View {
         }
         .onAppear {
             checkOnboarding()
+            checkAwards()
             RestTimer.askPermission()
             Task { @MainActor in
                 if sync.autoOn { await sync.autoSync(store) } else { await sync.poll() }
@@ -137,6 +169,7 @@ struct RootView: View {
             tab = 0
             Reminders.reschedule(store)
         }
+        .onChange(of: store.visits.count) { _, _ in checkAwards() }
         .onChange(of: store.revision) { _, _ in
             // напоминания пересчитываются после изменений (с небольшой задержкой)
             rescheduleTask?.cancel()
@@ -163,6 +196,7 @@ struct RootView: View {
             switch newPhase {
             case .active:
                 lock.willEnterForeground()
+                checkAwards()
                 Task { @MainActor in
                     if sync.autoOn { await sync.autoSync(store) } else { await sync.poll() }
                 }
@@ -219,6 +253,20 @@ struct RootView: View {
         d.set(true, forKey: "onboard.checked")
         if store.everSynced || !store.programsAreDefault || !store.visits.isEmpty {
             onboarded = true
+        }
+    }
+
+    // новые награды — короткий баннер сверху
+    private func checkAwards() {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            guard onboarded, !lock.locked else { return }
+            let fresh = Awards.takeNew(store)
+            guard !fresh.isEmpty else { return }
+            Haptic.success()
+            awardBanner = fresh.count == 1 ? "Новая награда: «\(fresh[0].title)»" : "Новые награды: \(fresh.count) — смотри «Прогресс → Награды»"
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            awardBanner = nil
         }
     }
 

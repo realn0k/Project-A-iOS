@@ -72,10 +72,11 @@ enum Pref {
     static let glow = "ui.glow"
     static let weekStrip = "ui.week"
     static let celebrate = "ui.celebrate"
+    static let motionBlur = "ui.blur"
     static let onboarded = "onboarded"
 
     static let all = [tabNutrition, tabSupplements, body3D, bodyRotate, targets, lastResult, notes,
-                      animations, haptics, glow, weekStrip, celebrate]
+                      animations, haptics, glow, weekStrip, celebrate, motionBlur]
 
     static func bool(_ key: String, _ def: Bool = true) -> Bool {
         UserDefaults.standard.object(forKey: key) as? Bool ?? def
@@ -90,9 +91,64 @@ enum Motion {
     static var smooth: Animation? { on ? .easeInOut(duration: 0.3) : nil }
     static var slow: Animation? { on ? .spring(response: 0.7, dampingFraction: 0.86) : nil }
 
+    static var blur: Bool { on && Pref.bool(Pref.motionBlur) }
+
     static func run(_ animation: Animation?, _ body: () -> Void) {
         withAnimation(animation) { body() }
     }
+}
+
+// Размытие в движении: появление из размытия и уход в размытие
+struct BlurFadeModifier: ViewModifier {
+    let radius: CGFloat
+    let opacity: Double
+
+    func body(content: Content) -> some View {
+        content.blur(radius: radius).opacity(opacity)
+    }
+}
+
+extension AnyTransition {
+    static var blurFade: AnyTransition {
+        guard Motion.blur else { return .opacity }
+        return .modifier(active: BlurFadeModifier(radius: 14, opacity: 0), identity: BlurFadeModifier(radius: 0, opacity: 1))
+    }
+
+    static func blurSlide(_ edge: Edge) -> AnyTransition {
+        .move(edge: edge).combined(with: .blurFade)
+    }
+
+    static func blurSlide(insert: Edge, remove: Edge) -> AnyTransition {
+        .asymmetric(insertion: .move(edge: insert).combined(with: .blurFade),
+                    removal: .move(edge: remove).combined(with: .blurFade))
+    }
+
+    static var blurScale: AnyTransition {
+        .scale(scale: 0.94).combined(with: .blurFade)
+    }
+}
+
+// карточки в прокрутке: у краёв экрана чуть уменьшаются и размываются
+struct ScrollDepthModifier: ViewModifier {
+    @AppStorage(Pref.motionBlur) private var blur = true
+    @AppStorage(Pref.animations) private var anim = true
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if anim {
+            content.scrollTransition(.interactive) { c, phase in
+                c.scaleEffect(phase.isIdentity ? 1 : 0.95)
+                    .opacity(phase.isIdentity ? 1 : 0.55)
+                    .blur(radius: phase.isIdentity || !blur ? 0 : 3)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func scrollDepth() -> some View { modifier(ScrollDepthModifier()) }
 }
 
 // фон как на компьютере: мягкий градиент сверху вниз и свечение цвета акцента
@@ -125,6 +181,7 @@ struct CardModifier: ViewModifier {
                     .fill(Color.card)
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             )
+            .scrollDepth()
     }
 }
 
@@ -136,6 +193,7 @@ struct AppearModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
+            .blur(radius: shown || !Motion.blur ? 0 : 8)
             .offset(y: shown ? 0 : 18)
             .scaleEffect(shown ? 1 : 0.985, anchor: .top)
             .onAppear {

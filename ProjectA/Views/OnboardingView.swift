@@ -21,12 +21,12 @@ struct OnboardingView: View {
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 1.08))))
             case 1:
                 FeaturesPage(female: store.sex == "f") { go(2) }
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                            removal: .move(edge: .leading).combined(with: .opacity)))
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .blurFade),
+                                            removal: .move(edge: .leading).combined(with: .blurFade)))
             case 2:
                 startPage
-                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                            removal: .opacity))
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .blurFade),
+                                            removal: .blurFade))
             default:
                 DonePage(name: store.userName, program: store.programName) { finish() }
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))

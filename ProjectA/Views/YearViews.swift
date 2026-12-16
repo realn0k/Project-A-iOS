@@ -50,7 +50,7 @@ struct YearHeatView: View {
             }
         }
         .id(year)
-        .transition(.opacity)
+        .transition(.blurFade)
     }
 
     private func month(_ m: Int) -> some View {

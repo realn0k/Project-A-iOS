@@ -30,10 +30,10 @@ struct CalendarTab: View {
                 Group {
                     if yearMode {
                         yearCard
-                            .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: .opacity))
+                            .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.96)), removal: .blurFade))
                     } else {
                         monthCard
-                            .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.03)), removal: .opacity))
+                            .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.03)), removal: .blurFade))
                     }
                 }
                 .appear(0.12)
@@ -88,8 +88,8 @@ struct CalendarTab: View {
                 }
             }
             .id(first)
-            .transition(.asymmetric(insertion: .move(edge: dir > 0 ? .trailing : .leading).combined(with: .opacity),
-                                    removal: .opacity))
+            .transition(.asymmetric(insertion: .move(edge: dir > 0 ? .trailing : .leading).combined(with: .blurFade),
+                                    removal: .blurFade))
         }
         .card(14)
         .contentShape(Rectangle())
@@ -164,7 +164,7 @@ struct CalendarTab: View {
                 }
             }
             .id(year)
-            .transition(.asymmetric(insertion: .move(edge: dir > 0 ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
+            .transition(.asymmetric(insertion: .move(edge: dir > 0 ? .trailing : .leading).combined(with: .blurFade), removal: .blurFade))
         }
         .card(14)
         .contentShape(Rectangle())

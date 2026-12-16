@@ -17,6 +17,7 @@ struct FeaturesView: View {
     @AppStorage(Pref.animations) private var animations = true
     @AppStorage(Pref.haptics) private var haptics = true
     @AppStorage(Pref.glow) private var glow = true
+    @AppStorage(Pref.motionBlur) private var motionBlur = true
     @AppStorage(Pref.onboarded) private var onboarded = false
     @State private var confirmDefaults = false
 
@@ -47,12 +48,15 @@ struct FeaturesView: View {
 
             Section {
                 toggle("Плавные анимации", "wand.and.rays", .cyan, $animations)
+                if animations {
+                    toggle("Размытие в движении", "camera.filters", .indigo, $motionBlur)
+                }
                 toggle("Виброотклик", "iphone.radiowaves.left.and.right", .gray, $haptics)
                 toggle("Свечение фона", "light.max", .mint, $glow)
             } header: {
                 Text("Ощущения")
             } footer: {
-                Text("Без анимаций всё переключается мгновенно — удобно, если хочется быстрее или экономить батарею.")
+                Text("Размытие в движении: экраны и дни проявляются из размытия, карточки у краёв экрана мягко уходят в размытие. Без анимаций всё переключается мгновенно.")
             }
 
             Section {
@@ -86,6 +90,7 @@ struct FeaturesView: View {
         .navigationTitle("Функции")
         .navigationBarTitleDisplayMode(.inline)
         .animation(Motion.smooth, value: body3D)
+        .animation(Motion.smooth, value: animations)
         .confirmationDialog("Включить все функции обратно?", isPresented: $confirmDefaults, titleVisibility: .visible) {
             Button("Вернуть") {
                 for k in Pref.all { UserDefaults.standard.removeObject(forKey: k) }

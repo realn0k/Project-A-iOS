@@ -8,9 +8,10 @@ struct ProgressTab: View {
     var body: some View {
         ZStack {
             switch part {
-            case 1: CalendarTab().transition(.opacity)
-            case 2: BodyWeightView().transition(.opacity)
-            default: StatsView().transition(.opacity)
+            case 1: CalendarTab().transition(.blurFade)
+            case 2: BodyWeightView().transition(.blurFade)
+            case 3: NavigationStack { AwardsView().toolbar(.hidden, for: .navigationBar) }.transition(.blurFade)
+            default: StatsView().transition(.blurFade)
             }
         }
         .animation(Motion.smooth, value: part)
@@ -19,6 +20,7 @@ struct ProgressTab: View {
                 Text("Сила").tag(0)
                 Text("Календарь").tag(1)
                 Text("Вес").tag(2)
+                Text("Награды").tag(3)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)

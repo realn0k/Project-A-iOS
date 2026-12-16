@@ -49,8 +49,8 @@ struct TodayView: View {
                     dayContent
                 }
                 .id(day)
-                .transition(.asymmetric(insertion: .move(edge: dayDir > 0 ? .trailing : .leading).combined(with: .opacity),
-                                        removal: .opacity))
+                .transition(.asymmetric(insertion: .move(edge: dayDir > 0 ? .trailing : .leading).combined(with: .blurFade),
+                                        removal: .blurFade))
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -61,7 +61,7 @@ struct TodayView: View {
             if celebrate {
                 CelebrationView()
                     .allowsHitTesting(false)
-                    .transition(.opacity)
+                    .transition(.blurFade)
             }
         }
         .simultaneousGesture(
@@ -358,11 +358,15 @@ struct TodayView: View {
                 toggle(ex)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(store.exName(ex.id))
-                    .font(.system(size: 16.5, weight: .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .strikethrough(done, color: Color.white.opacity(0.35))
-                    .opacity(done ? 0.6 : 1)
+                HStack(alignment: .center, spacing: 8) {
+                    ExerciseIconView(e: store.exInfo(ex.id), size: 24)
+                        .saturation(done ? 0.3 : 1)
+                    Text(store.exName(ex.id))
+                        .font(.system(size: 16.5, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .strikethrough(done, color: Color.white.opacity(0.35))
+                        .opacity(done ? 0.6 : 1)
+                }
                 Text("\(ex.sets) × \(ex.reps)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

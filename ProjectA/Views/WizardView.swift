@@ -36,8 +36,8 @@ struct WizardView: View {
                         .padding(20)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .id(step)
-                        .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
-                                                removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)))
+                        .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .blurFade),
+                                                removal: .move(edge: forward ? .leading : .trailing).combined(with: .blurFade)))
                     }
                     .scrollDismissesKeyboard(.interactively)
                     bottomBar
@@ -210,7 +210,7 @@ struct WizardView: View {
                         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.cardHigh))
                 }
                 .buttonStyle(PressStyle())
-                .transition(.move(edge: .leading).combined(with: .opacity))
+                .transition(.move(edge: .leading).combined(with: .blurFade))
             }
             Button(action: next) {
                 Text(step == steps - 1 ? "Подобрать" : "Далее")
