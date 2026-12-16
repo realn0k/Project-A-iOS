@@ -9,6 +9,8 @@ struct OnboardingView: View {
     @State private var showWizard = false
     @State private var showCatalog = false
     @State private var showSync = false
+    @State private var newProgram: TrainingProgram? = nil
+    @State private var afterReset = false
 
     var body: some View {
         ZStack {
@@ -29,6 +31,20 @@ struct OnboardingView: View {
                 DonePage(name: store.userName, program: store.programName) { finish() }
                     .transition(.opacity.combined(with: .scale(scale: 0.94)))
             }
+        }
+        .onAppear {
+            // после полного сброса — сразу к выбору, как собрать программу
+            if UserDefaults.standard.bool(forKey: "onboard.afterReset") {
+                UserDefaults.standard.removeObject(forKey: "onboard.afterReset")
+                afterReset = true
+                page = 2
+            }
+        }
+        .sheet(item: $newProgram, onDismiss: {
+            if !store.programsAreDefault { go(3) }
+        }) { p in
+            ProgramEditor(program: p, isNew: true)
+                .environmentObject(store)
         }
         .sheet(isPresented: $showWizard) {
             WizardView(onFinish: {
@@ -79,23 +95,28 @@ struct OnboardingView: View {
                     .font(.system(size: 44, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
                     .symbolEffect(.bounce, value: page)
-                Text("С чего начнём?")
+                Text(afterReset ? "Всё чисто. Соберём программу?" : "С чего начнём?")
                     .font(.system(size: 34, weight: .bold))
-                Text("Программу можно поменять в любой момент — в «Тренировка» → значок программ.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Нужна помощь с программой тренировок? Выбери, как удобнее — потом всё можно поменять.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .appear()
             Spacer(minLength: 24)
             VStack(spacing: 12) {
-                startButton("Создать программу под меня", "Пара вопросов: цель, опыт, в какие дни ходишь", "wand.and.stars", primary: true) {
+                startButton("Да, помоги подобрать", "Пара вопросов: цель, опыт, в какие дни ходишь", "wand.and.stars", primary: true) {
                     showWizard = true
                 }
                 .appear(0.08)
-                startButton("Выбрать из каталога", String(store.catalog.count) + " готовых программ", "books.vertical.fill", primary: false) {
+                startButton("Выберу сам из каталога", String(store.catalog.count) + " готовых программ с оценкой", "books.vertical.fill", primary: false) {
                     showCatalog = true
                 }
                 .appear(0.14)
+                startButton("Соберу сам", "Пустая программа: дни, упражнения и свои упражнения", "square.and.pencil", primary: false) {
+                    newProgram = store.newEmptyProgram()
+                }
+                .appear(0.17)
                 startButton("Данные уже на компьютере", "Загрузить всё с Project A для Windows", "desktopcomputer", primary: false) {
                     showSync = true
                 }

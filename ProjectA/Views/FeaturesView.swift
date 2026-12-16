@@ -149,6 +149,7 @@ enum AppReset {
         }
         // после стирания настроек: отметить, что старый пользователь уже не «обновился», а начинает заново
         UserDefaults.standard.set(true, forKey: "onboard.checked")
+        UserDefaults.standard.set(true, forKey: "onboard.afterReset")
         UserDefaults.standard.set(false, forKey: Pref.onboarded)
         store.load()
         NotificationCenter.default.post(name: .appReset, object: nil)

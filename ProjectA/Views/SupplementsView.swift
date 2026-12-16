@@ -96,6 +96,8 @@ struct SupplementsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    SupplementsYearCard(date: $date)
+                        .padding(.top, 4)
                 }
             }
             .padding(.horizontal, 16)

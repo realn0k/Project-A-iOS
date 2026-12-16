@@ -287,6 +287,8 @@ struct MuscleBodyCard: View {
     let title: String
     let exercises: [String]
     var height: CGFloat = 300
+    var directPrimary: [String]? = nil
+    var directSecondary: [String] = []
     @AppStorage(Pref.bodyRotate) private var rotate = true
     @State private var ready = false
 
@@ -334,6 +336,7 @@ struct MuscleBodyCard: View {
     }
 
     private var muscles: (primary: [String], secondary: [String]) {
+        if let d = directPrimary { return (d, directSecondary.filter { !d.contains($0) }) }
         var prim: [String] = []
         var sec: [String] = []
         for id in exercises {

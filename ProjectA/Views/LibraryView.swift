@@ -5,10 +5,11 @@ struct ExerciseLibraryView: View {
     @EnvironmentObject var store: DataStore
     @State private var query = ""
     @State private var group = ""
+    @State private var creating = false
 
     private func items(_ g: String) -> [LibraryExercise] {
         store.libraryOrder.compactMap { store.library[$0] }.filter { e in
-            e.group == g && (query.isEmpty || ExerciseLibraryView.matches(e, query))
+            !e.isCustom && e.group == g && (query.isEmpty || ExerciseLibraryView.matches(e, query))
         }
     }
 
@@ -32,6 +33,15 @@ struct ExerciseLibraryView: View {
                             Chip(text: "Все", selected: group.isEmpty)
                         }
                         .buttonStyle(.plain)
+                        if !store.customExercises.isEmpty {
+                            Button {
+                                Haptic.tap()
+                                group = "my"
+                            } label: {
+                                Chip(text: "Свои", selected: group == "my")
+                            }
+                            .buttonStyle(.plain)
+                        }
                         ForEach(groups, id: \.self) { g in
                             Button {
                                 Haptic.tap()
@@ -46,7 +56,27 @@ struct ExerciseLibraryView: View {
             } footer: {
                 Text("\(store.library.count) упражнений: для чего нужны, как делать и какие мышцы работают")
             }
-            ForEach(groups.filter { group.isEmpty || $0 == group }, id: \.self) { g in
+            let mine = store.customExercises.filter { ExerciseLibraryView.matches($0, query) }
+            if (group.isEmpty || group == "my") && !mine.isEmpty {
+                Section("Свои упражнения") {
+                    ForEach(mine, id: \.id) { e in
+                        NavigationLink {
+                            ExerciseInfoView(id: e.id)
+                        } label: {
+                            ExerciseLibraryRow(e: e)
+                        }
+                    }
+                }
+            }
+            Section {
+                Button {
+                    Haptic.tap()
+                    creating = true
+                } label: {
+                    Label("Создать своё упражнение", systemImage: "plus.circle.fill")
+                }
+            }
+            ForEach(groups.filter { (group.isEmpty || $0 == group) && group != "my" }, id: \.self) { g in
                 let list = items(g)
                 if !list.isEmpty {
                     Section(g) {
@@ -64,6 +94,20 @@ struct ExerciseLibraryView: View {
         .themedList()
         .searchable(text: $query, prompt: "Название, мышца или инвентарь")
         .navigationTitle("Упражнения")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    creating = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Своё упражнение")
+            }
+        }
+        .sheet(isPresented: $creating) {
+            CustomExerciseEditor()
+                .environmentObject(store)
+        }
     }
 }
 
@@ -71,6 +115,13 @@ struct ExerciseLibraryRow: View {
     let e: LibraryExercise
 
     var body: some View {
+        HStack(spacing: 12) {
+            ExerciseIconView(e: e, size: 36)
+            rowText
+        }
+    }
+
+    private var rowText: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(e.name).foregroundStyle(Color.primary)
             HStack(spacing: 6) {
@@ -94,14 +145,20 @@ struct ExerciseLibraryRow: View {
 // Одно упражнение: назначение, техника, мышцы, мои рекорды
 struct ExerciseInfoView: View {
     @EnvironmentObject var store: DataStore
+    @Environment(\.dismiss) private var dismiss
     let id: String
     @AppStorage(Pref.body3D) private var show3D = true
+    @State private var editing = false
 
     var body: some View {
         List {
             if let e = store.library[id] {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 12) {
+                            ExerciseIconView(e: e, size: 52)
+                            if e.isCustom { Chip(text: "Своё упражнение") }
+                        }
                         Text(e.group + (e.equip.isEmpty ? "" : " · " + e.equip))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
@@ -174,6 +231,19 @@ struct ExerciseInfoView: View {
         .themedList()
         .navigationTitle(store.exName(id))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if store.library[id]?.isCustom == true {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Изменить") { editing = true }
+                }
+            }
+        }
+        .sheet(isPresented: $editing) {
+            CustomExerciseEditor(existing: store.library[id], onSaved: { newId in
+                if newId == nil { dismiss() }
+            })
+            .environmentObject(store)
+        }
     }
 }
 
@@ -189,6 +259,7 @@ struct ExercisePicker: View {
     var onPick: (String) -> Void
     @State private var query = ""
     @State private var info: IdBox? = nil
+    @State private var creating = false
 
     private func items(_ group: String) -> [LibraryExercise] {
         store.libraryOrder.compactMap { store.library[$0] }
@@ -199,6 +270,14 @@ struct ExercisePicker: View {
         List {
             if store.library.isEmpty {
                 Text("Справочник пуст — загрузи данные с компьютера.").foregroundStyle(.secondary)
+            }
+            Section {
+                Button {
+                    Haptic.tap()
+                    creating = true
+                } label: {
+                    Label("Создать своё упражнение", systemImage: "plus.circle.fill")
+                }
             }
             ForEach(store.libraryGroups(), id: \.self) { g in
                 let list = items(g)
@@ -231,6 +310,18 @@ struct ExercisePicker: View {
         .themedList()
         .searchable(text: $query, prompt: "Найти упражнение")
         .navigationTitle("Упражнения")
+        .sheet(isPresented: $creating) {
+            CustomExerciseEditor(onSaved: { newId in
+                if let id = newId {
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 450_000_000)
+                        onPick(id)
+                        dismiss()
+                    }
+                }
+            })
+            .environmentObject(store)
+        }
         .sheet(item: $info) { box in
             NavigationStack {
                 ExerciseInfoView(id: box.id)

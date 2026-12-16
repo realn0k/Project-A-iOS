@@ -4,6 +4,7 @@ import Charts
 struct StatsView: View {
     @EnvironmentObject var store: DataStore
     @State private var detail: SheetEx? = nil
+    @State private var visitsPeriod = 0
 
     private struct WeekBar: Identifiable {
         let id: Int
@@ -30,6 +31,27 @@ struct StatsView: View {
             list.append(WeekBar(id: k, label: label, count: store.visitsInWeek(ws), current: k == 0))
         }
         return list
+    }
+
+    private var months: [BarItem] {
+        let year = Days.cal.component(.year, from: Date())
+        let nowMonth = Days.cal.component(.month, from: Date())
+        return (1...12).map { m in
+            let first = Days.cal.date(from: DateComponents(year: year, month: m, day: 1)) ?? Date()
+            let days = Days.cal.range(of: .day, in: .month, for: first)?.count ?? 30
+            let n = (0..<days).filter { store.hasVisit(Days.add(first, $0)) }.count
+            return BarItem(id: m, label: YearLabels.month[m - 1], value: Double(n), current: m == nowMonth)
+        }
+    }
+
+    private var monthGoal: Double {
+        let perWeek = (0..<7).filter { !store.planDay($0).isRest }.count
+        return (Double(perWeek) * 4.3).rounded()
+    }
+
+    private var yearVisits: Int {
+        let y = Days.key(Days.cal.date(from: DateComponents(year: Days.cal.component(.year, from: Date()), month: 1, day: 1)) ?? Date())
+        return store.visits.filter { $0 >= y }.count
     }
 
     private var growth: [Growth] {
@@ -62,16 +84,28 @@ struct StatsView: View {
                 StatTiles()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Caption("Тренировки по неделям")
-                    Chart(weeks) { w in
-                        BarMark(x: .value("Неделя", w.label), y: .value("Тренировки", w.count))
-                            .foregroundStyle(w.current ? Color.accentColor : Color.accentColor.opacity(0.45))
-                            .cornerRadius(5)
+                    Caption(visitsPeriod == 1 ? "Тренировки по месяцам · " + String(Days.cal.component(.year, from: Date())) : "Тренировки по неделям")
+                    Picker("Период", selection: Binding(get: { visitsPeriod }, set: { v in withAnimation(Motion.smooth) { visitsPeriod = v } })) {
+                        Text("8 недель").tag(0)
+                        Text("Год").tag(1)
                     }
-                    .chartYAxis {
-                        AxisMarks(position: .leading)
+                    .pickerStyle(.segmented)
+                    if visitsPeriod == 1 {
+                        PeriodBars(items: months, color: Color.accentColor, goal: monthGoal, goalLabel: "цель ≈ " + String(Int(monthGoal)))
+                        Text("С начала года: \(yearVisits) · по дням — «Календарь → Год»")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Chart(weeks) { w in
+                            BarMark(x: .value("Неделя", w.label), y: .value("Тренировки", w.count))
+                                .foregroundStyle(w.current ? Color.accentColor : Color.accentColor.opacity(0.45))
+                                .cornerRadius(5)
+                        }
+                        .chartYAxis {
+                            AxisMarks(position: .leading)
+                        }
+                        .frame(height: 160)
                     }
-                    .frame(height: 160)
                 }
                 .card()
 

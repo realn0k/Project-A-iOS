@@ -16,7 +16,7 @@ enum SyncError: LocalizedError {
 @MainActor
 final class DataStore: ObservableObject {
     static let dataFiles = ["visits.txt", "protein.txt", "strength.txt", "weight.txt", "settings.txt", "profile.txt",
-                            "programs.txt", "food.txt", "supplements.txt", "supp_log.txt", "workouts.txt"]
+                            "programs.txt", "food.txt", "supplements.txt", "supp_log.txt", "workouts.txt", "custom_exercises.txt"]
 
     @Published var revision = 0
     @Published var programs: [TrainingProgram] = []
@@ -103,7 +103,7 @@ final class DataStore: ObservableObject {
         for source in [DataStore.resource("library"), files["library.txt"] ?? []] {
             for line in source {
                 let f = line.components(separatedBy: "\t")
-                if f.count < 6 || f[0].isEmpty { continue }
+                if f.count < 6 || f[0].isEmpty || f[0].hasPrefix("my_") { continue }
                 let old = lib[f[0]]
                 var e = LibraryExercise(
                     id: f[0], name: f[1], group: f[2],
@@ -120,6 +120,11 @@ final class DataStore: ObservableObject {
                 if old == nil { order.append(e.id) }
                 lib[e.id] = e
             }
+        }
+        // свои упражнения (с компьютера и с iPhone) — из custom_exercises.txt
+        for e in DataStore.parseCustom(files["custom_exercises.txt"] ?? []) {
+            if lib[e.id] == nil { order.append(e.id) }
+            lib[e.id] = e
         }
         library = lib
         libraryOrder = order

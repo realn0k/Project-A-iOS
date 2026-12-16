@@ -32,6 +32,7 @@ struct BodyWeightView: View {
     @EnvironmentObject var store: DataStore
     @State private var text = ""
     @State private var date = Days.today
+    @State private var period = 2
     @FocusState private var focused: Bool
 
     private struct Point: Identifiable {
@@ -40,11 +41,16 @@ struct BodyWeightView: View {
         let value: Double
     }
 
-    private var points: [Point] {
+    private var allPoints: [Point] {
         store.weightLog.compactMap { w in
             guard let d = Days.date(w.date) else { return nil }
             return Point(id: w.date, date: d, value: w.value)
         }
+    }
+
+    private var points: [Point] {
+        let from: Date = period == 0 ? Days.add(Days.today, -92) : (period == 1 ? Days.add(Days.today, -366) : .distantPast)
+        return allPoints.filter { $0.date >= from }
     }
 
     var body: some View {
@@ -87,9 +93,15 @@ struct BodyWeightView: View {
                 }
                 .card()
 
-                if points.count >= 2 {
+                if allPoints.count >= 2 {
                     VStack(alignment: .leading, spacing: 10) {
                         Caption("График")
+                        Picker("Период", selection: Binding(get: { period }, set: { v in withAnimation(Motion.smooth) { period = v } })) {
+                            Text("3 месяца").tag(0)
+                            Text("Год").tag(1)
+                            Text("Всё").tag(2)
+                        }
+                        .pickerStyle(.segmented)
                         Chart(points) { p in
                             LineMark(x: .value("Дата", p.date), y: .value("Вес", p.value))
                                 .interpolationMethod(.catmullRom)

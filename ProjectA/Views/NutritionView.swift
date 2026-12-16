@@ -36,6 +36,9 @@ struct NutritionView: View {
                     }
                     .buttonStyle(.plain)
                     entries
+                    if !store.trackedList.isEmpty {
+                        NutritionHistoryCard(date: $date)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)

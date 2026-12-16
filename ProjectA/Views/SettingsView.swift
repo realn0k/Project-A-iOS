@@ -602,6 +602,12 @@ struct DataView: View {
         .confirmationDialog("Точно сбросить?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Сбросить", role: .destructive) {
                 store.resetParts(food: food, supps: supps, training: training, programs: programs, profile: profile)
+                if programs {
+                    // программы сброшены — сразу предложить собрать новую
+                    UserDefaults.standard.set(true, forKey: "onboard.afterReset")
+                    UserDefaults.standard.set(true, forKey: "onboard.checked")
+                    UserDefaults.standard.set(false, forKey: Pref.onboarded)
+                }
                 food = false
                 supps = false
                 training = false

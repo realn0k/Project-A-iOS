@@ -15,6 +15,9 @@ struct LibraryExercise {
     var level: Int
     var purpose: String
     var tips: [String] = []
+    var icon: String = ""          // своё упражнение: "sym:ключ:#цвет" или "img:base64"
+
+    var isCustom: Bool { id.hasPrefix("my_") }
 }
 
 struct PlanExercise: Hashable {
