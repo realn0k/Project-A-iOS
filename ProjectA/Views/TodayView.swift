@@ -15,6 +15,10 @@ struct TodayView: View {
     @State private var logSheet: SheetEx? = nil
     @State private var detail: SheetEx? = nil
     @State private var showSession = false
+    @State private var showPrograms = false
+    @State private var showWizard = false
+    @State private var editDay: PlanDay? = nil
+    @AppStorage("welcome.hidden") private var welcomeHidden = false
     @AppStorage("askLog") private var askLog = true
     @AppStorage("rest.auto") private var restAuto = false
 
@@ -25,13 +29,12 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if store.hasData {
-                    weekStrip
-                    dayHeader
-                    dayContent
-                } else {
-                    emptyCard
+                if store.programsAreDefault && !store.everSynced && !welcomeHidden {
+                    welcomeCard
                 }
+                weekStrip
+                dayHeader
+                dayContent
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -51,6 +54,18 @@ struct TodayView: View {
             SessionSheet(date: date)
                 .environmentObject(store)
         }
+        .sheet(isPresented: $showPrograms) {
+            ProgramsView()
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showWizard) {
+            WizardView()
+                .environmentObject(store)
+        }
+        .sheet(item: $editDay) { d in
+            QuickDayEditor(day: d, programId: store.activeProgram?.id ?? "")
+                .environmentObject(store)
+        }
     }
 
     // MARK: шапка
@@ -67,6 +82,17 @@ struct TodayView: View {
             Spacer()
             Button {
                 Haptic.tap()
+                showPrograms = true
+            } label: {
+                Image(systemName: "square.stack.3d.up.fill")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(Color.card))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Программы")
+            Button {
+                Haptic.tap()
                 rest.toggle()
             } label: {
                 Image(systemName: rest.running ? "timer.circle.fill" : "timer")
@@ -80,30 +106,45 @@ struct TodayView: View {
         }
     }
 
-    private var emptyCard: some View {
+    private var welcomeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "laptopcomputer.and.iphone")
-                .font(.system(size: 34))
-                .foregroundStyle(Color.accentColor)
-            Text("Загрузи данные с компьютера")
-                .font(.title3.bold())
-            Text("Открой Project A на компьютере: Настройки → iPhone. Здесь во вкладке «Синхр.» найди компьютер, введи код и нажми «Загрузить с компьютера». Программа, отметки и записи появятся здесь.")
+            HStack {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 26))
+                    .foregroundStyle(Color.accentColor)
+                Spacer()
+                Button {
+                    withAnimation { welcomeHidden = true }
+                } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Начнём").font(.title3.bold())
+            Text("Сейчас стоит программа по умолчанию. Подбери свою под цель, выбери из каталога — или загрузи всё с компьютера.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button {
-                openSync()
-            } label: {
-                Text("Открыть синхронизацию")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.accentColor))
-                    .foregroundStyle(.white)
+            HStack(spacing: 8) {
+                welcomeButton("Подобрать", "wand.and.stars") { showWizard = true }
+                welcomeButton("Каталог", "books.vertical.fill") { showPrograms = true }
+                welcomeButton("С компьютера", "desktopcomputer") { openSync() }
             }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
-        .card(20)
+        .card(18)
+    }
+
+    private func welcomeButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.cardHigh))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: неделя
@@ -173,6 +214,17 @@ struct TodayView: View {
                         .background(Capsule().fill(Color.cardHigh))
                 }
                 .buttonStyle(.plain)
+                Button {
+                    Haptic.tap()
+                    editDay = store.planDay(day)
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Color.cardHigh))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Изменить день в программе")
                 Spacer()
                 if !list.isEmpty {
                     Text(progressText(done: done, total: list.count))
@@ -473,58 +525,5 @@ struct SessionSheet: View {
                 }
             }
         }
-    }
-}
-
-// MARK: - Выбор упражнения из библиотеки
-
-struct ExercisePicker: View {
-    @EnvironmentObject var store: DataStore
-    @Environment(\.dismiss) private var dismiss
-    var onPick: (String) -> Void
-    @State private var query = ""
-
-    private var groups: [String] {
-        var seen: [String] = []
-        for e in store.library.values.sorted(by: { $0.name < $1.name }) where !seen.contains(e.group) { seen.append(e.group) }
-        return seen.sorted()
-    }
-
-    private func items(_ group: String) -> [LibraryExercise] {
-        store.library.values
-            .filter { $0.group == group && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
-            .sorted { $0.name < $1.name }
-    }
-
-    var body: some View {
-        List {
-            if store.library.isEmpty {
-                Text("Библиотека упражнений придёт с компьютера при синхронизации.")
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(groups, id: \.self) { g in
-                let list = items(g)
-                if !list.isEmpty {
-                    Section(g) {
-                        ForEach(list, id: \.id) { e in
-                            Button {
-                                Haptic.done()
-                                onPick(e.id)
-                                dismiss()
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(e.name).foregroundStyle(Color.primary)
-                                    if !e.primary.isEmpty {
-                                        Text(e.primary.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .searchable(text: $query, prompt: "Найти упражнение")
-        .navigationTitle("Упражнения")
     }
 }

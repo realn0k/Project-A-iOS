@@ -1,10 +1,40 @@
 import SwiftUI
+import UserNotifications
+
+// уведомления показываются и когда приложение открыто
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationDelegate()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let id = response.notification.request.identifier
+        let tab: Int
+        if id.hasPrefix("pa.s.") { tab = 2 } else if id.hasPrefix("pa.n.") { tab = 1 } else { tab = 0 }
+        UserDefaults.standard.set(tab, forKey: "openTab")
+        NotificationCenter.default.post(name: .openTab, object: nil)
+        completionHandler()
+    }
+}
+
+extension Notification.Name {
+    static let openTab = Notification.Name("projecta.openTab")
+}
 
 @main
 struct ProjectAApp: App {
     @StateObject private var store = DataStore()
     @StateObject private var sync = SyncService()
     @StateObject private var rest = RestTimer()
+    @StateObject private var lock = LockManager()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +42,7 @@ struct ProjectAApp: App {
                 .environmentObject(store)
                 .environmentObject(sync)
                 .environmentObject(rest)
+                .environmentObject(lock)
                 .preferredColorScheme(.dark)
                 .tint(store.accent)
                 .onOpenURL { url in
@@ -25,41 +56,77 @@ struct ProjectAApp: App {
 struct RootView: View {
     @EnvironmentObject var store: DataStore
     @EnvironmentObject var sync: SyncService
+    @EnvironmentObject var lock: LockManager
     @Environment(\.scenePhase) private var phase
     @State private var tab = 0
+    @State private var rescheduleTask: Task<Void, Never>? = nil
     private let poller = Timer.publish(every: 6, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        TabView(selection: $tab) {
-            TodayView(openSync: { tab = 3 })
-                .tabItem { Label("Тренировка", systemImage: "dumbbell.fill") }
-                .tag(0)
-            CalendarTab()
-                .tabItem { Label("Календарь", systemImage: "calendar") }
-                .tag(1)
-            StatsView()
-                .tabItem { Label("Прогресс", systemImage: "chart.bar.fill") }
-                .tag(2)
-            SyncView()
-                .tabItem { Label("Синхр.", systemImage: "arrow.triangle.2.circlepath") }
-                .tag(3)
+        ZStack {
+            TabView(selection: $tab) {
+                TodayView(openSync: { tab = 4 })
+                    .tabItem { Label("Тренировка", systemImage: "dumbbell.fill") }
+                    .tag(0)
+                NutritionView()
+                    .tabItem { Label("Питание", systemImage: "fork.knife") }
+                    .tag(1)
+                SupplementsView()
+                    .tabItem { Label("Добавки", systemImage: "pills.fill") }
+                    .tag(2)
+                ProgressTab()
+                    .tabItem { Label("Прогресс", systemImage: "chart.bar.fill") }
+                    .tag(3)
+                SettingsView()
+                    .tabItem { Label("Ещё", systemImage: "ellipsis.circle.fill") }
+                    .tag(4)
+            }
+            .overlay(alignment: .bottom) {
+                RestBanner()
+                    .padding(.bottom, 58)
+            }
+
+            if lock.locked {
+                LockView()
+                    .transition(.opacity)
+                    .zIndex(10)
+            }
         }
-        .overlay(alignment: .bottom) {
-            RestBanner()
-                .padding(.bottom, 58)
-        }
+        .animation(.easeOut(duration: 0.25), value: lock.locked)
         .onAppear {
             RestTimer.askPermission()
-            Task { await sync.poll() }
+            Task { @MainActor in await sync.poll() }
+            Reminders.reschedule(store)
         }
         .onReceive(poller) { _ in
-            if phase == .active { Task { await sync.poll() } }
+            if phase == .active { Task { @MainActor in await sync.poll() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openTab)) { _ in
+            tab = UserDefaults.standard.integer(forKey: "openTab")
+        }
+        .onChange(of: store.revision) { _, _ in
+            // напоминания пересчитываются после изменений (с небольшой задержкой)
+            rescheduleTask?.cancel()
+            rescheduleTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                if !Task.isCancelled { Reminders.reschedule(store) }
+            }
         }
         .onChange(of: phase) { _, newPhase in
-            if newPhase == .active { Task { await sync.poll() } }
+            switch newPhase {
+            case .active:
+                lock.willEnterForeground()
+                Task { @MainActor in await sync.poll() }
+                Reminders.reschedule(store)
+            case .background:
+                lock.didEnterBackground()
+                Reminders.reschedule(store)
+            default:
+                break
+            }
         }
         .alert("Компьютер отправил данные", isPresented: $sync.pushOffered) {
-            Button("Загрузить") { Task { await sync.pull(store) } }
+            Button("Загрузить") { Task { @MainActor in await sync.pull(store) } }
             Button("Не сейчас", role: .cancel) { sync.declinePush() }
         } message: {
             Text("Данные на iPhone заменятся данными с компьютера.")
@@ -68,7 +135,7 @@ struct RootView: View {
             Button("Загрузить", role: .destructive) {
                 if let url = sync.pendingFile { sync.importFile(url, store) }
                 sync.pendingFile = nil
-                tab = 3
+                tab = 4
             }
             Button("Отмена", role: .cancel) { sync.pendingFile = nil }
         } message: {

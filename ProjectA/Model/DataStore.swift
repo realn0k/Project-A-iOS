@@ -12,24 +12,32 @@ enum SyncError: LocalizedError {
 }
 
 // Все данные приложения. Хранятся теми же текстовыми файлами, что и на компьютере:
-// iPhone держит у себя копию всех файлов и меняет только то, что умеет.
+// iPhone держит у себя копию всех файлов, меняет их и отправляет компьютеру изменённые.
 @MainActor
 final class DataStore: ObservableObject {
     static let dataFiles = ["visits.txt", "protein.txt", "strength.txt", "weight.txt", "settings.txt", "profile.txt",
                             "programs.txt", "food.txt", "supplements.txt", "supp_log.txt", "workouts.txt"]
 
-    @Published private(set) var revision = 0
-    @Published private(set) var programs: [TrainingProgram] = []
-    @Published private(set) var activeProgramId = ""
-    @Published private(set) var library: [String: LibraryExercise] = [:]
+    @Published var revision = 0
+    @Published var programs: [TrainingProgram] = []
+    @Published var activeProgramId = ""
+    @Published var library: [String: LibraryExercise] = [:]
+    @Published var libraryOrder: [String] = []
+    @Published var catalog: [TrainingProgram] = []
     @Published var visits: Set<String> = []
     @Published var strength: [StrengthRecord] = []
     @Published var logs: [String: WorkoutLog] = [:]
-    @Published private(set) var profile: [String: String] = [:]
+    @Published var profile: [String: String] = [:]
+    @Published var weightLog: [WeightPoint] = []
+    @Published var food: [String: [FoodEntry]] = [:]
+    @Published var supplements: [Supplement] = []
+    @Published var suppTaken: [String: Set<String>] = [:]
     @Published private(set) var changedFiles: Set<String> = []
+    @Published private(set) var changedProfileKeys: Set<String> = []
     @Published private(set) var lastPull = ""
+    @Published var programsAreDefault = false
 
-    private var files: [String: [String]] = [:]
+    var files: [String: [String]] = [:]
     let dir: URL
 
     init() {
@@ -37,11 +45,13 @@ final class DataStore: ObservableObject {
         dir = base.appendingPathComponent("ProjectA/Data", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         changedFiles = Set(UserDefaults.standard.stringArray(forKey: "sync.changed") ?? [])
+        changedProfileKeys = Set(UserDefaults.standard.stringArray(forKey: "sync.profileKeys") ?? [])
         lastPull = UserDefaults.standard.string(forKey: "sync.lastPull") ?? ""
         load()
     }
 
     var hasData: Bool { !programs.isEmpty }
+    var everSynced: Bool { !lastPull.isEmpty }
 
     // MARK: чтение
 
@@ -64,8 +74,19 @@ final class DataStore: ObservableObject {
         return list
     }
 
+    nonisolated static func resource(_ name: String) -> [String] {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return lines(text)
+    }
+
+    nonisolated static func lineKey(_ line: String) -> String {
+        guard let eq = line.firstIndex(of: "=") else { return "" }
+        return line[..<eq].trimmingCharacters(in: .whitespaces)
+    }
+
     private func parseAll() {
-        // профиль (key=value)
+        // профиль (key=value); settings.txt — от старых версий компьютера
         var prof: [String: String] = [:]
         for line in (files["settings.txt"] ?? []) + (files["profile.txt"] ?? []) {
             guard let eq = line.firstIndex(of: "=") else { continue }
@@ -76,44 +97,47 @@ final class DataStore: ObservableObject {
         profile = prof
         activeProgramId = prof["activeProgram"] ?? ""
 
-        // библиотека упражнений (присылает компьютер)
+        // справочник: встроенный (с техникой) + то, что прислал компьютер
         var lib: [String: LibraryExercise] = [:]
-        for line in files["library.txt"] ?? [] {
-            let f = line.components(separatedBy: "\t")
-            if f.count < 6 { continue }
-            lib[f[0]] = LibraryExercise(
-                id: f[0], name: f[1], group: f[2],
-                primary: f[3].isEmpty ? [] : f[3].components(separatedBy: "|"),
-                secondary: f[4].isEmpty ? [] : f[4].components(separatedBy: "|"),
-                bodyweight: f[5] == "1",
-                kind: f.count > 6 ? f[6] : "",
-                equip: f.count > 7 ? f[7] : "",
-                pattern: f.count > 8 ? f[8] : "",
-                level: f.count > 9 ? (Int(f[9]) ?? 1) : 1,
-                purpose: f.count > 10 ? f[10] : "")
-        }
-        library = lib
-
-        // программы
-        var progs: [TrainingProgram] = []
-        for line in files["programs.txt"] ?? [] {
-            let f = line.components(separatedBy: "\t")
-            guard let kind = f.first else { continue }
-            if kind == "P" && f.count >= 7 {
-                progs.append(TrainingProgram(id: f[1], name: f[2], description: f[3],
-                                             days: (0..<7).map { PlanDay(index: $0) }))
-            } else if kind == "D" && f.count >= 6, !progs.isEmpty, let di = Int(f[1]), di >= 0, di <= 6 {
-                let last = progs.count - 1
-                progs[last].days[di].short = f[2]
-                progs[last].days[di].focus = f[3]
-                progs[last].days[di].muscles = f[4].isEmpty ? [] : f[4].components(separatedBy: "|")
-                progs[last].days[di].notes = f[5].isEmpty ? [] : f[5].components(separatedBy: "|")
-            } else if kind == "E" && f.count >= 6, !progs.isEmpty, let di = Int(f[1]), di >= 0, di <= 6 {
-                let last = progs.count - 1
-                progs[last].days[di].exercises.append(PlanExercise(id: f[2], sets: Int(f[3]) ?? 3, reps: f[4], note: f[5]))
+        var order: [String] = []
+        for source in [DataStore.resource("library"), files["library.txt"] ?? []] {
+            for line in source {
+                let f = line.components(separatedBy: "\t")
+                if f.count < 6 || f[0].isEmpty { continue }
+                let old = lib[f[0]]
+                var e = LibraryExercise(
+                    id: f[0], name: f[1], group: f[2],
+                    primary: f[3].isEmpty ? [] : f[3].components(separatedBy: "|"),
+                    secondary: f[4].isEmpty ? [] : f[4].components(separatedBy: "|"),
+                    bodyweight: f[5] == "1",
+                    kind: f.count > 6 ? f[6] : "",
+                    equip: f.count > 7 ? f[7] : "",
+                    pattern: f.count > 8 ? f[8] : "",
+                    level: f.count > 9 ? (Int(f[9]) ?? 1) : 1,
+                    purpose: f.count > 10 ? f[10] : "",
+                    tips: f.count > 11 && !f[11].isEmpty ? f[11].components(separatedBy: "|") : [])
+                if e.tips.isEmpty, let o = old { e.tips = o.tips }
+                if old == nil { order.append(e.id) }
+                lib[e.id] = e
             }
         }
+        library = lib
+        libraryOrder = order
+
+        // каталог готовых программ (встроен)
+        catalog = DataStore.parsePrograms(DataStore.resource("catalog"))
+
+        // мои программы; если пусто — программа по умолчанию, как на компьютере
+        var progs = DataStore.parsePrograms(files["programs.txt"] ?? [])
+        programsAreDefault = false
+        if progs.isEmpty {
+            progs = DataStore.parsePrograms(DataStore.resource("default_program"))
+            programsAreDefault = !progs.isEmpty
+        }
         programs = progs
+        if !programs.contains(where: { $0.id == activeProgramId }) {
+            activeProgramId = programs.first?.id ?? ""
+        }
 
         // посещения
         var vis: Set<String> = []
@@ -133,6 +157,15 @@ final class DataStore: ObservableObject {
         }
         strength = recs
 
+        // вес тела
+        var wl: [WeightPoint] = []
+        for line in files["weight.txt"] ?? [] {
+            let p = line.components(separatedBy: "\t")
+            if p.count < 2 || Days.date(p[0]) == nil { continue }
+            if let w = Double(p[1]), w > 0 { wl.append(WeightPoint(date: p[0], value: w)) }
+        }
+        weightLog = wl.sorted { $0.date < $1.date }
+
         // журнал тренировок
         var lg: [String: WorkoutLog] = [:]
         for line in files["workouts.txt"] ?? [] {
@@ -151,12 +184,57 @@ final class DataStore: ObservableObject {
             if !log.isEmpty { lg[p[0]] = log }
         }
         logs = lg
+
+        parseNutrition()
+        Palette.apply(accent: prof["themeAccent"] ?? "blue", background: prof["themeBg"] ?? "dark")
         revision += 1
+    }
+
+    nonisolated static func parsePrograms(_ lines: [String]) -> [TrainingProgram] {
+        var progs: [TrainingProgram] = []
+        for line in lines {
+            let f = line.components(separatedBy: "\t")
+            guard let kind = f.first else { continue }
+            if kind == "P" && f.count >= 7 {
+                var p = TrainingProgram.empty(id: f[1], name: f[2])
+                p.description = f[3]
+                p.goal = f[4]
+                p.level = f[5]
+                p.place = f[6].isEmpty ? "gym" : f[6]
+                progs.append(p)
+            } else if kind == "D" && f.count >= 6, !progs.isEmpty, let di = Int(f[1]), di >= 0, di <= 6 {
+                let last = progs.count - 1
+                progs[last].days[di].short = f[2]
+                progs[last].days[di].focus = f[3]
+                progs[last].days[di].muscles = f[4].isEmpty ? [] : f[4].components(separatedBy: "|")
+                progs[last].days[di].notes = f[5].isEmpty ? [] : f[5].components(separatedBy: "|")
+            } else if kind == "E" && f.count >= 6, !progs.isEmpty, let di = Int(f[1]), di >= 0, di <= 6 {
+                let last = progs.count - 1
+                progs[last].days[di].exercises.append(PlanExercise(id: f[2], sets: Int(f[3]) ?? 3, reps: f[4], note: f[5]))
+            }
+        }
+        return progs
+    }
+
+    nonisolated static func programLines(_ programs: [TrainingProgram]) -> [String] {
+        var lines: [String] = []
+        for p in programs {
+            lines.append("P\t\(Fmt.clean(p.id))\t\(Fmt.clean(p.name))\t\(Fmt.clean(p.description))\t\(Fmt.clean(p.goal))\t\(Fmt.clean(p.level))\t\(Fmt.clean(p.place))")
+            for d in p.days {
+                let muscles = d.muscles.map { Fmt.part($0) }.joined(separator: "|")
+                let notes = d.notes.map { Fmt.part($0) }.joined(separator: "|")
+                lines.append("D\t\(d.index)\t\(Fmt.clean(d.short))\t\(Fmt.clean(d.focus))\t\(muscles)\t\(notes)")
+                for e in d.exercises {
+                    lines.append("E\t\(d.index)\t\(Fmt.clean(e.id))\t\(e.sets)\t\(Fmt.clean(e.reps))\t\(Fmt.clean(e.note))")
+                }
+            }
+        }
+        return lines
     }
 
     // MARK: запись
 
-    private func write(_ name: String, _ lines: [String], markChanged: Bool = true) {
+    func write(_ name: String, _ lines: [String], markChanged: Bool = true) {
         files[name] = lines
         let text = lines.isEmpty ? "" : lines.joined(separator: "\n") + "\n"
         try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
@@ -164,6 +242,7 @@ final class DataStore: ObservableObject {
             changedFiles.insert(name)
             UserDefaults.standard.set(Array(changedFiles), forKey: "sync.changed")
         }
+        revision += 1
     }
 
     func saveVisits() {
@@ -186,6 +265,36 @@ final class DataStore: ObservableObject {
         write("workouts.txt", lines)
     }
 
+    func savePrograms() {
+        programsAreDefault = false
+        write("programs.txt", DataStore.programLines(programs))
+    }
+
+    func saveWeightLog() {
+        write("weight.txt", weightLog.sorted { $0.date < $1.date }.map { "\($0.date)\t\(Fmt.file($0.value))" })
+    }
+
+    // Профиль: меняются только переданные ключи, остальные строки (в том числе ключи компьютера) не трогаем
+    func setProfile(_ pairs: [(String, String)]) {
+        var lines = files["profile.txt"] ?? []
+        if lines.isEmpty, let old = files["settings.txt"] { lines = old.filter { !DataStore.lineKey($0).isEmpty } }
+        for (k, v) in pairs {
+            let value = Fmt.clean(v).trimmingCharacters(in: .whitespaces)
+            if let i = lines.firstIndex(where: { DataStore.lineKey($0) == k }) {
+                lines[i] = k + "=" + value
+            } else {
+                lines.append(k + "=" + value)
+            }
+            profile[k] = value
+            changedProfileKeys.insert(k)
+        }
+        UserDefaults.standard.set(Array(changedProfileKeys), forKey: "sync.profileKeys")
+        write("profile.txt", lines)
+        if pairs.contains(where: { $0.0 == "themeAccent" || $0.0 == "themeBg" }) {
+            Palette.apply(accent: profile["themeAccent"] ?? "blue", background: profile["themeBg"] ?? "dark")
+        }
+    }
+
     // MARK: пакет для синхронизации (формат резервной копии компьютера)
 
     func makeBundle(device: String) -> String {
@@ -194,10 +303,29 @@ final class DataStore: ObservableObject {
                              "@@META app=\(AppInfo.version)",
                              "@@META device=\(Fmt.clean(device))",
                              "@@META created=\(DataStore.stamp(Date()))",
-                             "@@META changed=\(changedFiles.sorted().joined(separator: ","))"]
+                             "@@META changed=\(changedFiles.sorted().joined(separator: ","))",
+                             "@@META profileKeys=\(changedProfileKeys.sorted().joined(separator: ","))"]
         for name in DataStore.dataFiles {
             out.append("@@FILE \(name)")
             out.append(contentsOf: files[name] ?? [])
+        }
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    // полный пакет — для резервной копии (всё, что есть на iPhone)
+    func makeFullBundle(device: String) -> String {
+        var out: [String] = ["PROJECTA-BACKUP 1",
+                             "@@META source=backup",
+                             "@@META app=\(AppInfo.version)",
+                             "@@META device=\(Fmt.clean(device))",
+                             "@@META created=\(DataStore.stamp(Date()))"]
+        for name in DataStore.dataFiles {
+            out.append("@@FILE \(name)")
+            if name == "programs.txt" && (files[name] ?? []).isEmpty {
+                out.append(contentsOf: DataStore.programLines(programs))
+            } else {
+                out.append(contentsOf: files[name] ?? [])
+            }
         }
         return out.joined(separator: "\n") + "\n"
     }
@@ -254,8 +382,7 @@ final class DataStore: ObservableObject {
         if let lib = parsed.files["library.txt"], !lib.isEmpty {
             write("library.txt", lib, markChanged: false)
         }
-        changedFiles = []
-        UserDefaults.standard.set([String](), forKey: "sync.changed")
+        markPushed()
         lastPull = DataStore.stamp(Date())
         UserDefaults.standard.set(lastPull, forKey: "sync.lastPull")
         load()
@@ -264,23 +391,34 @@ final class DataStore: ObservableObject {
 
     func markPushed() {
         changedFiles = []
+        changedProfileKeys = []
         UserDefaults.standard.set([String](), forKey: "sync.changed")
+        UserDefaults.standard.set([String](), forKey: "sync.profileKeys")
+    }
+
+    // MARK: сброс выбранных данных (как «Сброс…» на компьютере)
+
+    func resetParts(food: Bool, supps: Bool, training: Bool, programs resetPrograms: Bool, profile resetProfile: Bool) {
+        var names: [String] = []
+        if food { names += ["food.txt", "protein.txt"] }
+        if supps { names += ["supplements.txt", "supp_log.txt"] }
+        if training { names += ["visits.txt", "strength.txt", "workouts.txt", "weight.txt"] }
+        if resetPrograms { names += ["programs.txt"] }
+        if resetProfile { names += ["profile.txt", "settings.txt"] }
+        for n in names {
+            write(n, [], markChanged: true)
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(n))
+        }
+        if resetProfile {
+            changedProfileKeys = []
+            UserDefaults.standard.set([String](), forKey: "sync.profileKeys")
+        }
+        load()
     }
 
     // MARK: оформление
 
-    var accent: Color {
-        switch profile["themeAccent"] ?? "blue" {
-        case "indigo": return Color(hex: 0x5E5CE6)
-        case "purple": return Color(hex: 0xBF5AF2)
-        case "pink": return Color(hex: 0xFF375F)
-        case "red": return Color(hex: 0xFF453A)
-        case "orange": return Color(hex: 0xFF9F0A)
-        case "green": return Color(hex: 0x30D158)
-        case "teal": return Color(hex: 0x40C8E0)
-        default: return Color(hex: 0x0A84FF)
-        }
-    }
+    var accent: Color { Palette.accent }
 
     var userName: String { profile["name"] ?? "" }
 }

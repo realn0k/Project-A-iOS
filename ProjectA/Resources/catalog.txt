@@ -1,0 +1,768 @@
+P	cat_fb3	Фулбади для новичка	3 тренировки на всё тело — лучший старт в зале	tone	beginner	gym
+D	0	Тело A	Всё тело · A		
+E	0	leg_press	3	10–12	
+E	0	db_press	3	10–12	
+E	0	lat_pulldown	3	10–12	
+E	0	db_ohp	3	10–12	
+E	0	db_curl	2	12	
+E	0	pushdown	2	12	
+E	0	plank	3	30–45 с	
+D	1	Отдых	Отдых		
+D	2	Тело B	Всё тело · B		
+E	2	romanian_dl	3	10	
+E	2	incline_press	3	10–12	
+E	2	seated_row	3	10–12	
+E	2	lateral_raise	3	12–15	
+E	2	leg_curl	3	12	
+E	2	crunch	3	15	
+D	3	Отдых	Отдых		
+D	4	Тело C	Всё тело · C		
+E	4	goblet_squat	3	10–12	
+E	4	bench	3	8–10	
+E	4	db_row	3	10–12	
+E	4	face_pull	3	12–15	
+E	4	hammer_curl	2	12	
+E	4	calf_raise	3	15	
+E	4	leg_raise	3	10–12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_min2	Минимум: 2 дня	Две тренировки в неделю, чтобы держать форму	tone	beginner	gym
+D	0	Тело A	Всё тело · A		
+E	0	squat	3	8–10	
+E	0	bench	3	8–10	
+E	0	lat_pulldown	3	10–12	
+E	0	db_ohp	3	10–12	
+E	0	plank	3	30–45 с	
+D	1	Отдых	Отдых		
+D	2	Отдых	Отдых		
+D	3	Тело B	Всё тело · B		
+E	3	romanian_dl	3	10	
+E	3	incline_press	3	10	
+E	3	seated_row	3	10–12	
+E	3	lunges	3	10	
+E	3	crunch	3	15	
+D	4	Отдых	Отдых		
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ul4	Верх / Низ	Классика для массы: каждая мышца 2 раза в неделю	mass	intermediate	gym
+D	0	Верх	Верх · 1		
+E	0	bench	4	6–8	
+E	0	barbell_row	4	6–8	
+E	0	db_ohp	3	8–10	
+E	0	lat_pulldown	3	10–12	
+E	0	ez_curl	3	10–12	
+E	0	pushdown	3	10–12	
+D	1	Низ	Низ · 1		
+E	1	squat	4	6–8	
+E	1	romanian_dl	3	8–10	
+E	1	leg_press	3	10–12	
+E	1	leg_curl	3	10–12	
+E	1	calf_raise	4	12–15	
+E	1	crunch	3	15	
+D	2	Отдых	Отдых		
+D	3	Верх	Верх · 2		
+E	3	incline_press	4	8–10	
+E	3	pullup	4	6–10	
+E	3	db_press	3	10–12	
+E	3	seated_row	3	10–12	
+E	3	lateral_raise	4	12–15	
+E	3	hammer_curl	3	10–12	
+E	3	french_press	3	10–12	
+D	4	Низ	Низ · 2		
+E	4	deadlift	3	5	
+E	4	hack_squat	3	8–10	
+E	4	bulgarian	3	8–10	
+E	4	seated_leg_curl	3	10–12	
+E	4	seated_calf	4	12–15	
+E	4	leg_raise	3	10–12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ppl3	Push / Pull / Legs	Жимы, тяги и ноги — по одному дню на каждое	mass	intermediate	gym
+D	0	Push	Грудь + плечи + трицепс		
+E	0	bench	4	6–8	
+E	0	incline_press	3	8–10	
+E	0	db_ohp	3	8–10	
+E	0	lateral_raise	4	12–15	
+E	0	pushdown	3	10–12	
+E	0	french_press	3	10–12	
+D	1	Отдых	Отдых		
+D	2	Pull	Спина + бицепс		
+E	2	pullup	4	6–10	
+E	2	barbell_row	4	6–8	
+E	2	seated_row	3	10–12	
+E	2	face_pull	3	15	
+E	2	ez_curl	3	8–10	
+E	2	hammer_curl	3	10–12	
+D	3	Отдых	Отдых		
+D	4	Ноги	Ноги + пресс		
+E	4	squat	4	6–8	
+E	4	romanian_dl	3	8–10	
+E	4	leg_press	3	10–12	
+E	4	leg_curl	3	10–12	
+E	4	calf_raise	4	12–15	
+E	4	leg_raise	3	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ppl6	Push / Pull / Legs ×2	6 тренировок: высокий объём для опытных	mass	advanced	gym
+D	0	Push	Грудь + плечи + трицепс		
+E	0	bench	4	6–8	
+E	0	db_ohp	3	8–10	
+E	0	incline_press	3	8–10	
+E	0	lateral_raise	4	12–15	
+E	0	cable_fly	3	12–15	
+E	0	pushdown	3	10–12	
+D	1	Pull	Спина + бицепс		
+E	1	deadlift	3	5	
+E	1	pullup	4	6–10	
+E	1	barbell_row	3	8–10	
+E	1	face_pull	3	15	
+E	1	ez_curl	3	8–10	
+E	1	hammer_curl	3	10–12	
+D	2	Ноги	Ноги		
+E	2	squat	4	6–8	
+E	2	romanian_dl	3	8–10	
+E	2	leg_press	3	10–12	
+E	2	leg_ext	3	12–15	
+E	2	leg_curl	3	10–12	
+E	2	calf_raise	4	12–15	
+D	3	Push	Плечи + грудь + трицепс		
+E	3	ohp	4	6–8	
+E	3	db_press	3	8–10	
+E	3	dips	3	8–12	
+E	3	lateral_raise	4	12–15	
+E	3	pec_deck	3	12–15	
+E	3	french_press	3	10–12	
+D	4	Pull	Спина + бицепс · 2		
+E	4	lat_pulldown	4	8–10	
+E	4	seated_row	4	8–10	
+E	4	db_row	3	10–12	
+E	4	rear_delt_fly	3	12–15	
+E	4	shrug	3	12	
+E	4	preacher_curl	3	10–12	
+D	5	Ноги	Ноги + ягодицы		
+E	5	hack_squat	4	8–10	
+E	5	bulgarian	3	8–10	
+E	5	hip_thrust	3	10	
+E	5	seated_leg_curl	3	10–12	
+E	5	seated_calf	4	12–15	
+E	5	crunch	3	15	
+D	6	Отдых	Отдых		
+P	cat_bro5	Сплит по группам мышц	Каждый день — своя группа: грудь, спина, ноги, плечи, руки	mass	advanced	gym
+D	0	Грудь	Грудь		
+E	0	bench	4	6–8	
+E	0	incline_press	4	8–10	
+E	0	db_press	3	10	
+E	0	cable_fly	3	12–15	
+E	0	dips	3	10–12	
+D	1	Спина	Спина		
+E	1	deadlift	3	5	
+E	1	pullup	4	6–10	
+E	1	barbell_row	4	8–10	
+E	1	seated_row	3	10–12	
+E	1	shrug	3	12	
+D	2	Ноги	Ноги		
+E	2	squat	4	6–8	
+E	2	leg_press	4	10–12	
+E	2	romanian_dl	3	8–10	
+E	2	leg_curl	3	12	
+E	2	leg_ext	3	12–15	
+E	2	calf_raise	4	15	
+D	3	Плечи	Плечи		
+E	3	ohp	4	6–8	
+E	3	db_ohp	3	10	
+E	3	lateral_raise	4	12–15	
+E	3	rear_delt_fly	4	12–15	
+E	3	face_pull	3	15	
+D	4	Руки	Руки		
+E	4	ez_curl	4	8–10	
+E	4	close_bench	4	8–10	
+E	4	hammer_curl	3	10–12	
+E	4	french_press	3	10–12	
+E	4	preacher_curl	3	12	
+E	4	pushdown	3	12	
+E	4	wrist_curl	3	15	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_5x5	Сила 5×5	Базовые упражнения, тяжёлые веса и мало повторений	strength	beginner	gym
+D	0	A	Тренировка A		
+E	0	squat	5	5	
+E	0	bench	5	5	
+E	0	barbell_row	5	5	
+E	0	plank	3	40–60 с	
+D	1	Отдых	Отдых		
+D	2	B	Тренировка B		
+E	2	squat	5	5	
+E	2	ohp	5	5	
+E	2	deadlift	1	5	
+E	2	pullup	3	6–8	
+D	3	Отдых	Отдых		
+D	4	A	Тренировка A		
+E	4	squat	5	5	
+E	4	bench	5	5	
+E	4	barbell_row	5	5	
+E	4	leg_raise	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_fat3	Жиросжигание: круговая	Упражнения по кругу и кардио — для похудения	fat	beginner	gym
+D	0	Круг A	Круговая · A		
+E	0	goblet_squat	3	15	
+E	0	pushup	3	12–15	
+E	0	lat_pulldown	3	15	
+E	0	lunges	3	12	
+E	0	db_ohp	3	12–15	
+E	0	plank	3	30–45 с	
+E	0	cardio	1	20–30 мин	
+D	1	Отдых	Отдых		
+D	2	Круг B	Круговая · B		
+E	2	leg_press	3	15	
+E	2	db_row	3	12–15	
+E	2	db_press	3	12–15	
+E	2	glute_bridge	3	15	
+E	2	lateral_raise	3	15	
+E	2	crunch	3	20	
+E	2	cardio	1	20–30 мин	
+D	3	Отдых	Отдых		
+D	4	Круг C	Круговая · C		
+E	4	romanian_dl	3	12	
+E	4	seated_row	3	15	
+E	4	incline_press	3	12–15	
+E	4	bulgarian	3	10	
+E	4	burpees	3	10	
+E	4	russian_twist	3	20	
+E	4	cardio	1	20–30 мин	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_home3	Дома без железа	Тренировки с собственным весом — без зала и снарядов	tone	beginner	home
+D	0	Тело A	Всё тело · A		
+E	0	bw_squat	4	15–20	
+E	0	pushup	4	10–15	
+E	0	inverted_row	4	8–12	Под крепким столом или низкой перекладиной: тяни грудь к краю.
+E	0	bw_lunges	3	12	
+E	0	superman	3	15	
+E	0	plank	3	40–60 с	
+D	1	Отдых	Отдых		
+D	2	Тело B	Всё тело · B		
+E	2	glute_bridge	4	15–20	
+E	2	pike_pushup	3	8–10	
+E	2	inverted_row	3	10–12	
+E	2	bulgarian	3	10	
+E	2	bench_dips	3	10–12	
+E	2	crunch	3	20	
+E	2	burpees	3	10	
+D	3	Отдых	Отдых		
+D	4	Тело C	Всё тело · C		
+E	4	bw_squat	4	20	
+E	4	pushup	4	10–15	
+E	4	inverted_row	4	8–12	
+E	4	bw_lunges	3	15	
+E	4	russian_twist	3	20	
+E	4	plank	3	45–60 с	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_glutes4	Ноги и ягодицы	Акцент на ягодицы и ноги, верх тела — для баланса	tone	intermediate	gym
+D	0	Ягодицы	Ягодицы + бицепс бедра		
+E	0	hip_thrust	4	8–10	
+E	0	romanian_dl	4	8–10	
+E	0	bulgarian	3	10	
+E	0	seated_leg_curl	3	12	
+E	0	glute_bridge	3	15	
+D	1	Верх	Верх		
+E	1	lat_pulldown	3	10–12	
+E	1	db_press	3	10–12	
+E	1	seated_row	3	10–12	
+E	1	lateral_raise	3	12–15	
+E	1	face_pull	3	15	
+E	1	plank	3	40 с	
+D	2	Отдых	Отдых		
+D	3	Ноги	Квадрицепсы + ягодицы		
+E	3	squat	4	8–10	
+E	3	leg_press	3	12	
+E	3	lunges	3	12	
+E	3	leg_ext	3	15	
+E	3	calf_raise	4	15	
+D	4	Верх	Верх + пресс		
+E	4	lat_pulldown	3	8–10	
+E	4	db_ohp	3	10–12	
+E	4	db_row	3	10–12	
+E	4	pushup	3	12	
+E	4	crunch	3	15	
+E	4	russian_twist	3	20	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_split5	Верх / Низ + Push / Pull	5 тренировок: каждая мышца 2 раза в неделю	mass	intermediate	gym
+D	0	Верх	Верх		
+E	0	bench	4	6–8	
+E	0	barbell_row	4	6–8	
+E	0	db_ohp	3	8–10	
+E	0	lat_pulldown	3	10–12	
+E	0	ez_curl	3	10–12	
+E	0	pushdown	3	10–12	
+D	1	Низ	Низ		
+E	1	squat	4	6–8	
+E	1	romanian_dl	3	8–10	
+E	1	leg_curl	3	10–12	
+E	1	leg_ext	3	12	
+E	1	calf_raise	4	12–15	
+E	1	crunch	3	15	
+D	2	Отдых	Отдых		
+D	3	Pull	Спина + бицепс		
+E	3	pullup	4	6–10	
+E	3	seated_row	4	8–10	
+E	3	face_pull	3	15	
+E	3	shrug	3	12	
+E	3	hammer_curl	3	10–12	
+E	3	preacher_curl	3	10–12	
+D	4	Ноги	Ноги		
+E	4	hack_squat	4	8–10	
+E	4	bulgarian	3	8–10	
+E	4	seated_leg_curl	3	10–12	
+E	4	hip_thrust	3	10	
+E	4	seated_calf	4	12–15	
+E	4	leg_raise	3	12	
+D	5	Push	Грудь + плечи + трицепс		
+E	5	incline_press	4	8–10	
+E	5	db_press	3	10	
+E	5	lateral_raise	4	12–15	
+E	5	cable_fly	3	12–15	
+E	5	french_press	3	10–12	
+E	5	dips	3	10–12	
+D	6	Отдых	Отдых		
+P	cat_fb3s	Фулбади: сила и масса	3 тренировки на всё тело с тяжёлой базой	mass	intermediate	gym
+D	0	Тело A	Всё тело · A		
+E	0	squat	4	5	
+E	0	bench	4	5	
+E	0	barbell_row	4	6–8	
+E	0	lateral_raise	3	12–15	
+E	0	ez_curl	2	10–12	
+E	0	plank	3	45 с	
+D	1	Отдых	Отдых		
+D	2	Тело B	Всё тело · B		
+E	2	deadlift	3	5	
+E	2	ohp	4	6–8	
+E	2	pullup	4	6–10	
+E	2	db_press	3	10	
+E	2	pushdown	2	12	
+E	2	leg_raise	3	12	
+D	3	Отдых	Отдых		
+D	4	Тело C	Всё тело · C		
+E	4	leg_press	3	10	
+E	4	incline_press	3	8–10	
+E	4	seated_row	3	10	
+E	4	romanian_dl	3	8–10	
+E	4	face_pull	3	15	
+E	4	hammer_curl	2	12	
+E	4	calf_raise	3	12–15	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_phul4	PHUL: сила + масса	4 дня: два силовых и два объёмных — верх и низ	strength	intermediate	gym
+D	0	Верх С	Верх · сила		
+E	0	bench	4	3–5	
+E	0	barbell_row	4	3–5	
+E	0	ohp	3	5–8	
+E	0	lat_pulldown	3	6–8	
+E	0	ez_curl	2	6–8	
+E	0	close_bench	2	6–8	
+D	1	Низ С	Низ · сила		
+E	1	squat	4	3–5	
+E	1	deadlift	3	3–5	
+E	1	leg_press	3	10–12	
+E	1	leg_curl	3	6–8	
+E	1	calf_raise	4	6–8	
+D	2	Отдых	Отдых		
+D	3	Верх М	Верх · масса		
+E	3	incline_press	4	8–12	
+E	3	db_fly	3	10–12	
+E	3	seated_row	4	8–12	
+E	3	db_row	3	10	
+E	3	lateral_raise	4	10–15	
+E	3	db_curl	3	10–12	
+E	3	pushdown	3	10–12	
+D	4	Низ М	Низ · масса		
+E	4	front_squat	3	8–10	
+E	4	bulgarian	3	10	
+E	4	leg_ext	3	12–15	
+E	4	seated_leg_curl	3	10–15	
+E	4	hip_thrust	3	10	
+E	4	seated_calf	4	10–15	
+E	4	cable_crunch	3	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_arnold6	Арнольд-сплит	6 дней: грудь+спина, плечи+руки, ноги — по два раза	mass	advanced	gym
+D	0	Гр+Сп	Грудь + спина		
+E	0	bench	4	6–8	
+E	0	pullup	4	6–10	
+E	0	incline_press	3	8–10	
+E	0	barbell_row	4	8–10	
+E	0	db_fly	3	12	
+E	0	seated_row	3	10–12	
+D	1	Пл+Руки	Плечи + руки		
+E	1	ohp	4	6–8	
+E	1	lateral_raise	4	12–15	
+E	1	rear_delt_fly	3	15	
+E	1	ez_curl	3	8–10	
+E	1	pushdown	3	10–12	
+E	1	hammer_curl	3	12	
+E	1	overhead_ext	3	12	
+D	2	Ноги	Ноги + пресс		
+E	2	squat	4	6–8	
+E	2	romanian_dl	3	8–10	
+E	2	leg_press	3	10–12	
+E	2	leg_curl	3	12	
+E	2	calf_raise	4	12–15	
+E	2	hanging_knee	3	12	
+D	3	Гр+Сп	Грудь + спина		
+E	3	bench	4	6–8	
+E	3	pullup	4	6–10	
+E	3	incline_press	3	8–10	
+E	3	barbell_row	4	8–10	
+E	3	db_fly	3	12	
+E	3	seated_row	3	10–12	
+D	4	Пл+Руки	Плечи + руки		
+E	4	ohp	4	6–8	
+E	4	lateral_raise	4	12–15	
+E	4	rear_delt_fly	3	15	
+E	4	ez_curl	3	8–10	
+E	4	pushdown	3	10–12	
+E	4	hammer_curl	3	12	
+E	4	overhead_ext	3	12	
+D	5	Ноги	Ноги + пресс		
+E	5	squat	4	6–8	
+E	5	romanian_dl	3	8–10	
+E	5	leg_press	3	10–12	
+E	5	leg_curl	3	12	
+E	5	calf_raise	4	12–15	
+E	5	hanging_knee	3	12	
+D	6	Отдых	Отдых		
+P	cat_pb4	Пауэрбилдинг	4 дня: тяжёлая база для силы и подсобка для массы	strength	advanced	gym
+D	0	Присед	Присед + ноги		
+E	0	squat	5	3–5	
+E	0	leg_press	3	8–10	
+E	0	leg_ext	3	12	
+E	0	seated_leg_curl	3	10–12	
+E	0	seated_calf	4	12	
+E	0	ab_wheel	3	10	
+D	1	Жим	Жим лёжа + грудь		
+E	1	bench	5	3–5	
+E	1	incline_press	3	8–10	
+E	1	db_ohp	3	8–10	
+E	1	lateral_raise	3	15	
+E	1	pushdown	3	12	
+D	2	Отдых	Отдых		
+D	3	Тяга	Становая + спина		
+E	3	deadlift	4	2–4	
+E	3	pullup	4	6–8	
+E	3	barbell_row	3	8	
+E	3	face_pull	3	15	
+E	3	ez_curl	3	10	
+E	3	hip_thrust	3	8–10	
+D	4	Жим стоя	Жим стоя + руки		
+E	4	ohp	5	3–5	
+E	4	close_bench	3	6–8	
+E	4	chinup	3	8	
+E	4	db_row	3	10	
+E	4	hammer_curl	3	12	
+E	4	farmer_walk	3	30–40 с	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_dbhome3	Гантели дома	3 дня на всё тело — нужны только гантели	tone	beginner	home
+D	0	Тело A	Всё тело · A		
+E	0	goblet_squat	3	12	
+E	0	db_press	3	10–12	
+E	0	db_row	3	10–12	
+E	0	db_ohp	3	10–12	
+E	0	db_curl	2	12	
+E	0	plank	3	30–45 с	
+D	1	Отдых	Отдых		
+D	2	Тело B	Всё тело · B		
+E	2	romanian_dl	3	10–12	
+E	2	lunges	3	10	
+E	2	pushup	3	10–15	
+E	2	db_row	3	12	
+E	2	lateral_raise	3	15	
+E	2	overhead_ext	3	12	
+E	2	dead_bug	3	10	
+D	3	Отдых	Отдых		
+D	4	Тело C	Всё тело · C		
+E	4	step_up	3	10	
+E	4	db_fly	3	12	
+E	4	db_row	3	10–12	
+E	4	arnold_press	3	10	
+E	4	hammer_curl	2	12	
+E	4	glute_bridge	3	15	
+E	4	side_plank	2	30 с	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_street3	Турник и брусья	Стрит-воркаут: сила и рельеф со своим весом	mass	intermediate	home
+D	0	Верх	Тяги + жимы		
+E	0	pullup	5	6–10	
+E	0	dips	5	8–12	
+E	0	inverted_row	3	10–12	
+E	0	pike_pushup	3	8–10	
+E	0	hanging_knee	3	12	
+D	1	Отдых	Отдых		
+D	2	Ноги	Ноги + пресс		
+E	2	jump_squat	4	10	
+E	2	bw_lunges	3	12	
+E	2	nordic_curl	3	4–6	
+E	2	glute_bridge	3	15	
+E	2	calf_raise	4	20	
+E	2	leg_raise	3	10	
+D	3	Отдых	Отдых		
+D	4	Верх	Тяги + трицепс		
+E	4	chinup	5	6–10	
+E	4	diamond_pushup	4	10–15	
+E	4	pushup	3	15–20	
+E	4	inverted_row	3	12	
+E	4	pike_pushup	3	10	
+E	4	plank	3	60 с	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_cut4	Сушка: силовые + интервалы	4 дня: сохраняем мышцы и добавляем кардио	fat	intermediate	gym
+D	0	Верх	Верх + интервалы		
+E	0	bench	4	8–10	
+E	0	lat_pulldown	4	10	
+E	0	db_ohp	3	10–12	
+E	0	seated_row	3	12	
+E	0	lateral_raise	3	15	
+E	0	hiit	1	15–20 мин	
+D	1	Низ	Низ + ходьба		
+E	1	squat	4	8–10	
+E	1	romanian_dl	3	10	
+E	1	lunges	3	12	
+E	1	leg_curl	3	12	
+E	1	calf_raise	3	15	
+E	1	walk	1	30 мин	
+D	2	Отдых	Отдых		
+D	3	Верх	Верх + гребля		
+E	3	incline_press	3	10	
+E	3	pullup	4	6–10	
+E	3	db_row	3	12	
+E	3	face_pull	3	15	
+E	3	cable_curl	3	12	
+E	3	pushdown	3	12	
+E	3	rowing	1	15 мин	
+D	4	Низ	Низ + интервалы		
+E	4	leg_press	4	12	
+E	4	hip_thrust	3	10–12	
+E	4	bulgarian	3	10	
+E	4	seated_leg_curl	3	12	
+E	4	cable_crunch	3	15	
+E	4	hiit	1	15–20 мин	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_homefat4	Похудение дома	4 дня без инвентаря: круговые тренировки и ходьба	fat	beginner	home
+D	0	Круг 1	Круговая · 1		
+E	0	jumping_jacks	3	45 с	
+E	0	bw_squat	3	15–20	
+E	0	knee_pushup	3	10–12	
+E	0	inverted_row	3	8–10	
+E	0	glute_bridge	3	15	
+E	0	mountain_climber	3	30 с	
+E	0	plank	3	30 с	
+D	1	Ходьба	Кардио		
+E	1	walk	1	40 мин	
+D	2	Отдых	Отдых		
+D	3	Круг 2	Круговая · 2		
+E	3	burpees	3	10	
+E	3	bw_lunges	3	12	
+E	3	inverted_row	3	8–12	
+E	3	pushup	3	8–12	
+E	3	bicycle_crunch	3	20	
+E	3	jump_rope	3	60 с	
+D	4	Отдых	Отдых		
+D	5	Круг 3	Круговая · 3		
+E	5	jump_squat	3	12	
+E	5	pike_pushup	3	8	
+E	5	step_up	3	12	
+E	5	dead_bug	3	10	
+E	5	side_plank	2	30 с	
+E	5	jumping_jacks	4	40 с	
+D	6	Отдых	Отдых		
+P	cat_glutes3	Ягодицы за 3 дня	Акцент на ягодицы, верх — для баланса	tone	beginner	gym
+D	0	Ягод 1	Ягодицы + спина		
+E	0	hip_thrust	4	10–12	
+E	0	romanian_dl	3	10	
+E	0	bulgarian	3	10	
+E	0	abductor	3	15	
+E	0	lat_pulldown	3	12	
+E	0	plank	3	40 с	
+D	1	Отдых	Отдых		
+D	2	Ягод 2	Ноги + плечи		
+E	2	goblet_squat	3	12	
+E	2	glute_kickback	3	15	
+E	2	seated_leg_curl	3	12	
+E	2	db_ohp	3	12	
+E	2	seated_row	3	12	
+E	2	dead_bug	3	10	
+D	3	Отдых	Отдых		
+D	4	Ягод 3	Ягодицы + грудь		
+E	4	sumo_dl	3	8–10	
+E	4	step_up	3	12	
+E	4	glute_bridge	3	20	
+E	4	abductor	3	20	
+E	4	knee_pushup	3	10–12	
+E	4	lateral_raise	3	15	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_machines3	Новичок: тренажёры	3 дня в тренажёрах — просто и безопасно	tone	beginner	gym
+D	0	День 1	Всё тело · 1		
+E	0	leg_press	3	12	
+E	0	chest_press_machine	3	12	
+E	0	lat_pulldown	3	12	
+E	0	leg_curl	3	12	
+E	0	lateral_raise	2	15	
+E	0	crunch	3	15	
+D	1	Отдых	Отдых		
+D	2	День 2	Всё тело · 2		
+E	2	hack_squat	3	12	
+E	2	pec_deck	3	12	
+E	2	seated_row	3	12	
+E	2	seated_leg_curl	3	12	
+E	2	rear_delt_fly	2	15	
+E	2	pushdown	2	12	
+E	2	cable_curl	2	12	
+D	3	Отдых	Отдых		
+D	4	День 3	Всё тело · 3		
+E	4	leg_press	3	10–12	
+E	4	chest_press_machine	3	10–12	
+E	4	lat_pulldown	3	10–12	
+E	4	hyperext	3	12	
+E	4	face_pull	3	15	
+E	4	plank	3	30 с	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_express3	Экспресс 45 минут	3 коротких тренировки: только главное	tone	intermediate	gym
+D	0	Экспресс	Всё тело · A		
+E	0	squat	3	8	
+E	0	bench	3	8	
+E	0	barbell_row	3	10	
+E	0	lateral_raise	2	15	
+E	0	crunch	2	15	
+D	1	Отдых	Отдых		
+D	2	Экспресс	Всё тело · B		
+E	2	deadlift	3	5	
+E	2	ohp	3	8	
+E	2	pullup	3	до отказа	
+E	2	dips	2	10	
+E	2	leg_raise	2	12	
+D	3	Отдых	Отдых		
+D	4	Экспресс	Всё тело · C		
+E	4	leg_press	3	12	
+E	4	incline_press	3	10	
+E	4	seated_row	3	12	
+E	4	romanian_dl	3	10	
+E	4	face_pull	2	15	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_sbd3	Сила: присед, жим, тяга	3 дня вокруг трёх главных упражнений	strength	intermediate	gym
+D	0	Тяж	Присед + жим		
+E	0	squat	5	5	
+E	0	bench	5	5	
+E	0	barbell_row	3	6–8	
+E	0	plank	3	45 с	
+D	1	Отдых	Отдых		
+D	2	Тяга	Становая + жим стоя		
+E	2	deadlift	3	3–5	
+E	2	ohp	5	5	
+E	2	pullup	4	5–8	
+E	2	hyperext	3	12	
+D	3	Отдых	Отдых		
+D	4	Пик	Присед + жим · тяжело		
+E	4	squat	3	3	
+E	4	bench	3	3	
+E	4	chinup	3	6–8	
+E	4	close_bench	3	6–8	
+E	4	romanian_dl	3	8	
+E	4	leg_raise	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_vtaper4	V-силуэт	4 дня: широкая спина и плечи, ноги для баланса	mass	intermediate	gym
+D	0	Спина	Спина + бицепс		
+E	0	pullup	4	6–10	
+E	0	lat_pulldown	3	10–12	
+E	0	seated_row	3	10	
+E	0	straight_pulldown	3	12–15	
+E	0	face_pull	3	15	
+E	0	hammer_curl	3	12	
+D	1	Ноги	Ноги		
+E	1	squat	4	8	
+E	1	romanian_dl	3	10	
+E	1	leg_press	3	12	
+E	1	leg_curl	3	12	
+E	1	calf_raise	4	15	
+E	1	hanging_knee	3	12	
+D	2	Отдых	Отдых		
+D	3	Плечи	Плечи + грудь		
+E	3	ohp	4	6–8	
+E	3	lateral_raise	5	12–20	
+E	3	incline_press	3	8–10	
+E	3	cable_fly	3	12–15	
+E	3	rear_delt_fly	3	15	
+E	3	pushdown	3	12	
+D	4	Спина	Спина + руки		
+E	4	chinup	4	6–10	
+E	4	tbar_row	3	8–10	
+E	4	close_pulldown	3	12	
+E	4	upright_row	3	12	
+E	4	ez_curl	3	10	
+E	4	overhead_ext	3	12	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_kb3	Гиря: 3 дня	Всё тело с одной гирей — дома или во дворе	fat	beginner	home
+D	0	Гиря A	Гиря · A		
+E	0	kb_swing	5	15	
+E	0	goblet_squat	4	12	
+E	0	pushup	3	10–15	
+E	0	db_row	3	12	
+E	0	plank	3	45 с	
+D	1	Отдых	Отдых		
+D	2	Гиря B	Гиря · B		
+E	2	kb_swing	4	20	
+E	2	bw_lunges	3	12	
+E	2	pike_pushup	3	8	
+E	2	db_row	3	12	
+E	2	superman	3	15	
+E	2	russian_twist	3	20	
+E	2	jump_rope	3	60 с	
+D	3	Отдых	Отдых		
+D	4	Гиря C	Гиря · C		
+E	4	goblet_squat	3	15	
+E	4	kb_swing	5	15	
+E	4	step_up	3	12	
+E	4	db_ohp	3	10	
+E	4	farmer_walk	3	40 с	
+E	4	dead_bug	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		
+P	cat_ulbeg4	Верх / Низ для новичка	4 дня с гантелями и тренажёрами — мягкий вход в сплит	mass	beginner	gym
+D	0	Верх	Верх · 1		
+E	0	db_press	3	10	
+E	0	lat_pulldown	3	10	
+E	0	db_ohp	3	10	
+E	0	seated_row	3	10	
+E	0	db_curl	2	12	
+E	0	pushdown	2	12	
+D	1	Низ	Низ · 1		
+E	1	goblet_squat	3	10	
+E	1	romanian_dl	3	10	
+E	1	leg_press	3	12	
+E	1	leg_curl	3	12	
+E	1	calf_raise	3	15	
+E	1	plank	3	30 с	
+D	2	Отдых	Отдых		
+D	3	Верх	Верх · 2		
+E	3	incline_press	3	10	
+E	3	db_row	3	10	
+E	3	lateral_raise	3	15	
+E	3	chest_press_machine	3	12	
+E	3	face_pull	3	15	
+E	3	hammer_curl	2	12	
+D	4	Низ	Низ · 2		
+E	4	leg_press	3	10	
+E	4	hip_thrust	3	10	
+E	4	lunges	3	10	
+E	4	leg_ext	3	12	
+E	4	seated_calf	3	15	
+E	4	dead_bug	3	10	
+D	5	Отдых	Отдых		
+D	6	Отдых	Отдых		

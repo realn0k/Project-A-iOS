@@ -13,14 +13,9 @@ struct SyncView: View {
     @State private var localFiles: [URL] = []
     @State private var fileToLoad: URL? = nil
 
-    @AppStorage("rest.seconds") private var restSeconds = 90
-    @AppStorage("rest.auto") private var restAuto = false
-    @AppStorage("askLog") private var askLog = true
-
     private static let dataType = UTType(exportedAs: "com.alikhan.projecta.data")
 
     var body: some View {
-        NavigationStack {
             Form {
                 computerSection
                 dataSection
@@ -33,17 +28,17 @@ struct SyncView: View {
                 }
                 fileSection
                 updateSection
-                trainingSection
                 Section {
                     LabeledContent("Версия", value: AppInfo.label)
                     LabeledContent("Компьютер", value: computerVersion)
                 } header: {
                     Text("О приложении")
                 } footer: {
-                    Text("Оптимизировано для iPhone 13 · iOS 17+. Данные хранятся на iPhone и синхронизируются с компьютером по кнопке.")
+                    Text("Данные хранятся на iPhone и синхронизируются с компьютером по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.")
                 }
             }
-            .navigationTitle("Синхронизация")
+            .navigationTitle("Компьютер")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: refreshFiles)
             .refreshable {
                 refreshFiles()
@@ -73,7 +68,7 @@ struct SyncView: View {
             } message: {
                 Text("Данные на iPhone заменятся данными из «\(fileToLoad?.lastPathComponent ?? "")».")
             }
-        }
+            .themedList()
     }
 
     private var statusText: String {
@@ -299,25 +294,6 @@ struct SyncView: View {
             Text("Обновления приложения")
         } footer: {
             Text("Обновление ставится поверх, данные сохраняются. «Установить» → AltStore (или в AltStore: Мои приложения → + → Файлы → Project A → Обновления). AltServer на компьютере должен быть запущен. .ipa, скопированные через iTunes в «Файлы» Project A, тоже появятся здесь.")
-        }
-    }
-
-    // MARK: тренировка
-
-    private var trainingSection: some View {
-        Section {
-            Picker("Таймер отдыха", selection: $restSeconds) {
-                Text("1 мин").tag(60)
-                Text("1,5 мин").tag(90)
-                Text("2 мин").tag(120)
-                Text("3 мин").tag(180)
-            }
-            Toggle("Таймер после галочки", isOn: $restAuto)
-            Toggle("Спрашивать вес и повторы", isOn: $askLog)
-        } header: {
-            Text("Тренировка")
-        } footer: {
-            Text("Когда таймер закончится, придёт уведомление — даже если телефон заблокирован.")
         }
     }
 

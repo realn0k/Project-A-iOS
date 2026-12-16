@@ -129,7 +129,8 @@ enum PCClient {
     // MARK: данные
 
     static func request(_ host: String, _ path: String, code: String, method: String = "GET",
-                        body: Data? = nil, timeout: TimeInterval = 60) async throws -> Data {
+                        body: Data? = nil, timeout: TimeInterval = 60,
+                        contentType: String = "text/plain; charset=utf-8") async throws -> Data {
         guard let u = url(host, path) else { throw SyncError.message("Неверный адрес компьютера") }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         req.httpMethod = method
@@ -137,7 +138,7 @@ enum PCClient {
         req.setValue("iPhone", forHTTPHeaderField: "X-ProjectA-Device")
         if let body = body {
             req.httpBody = body
-            req.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
+            req.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
         let result: (Data, URLResponse)
         do {
@@ -166,6 +167,12 @@ enum PCClient {
 
     static func push(host: String, code: String, bundle: String) async throws {
         _ = try await request(host, "/pa/data", code: code, method: "POST", body: Data(bundle.utf8), timeout: 120)
+    }
+
+    // своя иконка → компьютер кладёт её в папку проекта iPhone (CustomIcons) для следующей сборки
+    static func sendIcon(host: String, code: String, png: Data) async throws -> String {
+        let data = try await request(host, "/pa/icon", code: code, method: "POST", body: png, timeout: 60, contentType: "image/png")
+        return String(data: data, encoding: .utf8) ?? "Готово"
     }
 
     // MARK: обновления

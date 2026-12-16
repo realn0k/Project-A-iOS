@@ -1,0 +1,223 @@
+import SwiftUI
+import PhotosUI
+import UIKit
+
+// Иконки приложения: готовые варианты и свои (свои добавляются в приложение при сборке)
+enum AppIcons {
+    struct Choice: Identifiable {
+        let key: String?          // nil — основная иконка
+        let title: String
+        var id: String { key ?? "AppIcon" }
+        var preview: String { "Preview-" + (key ?? "AppIcon") }
+    }
+
+    static let presets: [Choice] = [
+        Choice(key: nil, title: "Синяя"),
+        Choice(key: "AppIcon-Midnight", title: "Полночь"),
+        Choice(key: "AppIcon-Graphite", title: "Графит A"),
+        Choice(key: "AppIcon-Black", title: "Чёрная"),
+        Choice(key: "AppIcon-Green", title: "Зелёная"),
+        Choice(key: "AppIcon-Orange", title: "Огонь"),
+        Choice(key: "AppIcon-Purple", title: "Фиолетовая"),
+        Choice(key: "AppIcon-Red", title: "Красная"),
+        Choice(key: "AppIcon-Light", title: "Светлая")
+    ]
+
+    // альтернативные иконки, которые реально есть в этой сборке
+    static var available: Set<String> {
+        guard let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any],
+              let alt = icons["CFBundleAlternateIcons"] as? [String: Any] else { return [] }
+        return Set(alt.keys)
+    }
+
+    static var custom: [Choice] {
+        available.filter { $0.hasPrefix("AppIcon-Custom") }.sorted().enumerated().map { i, key in
+            Choice(key: key, title: "Своя \(i + 1)")
+        }
+    }
+
+    static func image(_ name: String) -> UIImage {
+        UIImage(named: name) ?? UIImage(systemName: "app.dashed") ?? UIImage()
+    }
+}
+
+struct IconPickerView: View {
+    @EnvironmentObject var sync: SyncService
+    @State private var current: String? = UIApplication.shared.alternateIconName
+    @State private var message = ""
+    @State private var messageError = false
+    @State private var photo: PhotosPickerItem? = nil
+    @State private var customImage: UIImage? = nil
+    @State private var customFile: URL? = nil
+    @State private var sending = false
+
+    private let columns = [GridItem(.adaptive(minimum: 92), spacing: 14)]
+
+    var body: some View {
+        let available = AppIcons.available
+        Form {
+            Section {
+                LazyVGrid(columns: columns, spacing: 16) {
+                    ForEach(AppIcons.presets + AppIcons.custom) { c in
+                        let enabled = c.key == nil || available.contains(c.key ?? "")
+                        Button {
+                            choose(c)
+                        } label: {
+                            VStack(spacing: 6) {
+                                Image(uiImage: AppIcons.image(c.preview))
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                            .strokeBorder(current == c.key ? Color.accentColor : Color.white.opacity(0.1), lineWidth: current == c.key ? 3 : 1)
+                                    )
+                                Text(c.title)
+                                    .font(.caption)
+                                    .foregroundStyle(current == c.key ? Color.accentColor : Color.primary)
+                            }
+                            .opacity(enabled ? 1 : 0.35)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!enabled)
+                    }
+                }
+                .padding(.vertical, 8)
+            } header: {
+                Text("Готовые")
+            } footer: {
+                if !UIApplication.shared.supportsAlternateIcons || available.isEmpty {
+                    Text("В этой сборке смена иконки недоступна — обнови приложение.")
+                } else {
+                    Text("iOS покажет короткое сообщение о смене иконки — это нормально.")
+                }
+            }
+
+            if !message.isEmpty {
+                Section {
+                    Label(message, systemImage: messageError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(messageError ? Color.warnOrange : Color.okGreen)
+                        .font(.subheadline)
+                }
+            }
+
+            Section {
+                PhotosPicker(selection: $photo, matching: .images) {
+                    Label("Выбрать картинку", systemImage: "photo.on.rectangle")
+                }
+                if let img = customImage {
+                    HStack(spacing: 14) {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 72, height: 72)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        Text("Так будет выглядеть иконка (обрезана по центру в квадрат).")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button {
+                        Task { @MainActor in await send() }
+                    } label: {
+                        HStack {
+                            Label("Отправить на компьютер", systemImage: "desktopcomputer")
+                            Spacer()
+                            if sending { ProgressView() }
+                        }
+                    }
+                    .disabled(!sync.paired || sending)
+                    if let f = customFile {
+                        ShareLink(item: f) {
+                            Label("Сохранить или отправить файл", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
+            } header: {
+                Text("Своя иконка")
+            } footer: {
+                Text("iOS не даёт поставить любую картинку на иконку прямо из приложения: своя иконка встраивается в сборку. Отправь картинку на компьютер — она ляжет в папку «Project A iOS/CustomIcons». Опубликуй изменения в GitHub Desktop, установи новую сборку — и она появится в «Готовых» как «Своя».")
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Своя иконка сразу, без сборки").font(.subheadline.weight(.semibold))
+                    Text("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .themedList()
+        .navigationTitle("Иконка приложения")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: photo) { _, item in
+            guard let item = item else { return }
+            Task { @MainActor in await load(item) }
+        }
+    }
+
+    private func choose(_ c: AppIcons.Choice) {
+        guard UIApplication.shared.supportsAlternateIcons else {
+            say("Смена иконки на этом устройстве недоступна", error: true)
+            return
+        }
+        UIApplication.shared.setAlternateIconName(c.key) { error in
+            Task { @MainActor in
+                if let error = error {
+                    say("Не получилось: " + error.localizedDescription, error: true)
+                } else {
+                    current = c.key
+                    Haptic.done()
+                    say("Иконка «\(c.title)» установлена", error: false)
+                }
+            }
+        }
+    }
+
+    private func say(_ text: String, error: Bool) {
+        message = text
+        messageError = error
+    }
+
+    private func load(_ item: PhotosPickerItem) async {
+        guard let data = try? await item.loadTransferable(type: Data.self), let src = UIImage(data: data) else {
+            say("Не удалось открыть картинку", error: true)
+            return
+        }
+        let side = min(src.size.width, src.size.height)
+        let crop = CGRect(x: (src.size.width - side) / 2, y: (src.size.height - side) / 2, width: side, height: side)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 1024), format: format)
+        let out = renderer.image { _ in
+            let scale = 1024 / side
+            src.draw(in: CGRect(x: -crop.origin.x * scale, y: -crop.origin.y * scale,
+                                width: src.size.width * scale, height: src.size.height * scale))
+        }
+        customImage = out
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let dir = docs.appendingPathComponent("Иконки", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("project-a-icon.png")
+        if let png = out.pngData() {
+            try? png.write(to: url, options: .atomic)
+            customFile = url
+        }
+        say("Картинка готова", error: false)
+    }
+
+    private func send() async {
+        guard let img = customImage, let png = img.pngData() else { return }
+        sending = true
+        do {
+            let text = try await PCClient.sendIcon(host: sync.host, code: sync.code, png: png)
+            say(text, error: false)
+        } catch {
+            say(error.localizedDescription, error: true)
+        }
+        sending = false
+    }
+}

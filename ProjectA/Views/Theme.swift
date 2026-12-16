@@ -10,12 +10,59 @@ extension Color {
                   opacity: 1)
     }
 
-    static let appBackground = Color(hex: 0x000000)
-    static let card = Color(hex: 0x1C1C1E)
-    static let cardHigh = Color(hex: 0x2C2C2E)
+    // «#0A84FF» → цвет
+    init(hexString: String) {
+        var s = hexString.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        if s.count == 8 { s = String(s.suffix(6)) }
+        self.init(hex: UInt32(s, radix: 16) ?? 0x0A84FF)
+    }
+
+    static var appBackground: Color { Palette.background }
+    static var card: Color { Palette.card }
+    static var cardHigh: Color { Palette.cardHigh }
     static let hairline = Color.white.opacity(0.08)
     static let okGreen = Color(hex: 0x30D158)
     static let warnOrange = Color(hex: 0xFF9F0A)
+    static let badRed = Color(hex: 0xFF453A)
+}
+
+// Оформление — те же акценты и фоны, что на компьютере (Theme.cs)
+enum Palette {
+    static let accentKeys = ["blue", "indigo", "purple", "pink", "red", "orange", "green", "teal"]
+    static let accentNames = ["Синий", "Индиго", "Фиолетовый", "Розовый", "Красный", "Оранжевый", "Зелёный", "Бирюзовый"]
+    static let accentHex: [UInt32] = [0x0A84FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF453A, 0xFF9F0A, 0x30D158, 0x32ADE6]
+
+    static let bgKeys = ["dark", "black", "graphite", "midnight"]
+    static let bgNames = ["Тёмный", "Чёрный", "Графит", "Полночь"]
+    // фон, карточка, карточка выше
+    static let bgHex: [[UInt32]] = [
+        [0x000000, 0x1C1C1E, 0x2C2C2E],
+        [0x000000, 0x111113, 0x222225],
+        [0x1D1D21, 0x303035, 0x3E3E44],
+        [0x080C17, 0x1B2337, 0x29344F]
+    ]
+
+    static var accentIndex = 0
+    static var bgIndex = 0
+
+    static var accent: Color { Color(hex: accentHex[accentIndex]) }
+    static var background: Color { Color(hex: bgHex[bgIndex][0]) }
+    static var card: Color { Color(hex: bgHex[bgIndex][1]) }
+    static var cardHigh: Color { Color(hex: bgHex[bgIndex][2]) }
+
+    static func apply(accent: String, background: String) {
+        accentIndex = accentKeys.firstIndex(of: accent) ?? 0
+        bgIndex = bgKeys.firstIndex(of: background) ?? 0
+    }
+}
+
+extension View {
+    // списки и формы в цветах выбранного фона
+    func themedList() -> some View {
+        self.scrollContentBackground(.hidden)
+            .background(Color.appBackground.ignoresSafeArea())
+    }
 }
 
 // карточка в стиле iOS
