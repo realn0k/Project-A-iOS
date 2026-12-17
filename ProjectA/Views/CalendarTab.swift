@@ -184,7 +184,11 @@ struct CalendarTab: View {
         let blanks = Days.dow(first)
         let todayComps = Days.cal.dateComponents([.year, .month], from: Date())
         let current = todayComps.year == year && todayComps.month == m
-        let visits = (0..<days).filter { store.hasVisit(Days.add(first, $0)) }.count
+        let dates = (0..<days).map { Days.add(first, $0) }
+        let levels: [Double] = dates.map { d in store.hasVisit(d) ? 1 : (d > Days.today ? -1 : 0) }
+        let planned: [Bool] = dates.map { store.isTrainingDay($0) }
+        let visits = levels.filter { $0 > 0 }.count
+        let todayIndex = dates.firstIndex(of: Days.today) ?? -1
         return Button {
             Haptic.tap()
             dir = 1
@@ -205,23 +209,8 @@ struct CalendarTab: View {
                         Text(String(visits)).font(.system(size: 11, weight: .bold)).foregroundStyle(Color.okGreen)
                     }
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1.5), count: 7), spacing: 1.5) {
-                    ForEach(0..<42, id: \.self) { i in
-                        let n = i - blanks
-                        if n >= 0 && n < days {
-                            let d = Days.add(first, n)
-                            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                .fill(store.hasVisit(d) ? Color.okGreen : (store.isTrainingDay(d) ? Color.white.opacity(0.13) : Color.white.opacity(0.05)))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                        .strokeBorder(d == Days.today ? Color.accentColor : Color.clear, lineWidth: 1.2)
-                                )
-                                .aspectRatio(1, contentMode: .fit)
-                        } else {
-                            Color.clear.aspectRatio(1, contentMode: .fit)
-                        }
-                    }
-                }
+                MonthDots(blanks: blanks, levels: levels, color: Color.okGreen,
+                          outline: todayIndex, outlineColor: Color.accentColor, planned: planned)
             }
             .padding(8)
             .background(

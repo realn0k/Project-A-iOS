@@ -35,13 +35,53 @@ struct YearNav: View {
     }
 }
 
-// 12 мини-месяцев; level(дата) — 0…1, насколько день «выполнен»
+// Мини-месяц, нарисованный одним Canvas: 42 клетки без отдельных view — прокрутка не тормозит.
+// levels[день] — 0…1 (0 — пусто, меньше 0 — день в будущем); outline — индекс дня с рамкой или -1
+struct MonthDots: View {
+    let blanks: Int
+    let levels: [Double]
+    let color: Color
+    var outline: Int = -1
+    var outlineColor: Color = .white
+    var planned: [Bool] = []
+
+    var body: some View {
+        Canvas { ctx, size in
+            let gap: CGFloat = 1.5
+            let cw = (size.width - gap * 6) / 7
+            let ch = (size.height - gap * 5) / 6
+            let side = min(cw, ch)
+            for (n, v) in levels.enumerated() {
+                let cell = n + blanks
+                let col = CGFloat(cell % 7), row = CGFloat(cell / 7)
+                let r = CGRect(x: col * (cw + gap), y: row * (ch + gap), width: side, height: side)
+                let path = Path(roundedRect: r, cornerRadius: 2, style: .continuous)
+                let isPlanned = n < planned.count && planned[n]
+                let fill: Color = v > 0 ? color.opacity(0.3 + 0.7 * min(1, v)) : Color.white.opacity(isPlanned ? 0.14 : (v < 0 ? 0.03 : 0.07))
+                ctx.fill(path, with: .color(fill))
+                if n == outline {
+                    ctx.stroke(Path(roundedRect: r.insetBy(dx: 0.6, dy: 0.6), cornerRadius: 2, style: .continuous),
+                               with: .color(outlineColor), lineWidth: 1.2)
+                }
+            }
+        }
+        .aspectRatio(7.0 / 6.0, contentMode: .fit)
+    }
+}
+
+// 12 мини-месяцев; level(дата) — 0…1, насколько день «выполнен».
+// Значения считаются один раз (при смене года или данных), а не на каждый кадр.
 struct YearHeatView: View {
     let year: Int
     let color: Color
     let level: (Date) -> Double
     var badge: (Int) -> String = { _ in "" }
     var onMonth: ((Date) -> Void)? = nil
+    var refresh: Int = 0
+
+    @State private var months: [[Double]] = []
+    @State private var badges: [String] = []
+    @State private var key = ""
 
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
@@ -50,16 +90,37 @@ struct YearHeatView: View {
             }
         }
         .id(year)
-        .transition(.blurFade)
+        .transition(.opacity)
+        .onAppear(perform: rebuild)
+        .onChange(of: "\(year)-\(refresh)") { _, _ in rebuild() }
+    }
+
+    private func rebuild() {
+        let k = "\(year)-\(refresh)"
+        if k == key && months.count == 12 { return }
+        key = k
+        var all: [[Double]] = []
+        var marks: [String] = []
+        for m in 1...12 {
+            let first = Days.cal.date(from: DateComponents(year: year, month: m, day: 1)) ?? Date()
+            let days = Days.cal.range(of: .day, in: .month, for: first)?.count ?? 30
+            all.append((0..<days).map { n in
+                let d = Days.add(first, n)
+                return d > Days.today ? -1 : level(d)
+            })
+            marks.append(badge(m))
+        }
+        months = all
+        badges = marks
     }
 
     private func month(_ m: Int) -> some View {
         let first = Days.cal.date(from: DateComponents(year: year, month: m, day: 1)) ?? Date()
-        let days = Days.cal.range(of: .day, in: .month, for: first)?.count ?? 30
         let blanks = Days.dow(first)
-        let now = Days.cal.dateComponents([.year, .month], from: Date())
+        let now = Days.cal.dateComponents([.year, .month, .day], from: Date())
         let current = now.year == year && now.month == m
-        let b = badge(m)
+        let b = m - 1 < badges.count ? badges[m - 1] : ""
+        let levels = m - 1 < months.count ? months[m - 1] : []
         return Button {
             if let f = onMonth {
                 Haptic.tap()
@@ -78,22 +139,7 @@ struct YearHeatView: View {
                         Text(b).font(.system(size: 10.5, weight: .bold)).foregroundStyle(color).lineLimit(1)
                     }
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1.5), count: 7), spacing: 1.5) {
-                    ForEach(0..<42, id: \.self) { i in
-                        let n = i - blanks
-                        if n >= 0 && n < days {
-                            let d = Days.add(first, n)
-                            let v = d > Days.today ? 0 : level(d)
-                            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                .fill(v > 0 ? color.opacity(0.3 + 0.7 * min(1, v)) : Color.white.opacity(d > Days.today ? 0.03 : 0.08))
-                                .overlay(RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                    .strokeBorder(d == Days.today ? Color.white : Color.clear, lineWidth: 1))
-                                .aspectRatio(1, contentMode: .fit)
-                        } else {
-                            Color.clear.aspectRatio(1, contentMode: .fit)
-                        }
-                    }
-                }
+                MonthDots(blanks: blanks, levels: levels, color: color, outline: current ? (now.day ?? 1) - 1 : -1)
             }
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -165,6 +211,8 @@ struct NutritionHistoryCard: View {
     @State private var nutrient = 0
     @State private var period = 0
     @State private var year = Days.cal.component(.year, from: Date())
+    @State private var bars: [BarItem] = []
+    @State private var barsKey = ""
 
     var body: some View {
         let tracked = store.trackedList
@@ -198,7 +246,7 @@ struct NutritionHistoryCard: View {
                     }
                 }
             }
-            PeriodBars(items: items(n), color: color, goal: goal,
+            PeriodBars(items: bars, color: color, goal: goal,
                        goalLabel: goal > 0 ? (limit ? "лимит " : "норма ") + Fmt.show(goal) : "", limit: limit)
             if period == 2 {
                 Text("Среднее за день по месяцам — только дни с записями.")
@@ -225,14 +273,35 @@ struct NutritionHistoryCard: View {
                         date = min(last, Days.today)
                         period = 1
                     }
-                })
+                }, refresh: store.revision * 10 + n)
                 Text(goal > 0 ? "Чем ярче день, тем ближе к норме. Нажми на месяц — откроется он." : "Отмечены дни с записями.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .card()
-        .onAppear { year = Days.cal.component(.year, from: date) }
+        .onAppear {
+            year = Days.cal.component(.year, from: date)
+            refreshBars()
+        }
+        .onChange(of: currentKey) { _, _ in refreshBars() }
+    }
+
+    // столбики считаются только когда что-то поменялось, а не на каждый кадр
+    private var currentNutrient: Int {
+        let tracked = store.trackedList
+        return tracked.contains(nutrient) ? nutrient : (tracked.first ?? 0)
+    }
+
+    private var currentKey: String {
+        "\(period)-\(year)-\(currentNutrient)-\(store.revision)-\(Days.key(date))"
+    }
+
+    private func refreshBars() {
+        let k = currentKey
+        if k == barsKey && !bars.isEmpty { return }
+        barsKey = k
+        bars = items(currentNutrient)
     }
 
     private func items(_ n: Int) -> [BarItem] {
@@ -318,7 +387,7 @@ struct SupplementsYearCard: View {
             }, onMonth: { first in
                 let last = Days.add(Days.cal.date(byAdding: .month, value: 1, to: first) ?? first, -1)
                 withAnimation(Motion.smooth) { date = min(last, Days.today) }
-            })
+            }, refresh: store.revision)
             Text("Яркий день — всё принято, тусклый — часть. Цифра у месяца — дни, когда принято всё.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

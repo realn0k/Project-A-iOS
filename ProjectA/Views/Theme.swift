@@ -128,18 +128,17 @@ extension AnyTransition {
     }
 }
 
-// карточки в прокрутке: у краёв экрана чуть уменьшаются и размываются
+// карточки в прокрутке: только у самого края экрана чуть уменьшаются и бледнеют.
+// Без размытия — размытие больших карточек на каждом кадре и давало рывки.
 struct ScrollDepthModifier: ViewModifier {
-    @AppStorage(Pref.motionBlur) private var blur = true
     @AppStorage(Pref.animations) private var anim = true
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if anim {
-            content.scrollTransition(.interactive) { c, phase in
-                c.scaleEffect(phase.isIdentity ? 1 : 0.95)
-                    .opacity(phase.isIdentity ? 1 : 0.55)
-                    .blur(radius: phase.isIdentity || !blur ? 0 : 3)
+            content.scrollTransition(.animated(.easeOut(duration: 0.25)).threshold(.visible(0.25))) { c, phase in
+                c.scaleEffect(phase.isIdentity ? 1 : 0.97)
+                    .opacity(phase.isIdentity ? 1 : 0.7)
             }
         } else {
             content
@@ -193,7 +192,7 @@ struct AppearModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .blur(radius: shown || !Motion.blur ? 0 : 8)
+            .blur(radius: shown || !Motion.blur ? 0 : 5)
             .offset(y: shown ? 0 : 18)
             .scaleEffect(shown ? 1 : 0.985, anchor: .top)
             .onAppear {
