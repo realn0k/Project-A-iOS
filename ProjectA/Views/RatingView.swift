@@ -119,12 +119,12 @@ struct RatingView: View {
                 } header: {
                     Text(tr("Подходы на мышцы в неделю", "Muscle sets per week"))
                 } footer: {
-                    Text(tr("Справа — норма под цель и уровень и сколько раз в неделю мышца получает нагрузку. Вторичные мышцы считаются за половину подхода.", "On the right is the standard for the target and level and how many times a week a muscle receives the load, and the secondary muscles are considered half the set."))
+                    Text(tr("Справа — норма под цель и уровень и сколько раз в неделю мышца получает нагрузку. Вторичные мышцы считаются за половину подхода.", "The right side shows the target range for your goal and experience, plus weekly training frequency. Secondary muscles count for half a set."))
                 }
             }
         }
         .themedList()
-        .navigationTitle(tr("Оценка программы", "Programme evaluation"))
+        .navigationTitle(tr("Оценка программы", "Program rating"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

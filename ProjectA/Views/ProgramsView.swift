@@ -27,7 +27,7 @@ struct ProgramsView: View {
                             Button {
                                 store.duplicateProgram(p.id)
                             } label: {
-                                Label(tr("Копия", "Backup"), systemImage: "plus.square.on.square")
+                                Label(tr("Копия", "Duplicate"), systemImage: "plus.square.on.square")
                             }
                             .tint(.indigo)
                         }
@@ -46,19 +46,19 @@ struct ProgramsView: View {
                 } header: {
                     Text(tr("Мои программы", "My programs"))
                 } footer: {
-                    Text(tr("Свайп вправо — сделать активной, влево — копия или удаление. Активная программа показывается во вкладке «Тренировка».", "Swipe to the right, make active, make left, copy or delete. The active program is shown in the Trent."))
+                    Text(tr("Свайп вправо — сделать активной, влево — копия или удаление. Активная программа показывается во вкладке «Тренировка».", "Swipe right to activate a program. Swipe left to duplicate or delete it. Your active program appears in Workout."))
                 }
 
-                Section(tr("Новая программа", "New programme")) {
+                Section(tr("Новая программа", "New program")) {
                     NavigationLink {
                         CatalogView()
                     } label: {
-                        Label(tr("Каталог готовых программ", "Catalogue of ready-made programmes"), systemImage: "books.vertical.fill")
+                        Label(tr("Каталог готовых программ", "Program catalog"), systemImage: "books.vertical.fill")
                     }
                     Button {
                         showWizard = true
                     } label: {
-                        Label(tr("Подобрать под меня", "I want you to pick me up."), systemImage: "wand.and.stars")
+                        Label(tr("Подобрать под меня", "Find a plan for me"), systemImage: "wand.and.stars")
                     }
                     Button {
                         editing = store.newEmptyProgram()
@@ -89,7 +89,7 @@ struct ProgramsView: View {
                 }
                 Button(tr("Отмена", "Cancel"), role: .cancel) { toDelete = nil }
             } message: {
-                Text(tr("Отметки и записи весов останутся.", "The scales and the balance sheets will remain."))
+                Text(tr("Отметки и записи весов останутся.", "Workout checkmarks and weight history will be kept."))
             }
         }
     }
@@ -179,7 +179,7 @@ struct ProgramDetailView: View {
                     RatingView(program: p)
                 } label: {
                     HStack {
-                        Label(tr("Оценка программы", "Programme evaluation"), systemImage: "gauge.with.dots.needle.67percent")
+                        Label(tr("Оценка программы", "Program rating"), systemImage: "gauge.with.dots.needle.67percent")
                         Spacer()
                         ScoreBadge(score: Rater.rate(p, store: store).total)
                     }
@@ -207,7 +207,7 @@ struct ProgramDetailView: View {
                             Label(tr("Сделать активной", "Make Active"), systemImage: "checkmark.circle.fill").font(.headline)
                         }
                     } else {
-                        Label(tr("Это активная программа", "It's an active program."), systemImage: "checkmark.seal.fill").foregroundStyle(Color.okGreen)
+                        Label(tr("Это активная программа", "Current program"), systemImage: "checkmark.seal.fill").foregroundStyle(Color.okGreen)
                     }
                     Button {
                         editing = p
@@ -218,7 +218,7 @@ struct ProgramDetailView: View {
                         store.duplicateProgram(p.id)
                         Haptic.done()
                     } label: {
-                        Label(tr("Сделать копию", "Create backup"), systemImage: "plus.square.on.square")
+                        Label(tr("Сделать копию", "Duplicate program"), systemImage: "plus.square.on.square")
                     }
                 }
             }

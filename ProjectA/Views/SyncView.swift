@@ -35,7 +35,7 @@ struct SyncView: View {
                 } header: {
                     Text(tr("О приложении", "About"))
                 } footer: {
-                    Text(tr("Данные хранятся на iPhone и синхронизируются с компьютером автоматически или по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.", "The data are stored on iPhone and synchronised with the computer automatically or by button. Changes from iPhone (training, power, supplements, programs, profile) are sent to the computer."))
+                    Text(tr("Данные хранятся на iPhone и синхронизируются с компьютером автоматически или по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.", "Project A stores your data on this iPhone. Sync workouts, nutrition, supplements, programs and your profile with your PC automatically or manually."))
                 }
             }
             .navigationTitle(tr("Компьютер", "Computer"))
@@ -45,17 +45,17 @@ struct SyncView: View {
                 refreshFiles()
                 await sync.poll()
             }
-            .confirmationDialog(tr("Загрузить с компьютера?", "- You want me to download it from the computer?"), isPresented: $confirmPull, titleVisibility: .visible) {
+            .confirmationDialog(tr("Загрузить с компьютера?", "Download data from the PC?"), isPresented: $confirmPull, titleVisibility: .visible) {
                 Button(tr("Загрузить и заменить", "Load and replace")) { Task { await sync.pull(store) } }
                 Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text(tr("Данные на iPhone заменятся данными с компьютера.", "Data on this iPhone will be replaced with data from the computer.") + (store.changedFiles.isEmpty ? "" : tr(" Неотправленные изменения с iPhone пропадут.", " Unsent changes to iPhone will go missing.")))
+                Text(tr("Данные на iPhone заменятся данными с компьютера.", "Data on this iPhone will be replaced with data from the computer.") + (store.changedFiles.isEmpty ? "" : tr(" Неотправленные изменения с iPhone пропадут.", " Unsynced changes on this iPhone will be lost.")))
             }
-            .confirmationDialog(tr("Отправить на компьютер?", "Send it to a computer?"), isPresented: $confirmPush, titleVisibility: .visible) {
+            .confirmationDialog(tr("Отправить на компьютер?", "Send changes to the PC?"), isPresented: $confirmPush, titleVisibility: .visible) {
                 Button(tr("Отправить", "Send")) { Task { await sync.push(store) } }
                 Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text(tr("На компьютере обновятся тренировки, отметки и записи, сделанные на iPhone. Копия старых данных сохранится на компьютере.", "The computer will update the training, marks and recordings made on iPhone, and the old data will be stored on the computer."))
+                Text(tr("На компьютере обновятся тренировки, отметки и записи, сделанные на iPhone. Копия старых данных сохранится на компьютере.", "Your PC will back up its current data and apply the workouts, checkmarks and logs from your iPhone."))
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [SyncView.dataType, .data, .plainText]) { result in
                 if case .success(let url) = result { fileToLoad = url }
@@ -75,9 +75,9 @@ struct SyncView: View {
     private var statusText: String {
         if sync.online {
             if let changed = sync.pc?.changed, !changed.isEmpty { return tr("на связи · данные от ", "data from ") + changed }
-            return tr("на связи", "Communications")
+            return tr("на связи", "Connection")
         }
-        return sync.host.isEmpty ? tr("не выбран", "not selected") : tr("не отвечает", "does not reply")
+        return sync.host.isEmpty ? tr("не выбран", "not selected") : tr("не отвечает", "No response")
     }
 
     private var computerVersion: String {
@@ -202,9 +202,9 @@ struct SyncView: View {
     }
 
     private var autoLine: String {
-        if !sync.paired { return tr("Сначала найди компьютер и введи код", "First, find the computer and enter the code") }
-        if !sync.syncedOnce { return tr("Один раз загрузи или отправь данные кнопкой ниже — дальше всё пойдёт само", "Once you download or send the data down with a button, it'll go on itself.") }
-        if sync.autoBusy { return tr("Синхронизирую…", "I'm synchronizing...") }
+        if !sync.paired { return tr("Сначала найди компьютер и введи код", "Find your PC and enter the code first.") }
+        if !sync.syncedOnce { return tr("Один раз загрузи или отправь данные кнопкой ниже — дальше всё пойдёт само", "Send or download data once to start automatic sync.") }
+        if sync.autoBusy { return tr("Синхронизирую…", "Syncing…") }
         if !sync.autoStatus.isEmpty { return sync.autoStatus.prefix(1).uppercased() + String(sync.autoStatus.dropFirst()) }
         return tr("Включено", "Enabled")
     }
@@ -242,18 +242,18 @@ struct SyncView: View {
             if sync.busy {
                 HStack {
                     ProgressView()
-                    Text(tr("Синхронизирую…", "I'm synchronizing...")).foregroundStyle(.secondary)
+                    Text(tr("Синхронизирую…", "Syncing…")).foregroundStyle(.secondary)
                 }
             }
         } header: {
             Text(tr("Данные", "Data"))
         } footer: {
-            Text(store.lastPull.isEmpty ? tr("Ещё не загружали с компьютера.", "They haven't downloaded it from the computer yet.") : tr("Последняя загрузка с компьютера: \(store.lastPull).","Last download from computer: \(store.lastPull)."))
+            Text(store.lastPull.isEmpty ? tr("Ещё не загружали с компьютера.", "Nothing downloaded from the PC yet.") : tr("Последняя загрузка с компьютера: \(store.lastPull).","Last download from computer: \(store.lastPull)."))
         }
     }
 
     private var pushSubtitle: String {
-        store.changedFiles.isEmpty ? tr("iPhone → компьютер · изменений нет", "iPhone ♪ computer · no change") : tr("iPhone → компьютер · изменено файлов: ", "iPhon ♪ computer · file changed: ") + String(store.changedFiles.count)
+        store.changedFiles.isEmpty ? tr("iPhone → компьютер · изменений нет", "iPhone → PC · no changes") : tr("iPhone → компьютер · изменено файлов: ", "iPhone → PC · files changed: ") + String(store.changedFiles.count)
     }
 
     private func syncButton(_ title: String, _ sub: String, _ icon: String) -> some View {
@@ -296,7 +296,7 @@ struct SyncView: View {
                 }
             }
         } header: {
-            Text(tr("Через файл (USB, iTunes, Telegram)", "Through file (USB, iTuII, 5f)"))
+            Text(tr("Через файл (USB, iTunes, Telegram)", "Transfer by file (USB, iTunes, Files)"))
         } footer: {
             Text(tr("USB: на компьютере «Файл для iPhone…», затем в «Устройства Apple» или iTunes → iPhone → Файлы → Project A перетащи файл. Он появится здесь. Обратно — «Создать файл» и «Отправить», а на компьютере «Файл с iPhone…». Без iTunes подойдут Telegram, почта или облако.", "For USB transfer, choose File for iPhone on your PC. Drag the file to iPhone → Files → Project A in Apple Devices or iTunes. To send it back, choose Create file and Share, then File from iPhone on your PC. You can also use Telegram, email or cloud storage."))
         }
@@ -346,7 +346,7 @@ struct SyncView: View {
             }
             if let file = sync.downloaded {
                 ShareLink(item: file) {
-                    Label(tr("Установить — выбери AltStore", "Set - Choose At St."), systemImage: "square.and.arrow.up.on.square.fill")
+                    Label(tr("Установить — выбери AltStore", "Install via AltStore"), systemImage: "square.and.arrow.up.on.square.fill")
                         .font(.headline)
                 }
             }
@@ -356,7 +356,7 @@ struct SyncView: View {
                 }
             }
         } header: {
-            Text(tr("Обновления приложения", "Update of the Annex"))
+            Text(tr("Обновления приложения", "App update"))
         } footer: {
             Text(tr("Обновление ставится поверх, данные сохраняются. «Установить» → AltStore (или в AltStore: Мои приложения → + → Файлы → Project A → Обновления). AltServer на компьютере должен быть запущен. .ipa, скопированные через iTunes в «Файлы» Project A, тоже появятся здесь.", "Install the update over the existing app to keep your data. Choose Install → AltStore or open AltStore → My Apps → + → Files → Project A → Updates. Keep AltServer running on your computer. IPA files copied to Project A via iTunes also appear here."))
         }

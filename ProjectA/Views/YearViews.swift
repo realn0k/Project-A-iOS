@@ -249,7 +249,7 @@ struct NutritionHistoryCard: View {
             PeriodBars(items: bars, color: color, goal: goal,
                        goalLabel: goal > 0 ? (limit ? tr("лимит ", "limit ") : tr("норма ", "target ")) + Fmt.show(goal) : "", limit: limit)
             if period == 2 {
-                Text(tr("Среднее за день по месяцам — только дни с записями.", "The average daily by month is only days with notes."))
+                Text(tr("Среднее за день по месяцам — только дни с записями.", "Monthly daily averages include only days with entries."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 HStack {
@@ -274,7 +274,7 @@ struct NutritionHistoryCard: View {
                         period = 1
                     }
                 }, refresh: store.revision * 10 + n)
-                Text(goal > 0 ? tr("Чем ярче день, тем ближе к норме. Нажми на месяц — откроется он.", "The brighter the day, the closer to normal, press for a month, it will open.") : tr("Отмечены дни с записями.", "Days marked with records."))
+                Text(goal > 0 ? tr("Чем ярче день, тем ближе к норме. Нажми на месяц — откроется он.", "Brighter days are closer to target. Tap a month for details.") : tr("Отмечены дни с записями.", "Days marked with records."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -388,7 +388,7 @@ struct SupplementsYearCard: View {
                 let last = Days.add(Days.cal.date(byAdding: .month, value: 1, to: first) ?? first, -1)
                 withAnimation(Motion.smooth) { date = min(last, Days.today) }
             }, refresh: store.revision)
-            Text(tr("Яркий день — всё принято, тусклый — часть. Цифра у месяца — дни, когда принято всё.", "A bright day is all taken, a dull part is taken, a month's number is the days when everything is taken."))
+            Text(tr("Яркий день — всё принято, тусклый — часть. Цифра у месяца — дни, когда принято всё.", "Bright days mean all doses were taken. Dim days mean some were taken. The monthly total counts complete days."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

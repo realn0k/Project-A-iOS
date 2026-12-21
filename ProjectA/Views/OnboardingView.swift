@@ -98,7 +98,7 @@ struct OnboardingView: View {
                 Text(afterReset ? tr("Всё чисто. Соберём программу?", "We're gonna get the program?") : tr("С чего начнём?", "Where shall we start?"))
                     .font(.system(size: 34, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(tr("Нужна помощь с программой тренировок? Выбери, как удобнее — потом всё можно поменять.", "You need help with the training program?"))
+                Text(tr("Нужна помощь с программой тренировок? Выбери, как удобнее — потом всё можно поменять.", "Need help choosing a workout program?"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

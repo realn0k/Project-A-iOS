@@ -88,7 +88,7 @@ struct IconPickerView: View {
                 Text(tr("Готовые", "Ready"))
             } footer: {
                 if !UIApplication.shared.supportsAlternateIcons || available.isEmpty {
-                    Text(tr("В этой сборке смена иконки недоступна — обнови приложение.", "In this assembly, the icon change is not available; it is a new application."))
+                    Text(tr("В этой сборке смена иконки недоступна — обнови приложение.", "Icon changes are unavailable in this build."))
                 } else {
                     Text(tr("iOS покажет короткое сообщение о смене иконки — это нормально.", "iOS will show a short message about changing icons, which is normal."))
                 }
@@ -113,7 +113,7 @@ struct IconPickerView: View {
                             .scaledToFill()
                             .frame(width: 72, height: 72)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        Text(tr("Так будет выглядеть иконка (обрезана по центру в квадрат).", "It's going to look like a icon (scalved in a square)."))
+                        Text(tr("Так будет выглядеть иконка (обрезана по центру в квадрат).", "Icon preview with a square crop."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -134,15 +134,15 @@ struct IconPickerView: View {
                     }
                 }
             } header: {
-                Text(tr("Своя иконка", "My own icon"))
+                Text(tr("Своя иконка", "Custom icon without rebuilding"))
             } footer: {
                 Text(tr("iOS не даёт поставить любую картинку на иконку прямо из приложения: своя иконка встраивается в сборку. Отправь картинку на компьютер — она ляжет в папку «Project A iOS/CustomIcons». Опубликуй изменения в GitHub Desktop, установи новую сборку — и она появится в «Готовых» как «Своя».", "iOS requires custom icons to be bundled with the app. Send your image to the computer to save it in Project A iOS/CustomIcons. Push the changes in GitHub Desktop and install the new build. Look for Custom in the icon list."))
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("Своя иконка сразу, без сборки", "My own icon at once, no assembly.")).font(.subheadline.weight(.semibold))
-                    Text(tr("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.", "Quick commands ♪+ ♪ Open app ♪ ♪ A ♪ ♪ Share ♪ On the screen of the house ♪ press the icon and pick a photo. The old icon can be removed from the application library."))
+                    Text(tr("Своя иконка сразу, без сборки", "Custom icon without rebuilding")).font(.subheadline.weight(.semibold))
+                    Text(tr("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.", "In Shortcuts, tap + and choose Open App → Project A. Tap Share → Add to Home Screen. Tap the icon and select a photo. You can move the original icon to the App Library."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -166,7 +166,7 @@ struct IconPickerView: View {
         UIApplication.shared.setAlternateIconName(c.key) { error in
             Task { @MainActor in
                 if let error = error {
-                    say(tr("Не получилось: ", "It didn't work out: ") + error.localizedDescription, error: true)
+                    say(tr("Не получилось: ", "Unable to apply icon: ") + error.localizedDescription, error: true)
                 } else {
                     current = c.key
                     Haptic.done()

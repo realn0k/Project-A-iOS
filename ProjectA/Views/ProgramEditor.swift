@@ -100,7 +100,7 @@ struct ProgramEditor: View {
                 }
             }
             .themedList()
-            .navigationTitle(isNew ? tr("Новая программа", "New programme") : tr("Редактор", "Editor"))
+            .navigationTitle(isNew ? tr("Новая программа", "New program") : tr("Редактор", "Editor"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -114,7 +114,7 @@ struct ProgramEditor: View {
     }
 
     private var swapHint: String {
-        guard let from = swapFrom else { return tr("Нажми и подержи день, чтобы поменять его местами с другим или сделать отдыхом.", "Press and hold the day to change it with another or to rest.") }
+        guard let from = swapFrom else { return tr("Нажми и подержи день, чтобы поменять его местами с другим или сделать отдыхом.", "Touch and hold a day to swap it with another day or make it a rest day.") }
         return tr("Теперь нажми и подержи день, с которым поменять «", "Now press and hold the day with which to change \"") + Days.short[from] + "»."
     }
 
@@ -166,7 +166,7 @@ struct DayEditor: View {
                 Text(Days.full[day.index])
             } footer: {
                 if day.isRest {
-                    Text(tr("Сейчас это день отдыха. Добавь упражнение — день станет тренировочным.", "Now it's a day of rest, add exercise, it's a day of training."))
+                    Text(tr("Сейчас это день отдыха. Добавь упражнение — день станет тренировочным.", "Rest day. Add an exercise to turn it into a workout day."))
                 }
             }
 

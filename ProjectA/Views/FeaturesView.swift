@@ -28,7 +28,7 @@ struct FeaturesView: View {
             } header: {
                 Text(tr("Вкладки", "Tabs"))
             } footer: {
-                Text(tr("Выключенная вкладка просто прячется — данные остаются и синхронизируются с компьютером.", "The tab is just hidden, data stay and synchronize with the computer."))
+                Text(tr("Выключенная вкладка просто прячется — данные остаются и синхронизируются с компьютером.", "Hidden tabs keep their data and continue syncing with your PC."))
             }
 
             Section {
@@ -87,7 +87,7 @@ struct FeaturesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .animation(Motion.smooth, value: muscleSummary)
         .animation(Motion.smooth, value: animations)
-        .confirmationDialog(tr("Включить все функции обратно?", "You want to turn all functions back on?"), isPresented: $confirmDefaults, titleVisibility: .visible) {
+        .confirmationDialog(tr("Включить все функции обратно?", "Enable all features again?"), isPresented: $confirmDefaults, titleVisibility: .visible) {
             Button(tr("Вернуть", "Return")) {
                 for k in Pref.all { UserDefaults.standard.removeObject(forKey: k) }
                 sync.mode = "live"

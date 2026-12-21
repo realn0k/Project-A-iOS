@@ -54,7 +54,7 @@ struct NutritionView: View {
                 Button(tr("Удалить записи еды", "Remove food records"), role: .destructive) { store.clearFood(date) }
                 Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text(tr("Отметки добавок останутся.", "The extra marks will stay."))
+                Text(tr("Отметки добавок останутся.", "Your supplement log will stay intact."))
             }
         }
     }
@@ -75,13 +75,13 @@ struct NutritionView: View {
                     .background(Circle().fill(Color.card))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(tr("Что считать и нормы", "What to Think And the Norms"))
+            .accessibilityLabel(tr("Что считать и нормы", "Tracking and targets"))
         }
     }
 
     private var emptyCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(tr("Выбери, что считать", "Pick what to count")).font(.title3.bold())
+            Text(tr("Выбери, что считать", "Choose what to track")).font(.title3.bold())
             Text(tr("Белки, калории, углеводы, жиры, клетчатку, сахар или воду. Нормы посчитаю под твою цель.", "Track protein, calories, carbs, fat, fiber, sugar or water. Targets are based on your goal."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -303,7 +303,7 @@ struct NutrTile: View {
     private var subText: String {
         if goal <= 0 { return tr("норма не задана", "No target") }
         if Nutr.isLimit[n] {
-            return over ? tr("больше нормы на ", "more than the standard ") + Nutr.amount(n, total - goal) : tr("не больше ", "No more ") + Nutr.amount(n, goal)
+            return over ? tr("больше нормы на ", "over target by ") + Nutr.amount(n, total - goal) : tr("не больше ", "No more ") + Nutr.amount(n, goal)
         }
         if reached { return tr("норма ", "target ") + Nutr.amount(n, goal) + " ✓" }
         return tr("ещё ", "more ") + Nutr.amount(n, goal - total) + tr(" из ", " of ") + (n == Nutr.kcal || n == Nutr.water ? Fmt.whole(goal) : Fmt.show(goal))
@@ -408,7 +408,7 @@ struct NutritionSettingsView: View {
                     .tint(Nutr.color(n))
                 }
             } header: {
-                Text(tr("Что считать", "What to Count"))
+                Text(tr("Что считать", "What to track"))
             }
 
             macrosSection
@@ -473,7 +473,7 @@ struct NutritionSettingsView: View {
         } header: {
             Text(tr("Калории и БЖУ под цель", "Calorie and macro targets"))
         } footer: {
-            Text(tr("Формула Миффлина — Сан Жеора с учётом активности и тренировок в неделю. Своя норма калорий ниже важнее расчёта.", "The Mifflin formula is San Jeora, with activity and training per week, and the calories are lower than the calories."))
+            Text(tr("Формула Миффлина — Сан Жеора с учётом активности и тренировок в неделю. Своя норма калорий ниже важнее расчёта.", "The Mifflin–St Jeor equation accounts for activity and weekly workouts. A custom calorie target below overrides this estimate."))
         }
     }
 
@@ -507,7 +507,7 @@ struct GoalRow: View {
             Text(Nutr.titles[n])
             Spacer()
             if n == Nutr.protein {
-                Text(store.proteinGoal > 0 ? Nutr.amount(n, store.proteinGoal) : tr("укажи вес", "Show me the weight.")).foregroundStyle(.secondary)
+                Text(store.proteinGoal > 0 ? Nutr.amount(n, store.proteinGoal) : tr("укажи вес", "Enter your weight.")).foregroundStyle(.secondary)
             } else {
                 TextField(store.autoGoal(n) > 0 ? Fmt.whole(store.autoGoal(n)) : "—", text: $text)
                     .keyboardType(.decimalPad)

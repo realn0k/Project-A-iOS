@@ -88,7 +88,7 @@ struct CustomExerciseEditor: View {
                 } header: {
                     Text(tr("Значок", "Icon"))
                 } footer: {
-                    Text(tr("Выбери значок и цвет — или поставь любую картинку из галереи.", "Pick a badge and color or put any picture in the gallery."))
+                    Text(tr("Выбери значок и цвет — или поставь любую картинку из галереи.", "Choose an icon and color or select a photo."))
                 }
 
                 Section(tr("Группа мышц", "Muscle group")) {
@@ -114,7 +114,7 @@ struct CustomExerciseEditor: View {
                 } header: {
                     Text(tr("Что качает", "Target muscles"))
                 } footer: {
-                    Text(tr("Основные — что работает больше всего, помогают — вспомогательные мышцы.", "The main ones that work most help are the auxiliary muscles."))
+                    Text(tr("Основные — что работает больше всего, помогают — вспомогательные мышцы.", "Primary muscles do most of the work. Secondary muscles assist them."))
                 }
 
                 Section(tr("Тип", "Type")) {
@@ -134,7 +134,7 @@ struct CustomExerciseEditor: View {
                     TextField(tr("Инвентарь (гантели, тренажёр…)", "Equipment (dumbbells, machine…)"), text: $equip)
                     TextField(tr("Для чего", "Purpose"), text: $purpose, axis: .vertical)
                         .lineLimit(1...4)
-                    TextField(tr("Техника — каждый пункт с новой строки", "Technology — Each Item From the New Line"), text: $tips, axis: .vertical)
+                    TextField(tr("Техника — каждый пункт с новой строки", "Technique tips, one per line"), text: $tips, axis: .vertical)
                         .lineLimit(3...10)
                 }
 

@@ -59,7 +59,7 @@ struct WizardView: View {
                 if loading {
                     VStack(spacing: 14) {
                         ProgressView().scaleEffect(1.4)
-                        Text(tr("Подбираю упражнения и объём…", "I pick out the exercise and the volume...")).font(.headline)
+                        Text(tr("Подбираю упражнения и объём…", "Choosing exercises and training volume…")).font(.headline)
                     }
                     .padding(28)
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.cardHigh))
@@ -77,16 +77,16 @@ struct WizardView: View {
     private var stepContent: some View {
         switch step {
         case 0:
-            title(tr("Как тебя зовут?", "What's your name?"), tr("Имя будет в названии программы.", "The name will be in the name of the program."))
+            title(tr("Как тебя зовут?", "What's your name?"), tr("Имя будет в названии программы.", "Your program title will include your name."))
             field(tr("Имя", "Name"), text: $q.name, keyboard: .default)
         case 1:
-            title(tr("Пол", "Sex"), tr("Чтобы точнее посчитать нормы и подобрать акценты.", "To calculate the standards more accurately and to select the accents."))
+            title(tr("Пол", "Sex"), tr("Чтобы точнее посчитать нормы и подобрать акценты.", "Used to estimate nutrition targets and tailor your program."))
             options([("m", tr("Мужской", "Male"), "figure.stand"), ("f", tr("Женский", "Female"), "figure.stand.dress")], selection: $q.sex)
         case 2:
-            title(tr("Сколько тебе лет?", "How old are you?"), tr("Для новичков постарше и подростков — щадящие варианты.", "For newer and younger people, the options are a pity."))
+            title(tr("Сколько тебе лет?", "How old are you?"), tr("Для новичков постарше и подростков — щадящие варианты.", "Older beginners and teenagers get gentler options."))
             field(tr("Возраст", "Age"), text: $ageText, keyboard: .numberPad)
         case 3:
-            title(tr("Вес и рост", "Weight and height"), tr("Нужны для нормы белка и калорий.", "We need protein and calories for normal."))
+            title(tr("Вес и рост", "Weight and height"), tr("Нужны для нормы белка и калорий.", "Used to estimate protein and calorie targets."))
             field(tr("Вес, кг", "Weight, kg"), text: $weightText, keyboard: .decimalPad)
             field(tr("Рост, см", "Height, cm"), text: $heightText, keyboard: .decimalPad)
         case 4:
@@ -294,12 +294,12 @@ struct WizardView: View {
         var t: String
         switch n {
         case 0, 1: t = tr("Выбери хотя бы 2 дня.", "Pick at least two days.")
-        case 2: t = tr("2 дня — всё тело за тренировку. Отлично для старта или плотного графика.", "Two days is the whole body for training.")
-        case 3: t = tr("3 дня — классика: всё тело или верх/низ. Хватит для уверенного роста.", "3 days is classic: whole body or top/down, enough for sure height.")
-        case 4: t = tr("4 дня — верх/низ ×2. Каждая мышца дважды в неделю.", "4 days tops/downs x2. Each muscle is twice a week.")
-        case 5: t = tr("5 дней — сплит или верх/низ + слабые места. Нужен хороший сон.", "Five days is split or top/down + weak points.")
-        case 6: t = tr("6 дней — тяни/толкай/ноги ×2. Для опытных, нужен отличный сон и еда.", "6 days — pull/tuck/legs x2 — for experienced people, you need a great sleep and food.")
-        default: t = tr("Больше 6 дней — оставь хотя бы день отдыха.", "More than six days, at least leave a day of rest.")
+        case 2: t = tr("2 дня — всё тело за тренировку. Отлично для старта или плотного графика.", "Two days allow for two full-body workouts.")
+        case 3: t = tr("3 дня — классика: всё тело или верх/низ. Хватит для уверенного роста.", "Three days suit a full-body or upper/lower program.")
+        case 4: t = tr("4 дня — верх/низ ×2. Каждая мышца дважды в неделю.", "Four days let you train upper and lower body twice each.")
+        case 5: t = tr("5 дней — сплит или верх/низ + слабые места. Нужен хороший сон.", "Five days allow for a split or an upper/lower plan with extra work on weak points.")
+        case 6: t = tr("6 дней — тяни/толкай/ноги ×2. Для опытных, нужен отличный сон и еда.", "Six days suit experienced lifters doing two push/pull/legs cycles. Prioritize sleep and nutrition.")
+        default: t = tr("Больше 6 дней — оставь хотя бы день отдыха.", "Keep at least one rest day.")
         }
         let sorted = q.weekDays.sorted()
         var streak = 1
@@ -314,7 +314,7 @@ struct WizardView: View {
                 }
             }
         }
-        if best >= 3 && n <= 4 { t += tr(" Подряд три дня и больше — тяжело восстанавливаться, лучше чередовать с отдыхом.", " The contract is three days or more, hard to recover, better to alternate with rest.") }
+        if best >= 3 && n <= 4 { t += tr(" Подряд три дня и больше — тяжело восстанавливаться, лучше чередовать с отдыхом.", " Training three or more days in a row can limit recovery. Try alternating with rest days.") }
         return t
     }
 

@@ -269,7 +269,7 @@ struct ExercisePicker: View {
     var body: some View {
         List {
             if store.library.isEmpty {
-                Text(tr("Справочник пуст — загрузи данные с компьютера.", "The directory is empty. Get the data off the computer.")).foregroundStyle(.secondary)
+                Text(tr("Справочник пуст — загрузи данные с компьютера.", "Library empty. Download exercises from your PC.")).foregroundStyle(.secondary)
             }
             Section {
                 Button {

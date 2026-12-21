@@ -156,14 +156,14 @@ struct SettingsView: View {
         if !store.goal.isEmpty { parts.append(Names.goal(store.goal)) }
         if !store.level.isEmpty { parts.append(Names.level(store.level)) }
         if store.bodyWeight > 0 { parts.append(Fmt.show(store.bodyWeight) + tr(" кг", " kg")) }
-        return parts.isEmpty ? tr("Заполни, чтобы считать нормы", "Fill it up to count the standards.") : parts.joined(separator: " · ")
+        return parts.isEmpty ? tr("Заполни, чтобы считать нормы", "Complete your profile to calculate targets.") : parts.joined(separator: " · ")
     }
 
     private var syncValue: String {
         if sync.autoBusy { return tr("синхронизация…", "Synchronization...") }
         if !store.changedFiles.isEmpty { return sync.autoOn ? tr("отправляю…", "I'm sending...") : tr("есть изменения", "There are changes.") }
         if sync.autoOn && sync.online { return tr("авто", "auto") }
-        return sync.online ? tr("на связи", "Communications") : ""
+        return sync.online ? tr("на связи", "Connection") : ""
     }
 
     private func row(_ title: String, _ icon: String, _ color: Color, value: String = "") -> some View {
@@ -265,7 +265,7 @@ struct ProfileView: View {
     private var recommended: Double { DataStore.recommendPerKg(sex: sex, age: Int(age) ?? 0, goal: goal) }
     private var proteinText: String {
         let k = customPerKg ? perKg : recommended
-        return w > 0 ? Fmt.whole(w * k) + tr(" г в день", " g/day") : tr("укажи вес", "Show me the weight.")
+        return w > 0 ? Fmt.whole(w * k) + tr(" г в день", " g/day") : tr("укажи вес", "Enter your weight.")
     }
 
     private var bmiText: String {
@@ -373,7 +373,7 @@ struct AppearanceView: View {
             } header: {
                 Text(tr("Фон", "Background"))
             } footer: {
-                Text(tr("Те же темы, что на компьютере — после синхронизации совпадут.", "The same topics that are on the computer will match after sync."))
+                Text(tr("Те же темы, что на компьютере — после синхронизации совпадут.", "Your theme will match the PC after syncing."))
             }
         }
         .themedList()
@@ -428,7 +428,7 @@ struct RemindersView: View {
                 } header: {
                     Text(tr("Тренировка", "Workout"))
                 } footer: {
-                    Text(tr("В день тренировки: что сегодня делать и где прибавить вес или повторы.", "On the day of training, what to do today and where to add weight or re-play."))
+                    Text(tr("В день тренировки: что сегодня делать и где прибавить вес или повторы.", "See your workout and suggested increases in weight or reps on training days."))
                 }
 
                 Section {
@@ -537,7 +537,7 @@ struct TrainingSettingsView: View {
                 Text(tr("Когда таймер закончится, придёт уведомление — даже если телефон заблокирован.", "When the timer is over, the notice will come, even if the phone is blocked."))
             }
             Section {
-                Toggle(tr("Спрашивать вес и повторы", "Asking weight and repetition"), isOn: $askLog)
+                Toggle(tr("Спрашивать вес и повторы", "Ask for weight and reps"), isOn: $askLog)
             } footer: {
                 Text(tr("После галочки откроется запись подхода — по ней считаются цели: +1–2 повтора или +2,5–5 кг.", "The entry will open the entry for the set, which is defined as the objectives: +1–2 repeat or +2.5–5 kg."))
             }
@@ -603,10 +603,10 @@ struct DataView: View {
             Section {
                 Toggle(tr("Питание", "Nutrition"), isOn: $food)
                 Toggle(tr("Добавки и отметки", "Added and marked"), isOn: $supps)
-                Toggle(tr("Тренировки, веса, вес тела", "Training, weight, weight of body"), isOn: $training)
+                Toggle(tr("Тренировки, веса, вес тела", "Workouts, lifting logs and body weight"), isOn: $training)
                 Toggle(tr("Программы", "Programs"), isOn: $programs)
                 Toggle(tr("Профиль и настройки", "Profiles and settings"), isOn: $profile)
-                Button(tr("Сбросить выбранное", "Dissettle Selected"), role: .destructive) { confirmReset = true }
+                Button(tr("Сбросить выбранное", "Reset selected data"), role: .destructive) { confirmReset = true }
                     .disabled(!(food || supps || training || programs || profile))
             } header: {
                 Text(tr("Сброс данных", "Reset data"))
@@ -618,7 +618,7 @@ struct DataView: View {
                 Button(role: .destructive) {
                     confirmWipe = true
                 } label: {
-                    Label(tr("Сбросить приложение полностью", "Disable the application completely"), systemImage: "trash.fill")
+                    Label(tr("Сбросить приложение полностью", "Reset the entire app"), systemImage: "trash.fill")
                 }
             } footer: {
                 Text(tr("Удалит с iPhone все данные, программы, настройки, код-пароль, связь с компьютером и иконку — приложение станет как новое. Данные на компьютере не тронет. Перед сбросом можно сохранить копию выше.", "This removes all data, programs, settings, passcode, computer connection and custom icon from this iPhone. Computer data stays intact. You can save a backup first."))
@@ -630,7 +630,7 @@ struct DataView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [DataView.dataType, .data, .plainText]) { result in
             if case .success(let url) = result { restoreURL = url }
         }
-        .alert(tr("Восстановить из копии?", "Re-establish it from the copy?"), isPresented: restoreBinding) {
+        .alert(tr("Восстановить из копии?", "Restore from backup?"), isPresented: restoreBinding) {
             Button(tr("Восстановить", "Restore"), role: .destructive) {
                 if let u = restoreURL { restore(u) }
                 restoreURL = nil
@@ -639,7 +639,7 @@ struct DataView: View {
         } message: {
             Text(tr("Текущие данные на iPhone будут заменены данными из файла.", "The current iPhone data will be replaced by the file data."))
         }
-        .confirmationDialog(tr("Сбросить приложение полностью?", "Drop the app completely?"), isPresented: $confirmWipe, titleVisibility: .visible) {
+        .confirmationDialog(tr("Сбросить приложение полностью?", "Reset all app data?"), isPresented: $confirmWipe, titleVisibility: .visible) {
             Button(tr("Стереть всё на iPhone", "Delete all Project A data on this iPhone"), role: .destructive) {
                 Haptic.done()
                 dismiss()
@@ -647,9 +647,9 @@ struct DataView: View {
             }
             Button(tr("Отмена", "Cancel"), role: .cancel) {}
         } message: {
-            Text(tr("Это нельзя отменить. На компьютере всё останется.", "You can't cancel it."))
+            Text(tr("Это нельзя отменить. На компьютере всё останется.", "This cannot be undone."))
         }
-        .confirmationDialog(tr("Точно сбросить?", "You sure you want to drop it?"), isPresented: $confirmReset, titleVisibility: .visible) {
+        .confirmationDialog(tr("Точно сбросить?", "Reset selected data?"), isPresented: $confirmReset, titleVisibility: .visible) {
             Button(tr("Сбросить", "Reset"), role: .destructive) {
                 store.resetParts(food: food, supps: supps, training: training, programs: programs, profile: profile)
                 if programs {
@@ -663,7 +663,7 @@ struct DataView: View {
                 training = false
                 programs = false
                 profile = false
-                message = tr("Готово — выбранное сброшено", "Ready — The Selected Dropped")
+                message = tr("Готово — выбранное сброшено", "Selected data reset")
                 Haptic.done()
             }
             Button(tr("Отмена", "Cancel"), role: .cancel) {}

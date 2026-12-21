@@ -48,7 +48,7 @@ struct SupplementsView: View {
                 if store.supplements.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Image(systemName: "pills.fill").font(.system(size: 30)).foregroundStyle(Color.accentColor)
-                        Text(tr("Добавки и спортпит", "Added and sports")).font(.title3.bold())
+                        Text(tr("Добавки и спортпит", "Supplements and sports nutrition")).font(.title3.bold())
                         Text(tr("Креатин, протеин, витамины — с дозой, временем, курсом и загрузкой. Напомню, когда пора принять, а протеин и гейнер засчитаю в питание.", "Set doses, reminders, course length and loading phases for your supplements. Protein shakes and mass gainers count toward nutrition."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -238,7 +238,7 @@ struct SuppCatalogSheet: View {
                 } header: {
                     Text(tr("Каталог", "Catalog"))
                 } footer: {
-                    Text(tr("Дозы — типичные ориентиры, не назначение врача. После выбора всё можно поменять.", "Doses are typical guidelines, not appointments, but you can change things after you choose."))
+                    Text(tr("Дозы — типичные ориентиры, не назначение врача. После выбора всё можно поменять.", "These doses are general examples, not prescriptions. You can edit them after selecting a supplement."))
                 }
             }
             .themedList()
@@ -322,7 +322,7 @@ struct SupplementEditor: View {
 
                 Section {
                     Picker(tr("Когда", "When"), selection: $s.mode) {
-                        Text(tr("В своё время", "In due course")).tag("time")
+                        Text(tr("В своё время", "At scheduled times")).tag("time")
                         Text(tr("За день", "Day")).tag("day")
                     }
                     .pickerStyle(.segmented)
@@ -339,7 +339,7 @@ struct SupplementEditor: View {
                 } header: {
                     Text(tr("Время", "Time"))
                 } footer: {
-                    Text(s.mode == "time" ? tr("Напомню в каждое время приёма.", "I'll remind you every time I see you.") : tr("Пить можно в любое время дня — напомню вечером, если не отмечено.", "You can drink at any time of the day — I'll remind you tonight if you don't have a drink."))
+                    Text(s.mode == "time" ? tr("Напомню в каждое время приёма.", "Get a reminder at each scheduled time.") : tr("Пить можно в любое время дня — напомню вечером, если не отмечено.", "Take it at any time. Get an evening reminder if you have not logged it."))
                 }
 
                 Section(tr("Дни", "Days")) {
@@ -383,7 +383,7 @@ struct SupplementEditor: View {
                 } header: {
                     Text(tr("Курс", "Course"))
                 } footer: {
-                    Text(tr("С перерывом курс повторяется по кругу.", "The course is repeated in a circular with the break."))
+                    Text(tr("С перерывом курс повторяется по кругу.", "Repeat the course after each break."))
                 }
 
                 Section {
@@ -415,9 +415,9 @@ struct SupplementEditor: View {
                         }
                     }
                 } header: {
-                    Text(tr("Состав одного приёма", "Composition of one reception"))
+                    Text(tr("Состав одного приёма", "Nutrition per serving"))
                 } footer: {
-                    Text(tr("Для протеина, гейнера и т. п. — засчитается во вкладке «Питание», когда отметишь приём.", "For protein, a hyner, etc., it will be recorded in the Nutrition tab when you mark the reception."))
+                    Text(tr("Для протеина, гейнера и т. п. — засчитается во вкладке «Питание», когда отметишь приём.", "Log a serving of protein or mass gainer to add it to Nutrition."))
                 }
 
                 Section {

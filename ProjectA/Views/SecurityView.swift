@@ -106,7 +106,7 @@ struct LockView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
                 Text("Project A").font(.system(size: 28, weight: .bold))
-                Text(wrong ? tr("Неверный код", "Wrong code") : tr("Введи код-пароль", "Enter password code"))
+                Text(wrong ? tr("Неверный код", "Wrong code") : tr("Введи код-пароль", "Enter passcode"))
                     .font(.subheadline)
                     .foregroundStyle(wrong ? Color.badRed : Color.secondary)
                 HStack(spacing: 18) {
@@ -301,10 +301,10 @@ struct SecuritySettingsView: View {
                     setup = on ? .create : .disable
                 }))
                 if lock.enabled {
-                    Button(tr("Сменить код-пароль", "Change password code")) { setup = .change }
+                    Button(tr("Сменить код-пароль", "Change passcode")) { setup = .change }
                 }
             } footer: {
-                Text(tr("4 цифры при входе, как на компьютере. Код хранится только на этом iPhone.", "Four digits at the entrance as on a computer. The code is stored only on this iPhone."))
+                Text(tr("4 цифры при входе, как на компьютере. Код хранится только на этом iPhone.", "Use a four-digit passcode to open Project A. It stays on this iPhone."))
             }
             if lock.enabled {
                 Section {
@@ -315,10 +315,10 @@ struct SecuritySettingsView: View {
                         Text(tr("Сразу", "Immediately")).tag(0)
                         Text(tr("Через 1 мин", "In 1 minute")).tag(1)
                         Text(tr("Через 5 мин", "In 5 minutes")).tag(5)
-                        Text(tr("Через 15 мин", "15 minutes later")).tag(15)
+                        Text(tr("Через 15 мин", "After 15 minutes")).tag(15)
                     }
                 } footer: {
-                    Text(tr("Сколько приложение может быть свёрнуто, прежде чем снова спросит код.", "How many applications can be folded before the code asks again."))
+                    Text(tr("Сколько приложение может быть свёрнуто, прежде чем снова спросит код.", "Choose how long the app can stay in the background before it locks."))
                 }
             }
         }

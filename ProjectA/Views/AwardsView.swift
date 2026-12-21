@@ -256,7 +256,7 @@ struct OneRepMaxView: View {
                     Text(tr("раз", "times")).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text(tr("Среднее формул Эпли и Бжицки. Точнее всего по подходам до 10 повторов.", "The average formulas are Epley and Bjitsky, which is more like 10 times the same."))
+                Text(tr("Среднее формул Эпли и Бжицки. Точнее всего по подходам до 10 повторов.", "Uses the average of the Epley and Brzycki estimates. Most accurate for up to 10 reps."))
             }
             if let rm = result {
                 Section {

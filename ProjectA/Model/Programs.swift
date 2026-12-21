@@ -340,10 +340,10 @@ struct ProgramScore {
 
 enum Rater {
     static let groupCount = 9
-    static let groups = [tr("Грудь", "Chest"), tr("Спина", "Back"), tr("Плечи", "Shoulders"), tr("Бицепс", "Biceps"), tr("Трицепс", "Triceps"), tr("Квадрицепсы", "Quads"), tr("Ягодицы и бицепс бедра", "Glutes and hamstrings"), tr("Икры", "Calves"), tr("Пресс", "Abs")]
-    private static let groupAcc = [tr("грудь", "chest"), tr("спину", "back"), tr("плечи", "shoulders"), tr("бицепс", "biceps"), tr("трицепс", "triceps"), tr("квадрицепсы", "quads"), tr("ягодицы и бицепс бедра", "glutes and hamstrings"), tr("икры", "calves"), tr("пресс", "abs")]
+    static var groups: [String] { [tr("Грудь", "Chest"), tr("Спина", "Back"), tr("Плечи", "Shoulders"), tr("Бицепс", "Biceps"), tr("Трицепс", "Triceps"), tr("Квадрицепсы", "Quads"), tr("Ягодицы и бицепс бедра", "Glutes and hamstrings"), tr("Икры", "Calves"), tr("Пресс", "Abs")] }
+    private static var groupAcc: [String] { [tr("грудь", "chest"), tr("спину", "back"), tr("плечи", "shoulders"), tr("бицепс", "biceps"), tr("трицепс", "triceps"), tr("квадрицепсы", "quads"), tr("ягодицы и бицепс бедра", "glutes and hamstrings"), tr("икры", "calves"), tr("пресс", "abs")] }
     static let major = [true, true, true, false, false, true, true, false, false]
-    private static let advice = [
+    private static var advice: [String] { [
         tr("жим лёжа, жим гантелей на наклонной или отжимания на брусьях", "bench press, incline dumbbell press or dips"),
         tr("подтягивания или тягу верхнего блока и тягу в наклоне", "pull-ups or pulldowns and bent-over rows"),
         tr("жим стоя и махи гантелями в стороны", "overhead presses and lateral raises"),
@@ -353,7 +353,7 @@ enum Rater {
         tr("румынскую тягу, ягодичный мост или сгибания ног", "Romanian deadlifts, glute bridges or leg curls"),
         tr("подъёмы на носки стоя и сидя", "standing and seated calf raises"),
         tr("подъём ног в висе, скручивания или планку", "hanging leg raises, crunches or planks")
-    ]
+    ] }
 
     static func groupOf(_ muscle: String) -> Int {
         let m = muscle.lowercased().trimmingCharacters(in: .whitespaces)

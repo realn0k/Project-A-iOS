@@ -138,7 +138,7 @@ struct BodyWeightView: View {
                     }
                     .card()
                 } else {
-                    Text(tr("Записывай вес раз в неделю утром натощак — график покажет, идёшь ли ты к цели.", "Write down the weight once a week in the morning, the graph will show you if you're on target."))
+                    Text(tr("Записывай вес раз в неделю утром натощак — график покажет, идёшь ли ты к цели.", "Log your weight one morning per week to track progress toward your goal."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

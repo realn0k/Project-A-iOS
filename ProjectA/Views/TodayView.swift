@@ -168,7 +168,7 @@ struct TodayView: View {
                 .buttonStyle(.plain)
             }
             Text(tr("Начнём", "Start")).font(.title3.bold())
-            Text(tr("Сейчас стоит программа по умолчанию. Подбери свою под цель и дни, выбери из каталога — или загрузи всё с компьютера.", "Now you're going to have a default program. Choose your target and your days, pick your catalog, or download it from your computer."))
+            Text(tr("Сейчас стоит программа по умолчанию. Подбери свою под цель и дни, выбери из каталога — или загрузи всё с компьютера.", "You are using the default program. Choose a goal and training days, browse the catalog or import a plan from your PC."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
@@ -305,7 +305,7 @@ struct TodayView: View {
     }
 
     private func progressText(done: Int, total: Int) -> String {
-        if date > Days.today { return tr("отметить можно в этот день", "It's a day to celebrate.") }
+        if date > Days.today { return tr("отметить можно в этот день", "Check this off on the scheduled date") }
         if done >= total { return tr("✓ всё выполнено", "✓ All done") }
         return String(done) + tr(" из ", " of ") + String(total)
     }
@@ -461,9 +461,9 @@ struct CelebrationView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(Color(hex: 0xFFD60A))
                     .symbolEffect(.bounce, value: go)
-                Text(tr("Тренировка выполнена!", "The training's done!"))
+                Text(tr("Тренировка выполнена!", "Workout complete!"))
                     .font(.title2.bold())
-                Text(tr("Отличная работа — день отмечен в календаре", "Good work — The Day Is On the Calendar"))
+                Text(tr("Отличная работа — день отмечен в календаре", "Workout added to your calendar"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -534,7 +534,7 @@ struct LogSheet: View {
                 } header: {
                     Text(tr("Лучший рабочий подход", "Best working set"))
                 } footer: {
-                    Text(tr("От него посчитаю цель на следующий раз: +1–2 повтора или +2,5–5 кг.", "I'll count the target next time: +1–2 repeat or +2.5–5 kg."))
+                    Text(tr("От него посчитаю цель на следующий раз: +1–2 повтора или +2,5–5 кг.", "Your next target will add 1–2 reps or 2.5–5 kg."))
                 }
             }
             .navigationTitle(store.exName(ex.id))
@@ -630,9 +630,9 @@ struct SessionSheet: View {
                         }
                     }
                 } header: {
-                    Text(tr("Какую тренировку делал", "What training I was doing."))
+                    Text(tr("Какую тренировку делал", "Workout performed"))
                 } footer: {
-                    Text(tr("Например, по плану были ноги, а сделал верх. Цели и прогресс пересчитаются.", "For example, the plan was to have legs and to make the top of it, and the goals and progress will be counted."))
+                    Text(tr("Например, по плану были ноги, а сделал верх. Цели и прогресс пересчитаются.", "If you trained upper body instead of legs, select the workout you did to keep progress and targets accurate."))
                 }
 
                 Section(tr("Упражнения в этот день", "Exercises on this day")) {

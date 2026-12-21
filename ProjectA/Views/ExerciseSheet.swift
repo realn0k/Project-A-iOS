@@ -102,7 +102,7 @@ struct ExerciseSheet: View {
                 }
 
                 if points.count >= 2 {
-                    Section(tr("Рост силы (примерный максимум на 1 раз)", "Force growth (estimated maximum by one)")) {
+                    Section(tr("Рост силы (примерный максимум на 1 раз)", "Strength progress (estimated one-rep max)")) {
                         Chart(points) { p in
                             LineMark(x: .value(tr("Дата", "Date"), p.date), y: .value(tr("Сила", "Strength"), p.value))
                                 .interpolationMethod(.catmullRom)
