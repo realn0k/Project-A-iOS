@@ -12,15 +12,15 @@ enum AppIcons {
     }
 
     static let presets: [Choice] = [
-        Choice(key: nil, title: "Синяя"),
-        Choice(key: "AppIcon-Midnight", title: "Полночь"),
-        Choice(key: "AppIcon-Graphite", title: "Графит A"),
-        Choice(key: "AppIcon-Black", title: "Чёрная"),
-        Choice(key: "AppIcon-Green", title: "Зелёная"),
-        Choice(key: "AppIcon-Orange", title: "Огонь"),
-        Choice(key: "AppIcon-Purple", title: "Фиолетовая"),
-        Choice(key: "AppIcon-Red", title: "Красная"),
-        Choice(key: "AppIcon-Light", title: "Светлая")
+        Choice(key: nil, title: tr("Синяя", "Blue")),
+        Choice(key: "AppIcon-Midnight", title: tr("Полночь", "Midnight")),
+        Choice(key: "AppIcon-Graphite", title: tr("Графит A", "Graphite A")),
+        Choice(key: "AppIcon-Black", title: tr("Чёрная", "Black")),
+        Choice(key: "AppIcon-Green", title: tr("Зелёная", "Green")),
+        Choice(key: "AppIcon-Orange", title: tr("Огонь", "Fire")),
+        Choice(key: "AppIcon-Purple", title: tr("Фиолетовая", "Purple")),
+        Choice(key: "AppIcon-Red", title: tr("Красная", "Red")),
+        Choice(key: "AppIcon-Light", title: tr("Светлая", "Light"))
     ]
 
     // альтернативные иконки, которые реально есть в этой сборке
@@ -85,12 +85,12 @@ struct IconPickerView: View {
                 }
                 .padding(.vertical, 8)
             } header: {
-                Text("Готовые")
+                Text(tr("Готовые", "Ready"))
             } footer: {
                 if !UIApplication.shared.supportsAlternateIcons || available.isEmpty {
-                    Text("В этой сборке смена иконки недоступна — обнови приложение.")
+                    Text(tr("В этой сборке смена иконки недоступна — обнови приложение.", "In this assembly, the icon change is not available; it is a new application."))
                 } else {
-                    Text("iOS покажет короткое сообщение о смене иконки — это нормально.")
+                    Text(tr("iOS покажет короткое сообщение о смене иконки — это нормально.", "iOS will show a short message about changing icons, which is normal."))
                 }
             }
 
@@ -104,7 +104,7 @@ struct IconPickerView: View {
 
             Section {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    Label("Выбрать картинку", systemImage: "photo.on.rectangle")
+                    Label(tr("Выбрать картинку", "Select image"), systemImage: "photo.on.rectangle")
                 }
                 if let img = customImage {
                     HStack(spacing: 14) {
@@ -113,7 +113,7 @@ struct IconPickerView: View {
                             .scaledToFill()
                             .frame(width: 72, height: 72)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        Text("Так будет выглядеть иконка (обрезана по центру в квадрат).")
+                        Text(tr("Так будет выглядеть иконка (обрезана по центру в квадрат).", "It's going to look like a icon (scalved in a square)."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -121,7 +121,7 @@ struct IconPickerView: View {
                         Task { @MainActor in await send() }
                     } label: {
                         HStack {
-                            Label("Отправить на компьютер", systemImage: "desktopcomputer")
+                            Label(tr("Отправить на компьютер", "Send to Computer"), systemImage: "desktopcomputer")
                             Spacer()
                             if sending { ProgressView() }
                         }
@@ -129,19 +129,19 @@ struct IconPickerView: View {
                     .disabled(!sync.paired || sending)
                     if let f = customFile {
                         ShareLink(item: f) {
-                            Label("Сохранить или отправить файл", systemImage: "square.and.arrow.up")
+                            Label(tr("Сохранить или отправить файл", "Save or Send File"), systemImage: "square.and.arrow.up")
                         }
                     }
                 }
             } header: {
-                Text("Своя иконка")
+                Text(tr("Своя иконка", "My own icon"))
             } footer: {
                 Text("iOS не даёт поставить любую картинку на иконку прямо из приложения: своя иконка встраивается в сборку. Отправь картинку на компьютер — она ляжет в папку «Project A iOS/CustomIcons». Опубликуй изменения в GitHub Desktop, установи новую сборку — и она появится в «Готовых» как «Своя».")
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Своя иконка сразу, без сборки").font(.subheadline.weight(.semibold))
+                    Text(tr("Своя иконка сразу, без сборки", "My own icon at once, no assembly.")).font(.subheadline.weight(.semibold))
                     Text("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -150,7 +150,7 @@ struct IconPickerView: View {
             }
         }
         .themedList()
-        .navigationTitle("Иконка приложения")
+        .navigationTitle(tr("Иконка приложения", "App icon"))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: photo) { _, item in
             guard let item = item else { return }
@@ -159,14 +159,14 @@ struct IconPickerView: View {
     }
 
     private func choose(_ c: AppIcons.Choice) {
-        guard UIApplication.shared.supportsAlternateIcons else {
-            say("Смена иконки на этом устройстве недоступна", error: true)
+        guard !UserDefaults.standard.bool(forKey:"lcMode"), UIApplication.shared.supportsAlternateIcons else {
+            say(tr("Смена иконки на этом устройстве недоступна", "The change of icon on this device is not available"), error: true)
             return
         }
         UIApplication.shared.setAlternateIconName(c.key) { error in
             Task { @MainActor in
                 if let error = error {
-                    say("Не получилось: " + error.localizedDescription, error: true)
+                    say(tr("Не получилось: ", "It didn't work out: ") + error.localizedDescription, error: true)
                 } else {
                     current = c.key
                     Haptic.done()
@@ -183,7 +183,7 @@ struct IconPickerView: View {
 
     private func load(_ item: PhotosPickerItem) async {
         guard let data = try? await item.loadTransferable(type: Data.self), let src = UIImage(data: data) else {
-            say("Не удалось открыть картинку", error: true)
+            say(tr("Не удалось открыть картинку", "Could not open image"), error: true)
             return
         }
         let side = min(src.size.width, src.size.height)
@@ -206,7 +206,7 @@ struct IconPickerView: View {
             try? png.write(to: url, options: .atomic)
             customFile = url
         }
-        say("Картинка готова", error: false)
+        say(tr("Картинка готова", "The picture is ready."), error: false)
     }
 
     private func send() async {

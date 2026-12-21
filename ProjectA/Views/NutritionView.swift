@@ -27,7 +27,7 @@ struct NutritionView: View {
                     Button {
                         addSheet = FoodSheet(focus: -1)
                     } label: {
-                        Label("Добавить еду", systemImage: "plus")
+                        Label(tr("Добавить еду", "Add food"), systemImage: "plus")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -50,11 +50,11 @@ struct NutritionView: View {
                 AddFoodSheet(date: date, focus: s.focus)
                     .environmentObject(store)
             }
-            .confirmationDialog("Очистить день?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Удалить записи еды", role: .destructive) { store.clearFood(date) }
-                Button("Отмена", role: .cancel) {}
+            .confirmationDialog(tr("Очистить день?", "Clear the day?"), isPresented: $confirmClear, titleVisibility: .visible) {
+                Button(tr("Удалить записи еды", "Remove food records"), role: .destructive) { store.clearFood(date) }
+                Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text("Отметки добавок останутся.")
+                Text(tr("Отметки добавок останутся.", "The extra marks will stay."))
             }
         }
     }
@@ -63,7 +63,7 @@ struct NutritionView: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Caption(Days.title(date))
-                Text("Питание").font(.system(size: 30, weight: .bold))
+                Text(tr("Питание", "Nutrition")).font(.system(size: 30, weight: .bold))
             }
             Spacer()
             NavigationLink {
@@ -75,20 +75,20 @@ struct NutritionView: View {
                     .background(Circle().fill(Color.card))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Что считать и нормы")
+            .accessibilityLabel(tr("Что считать и нормы", "What to Think And the Norms"))
         }
     }
 
     private var emptyCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Выбери, что считать").font(.title3.bold())
-            Text("Белки, калории, углеводы, жиры, клетчатку, сахар или воду. Нормы посчитаю под твою цель.")
+            Text(tr("Выбери, что считать", "Pick what to count")).font(.title3.bold())
+            Text(tr("Белки, калории, углеводы, жиры, клетчатку, сахар или воду. Нормы посчитаю под твою цель.", "Track protein, calories, carbs, fat, fiber, sugar or water. Targets are based on your goal."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             NavigationLink {
                 NutritionSettingsView()
             } label: {
-                Text("Настроить").font(.headline)
+                Text(tr("Настроить", "Settings")).font(.headline)
             }
         }
         .card(18)
@@ -106,7 +106,7 @@ struct NutritionView: View {
 
     private var quickCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Caption("Быстро добавить")
+            Caption(tr("Быстро добавить", "Quickly add"))
             ForEach(store.trackedList, id: \.self) { n in
                 HStack(spacing: 8) {
                     Image(systemName: Nutr.icons[n])
@@ -133,7 +133,7 @@ struct NutritionView: View {
                             Button {
                                 addSheet = FoodSheet(focus: n)
                             } label: {
-                                Text("Своё…")
+                                Text(tr("Своё…", "Custom…"))
                                     .font(.system(size: 14, weight: .semibold))
                                     .padding(.horizontal, 11)
                                     .padding(.vertical, 7)
@@ -155,10 +155,10 @@ struct NutritionView: View {
         if !list.isEmpty || !supps.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Caption("Записи")
+                    Caption(tr("Записи", "Records"))
                     Spacer()
                     if !list.isEmpty {
-                        Button("Очистить") { confirmClear = true }
+                        Button(tr("Очистить", "Clear")) { confirmClear = true }
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.badRed)
                     }
@@ -195,7 +195,7 @@ struct NutritionView: View {
                             .frame(width: 44, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(s.name + " × \(store.takenCount(date, s.id))").font(.subheadline.weight(.semibold))
-                            Text("из добавок · " + suppDetail(s)).font(.caption).foregroundStyle(.secondary)
+                            Text(tr("из добавок · ", "from supplements · ") + suppDetail(s)).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                     }
@@ -213,7 +213,7 @@ struct NutritionView: View {
         if !e.name.isEmpty { return e.name }
         let parts = (0..<Nutr.count).filter { e.values[$0] > 0 }
         if parts.count == 1 { return Nutr.short(parts[0], e.values[parts[0]]) }
-        return "Еда"
+        return tr("Еда", "Food")
     }
 
     private func entryDetail(_ e: FoodEntry) -> String {
@@ -301,12 +301,12 @@ struct NutrTile: View {
     }
 
     private var subText: String {
-        if goal <= 0 { return "норма не задана" }
+        if goal <= 0 { return tr("норма не задана", "No target") }
         if Nutr.isLimit[n] {
-            return over ? "больше нормы на " + Nutr.amount(n, total - goal) : "не больше " + Nutr.amount(n, goal)
+            return over ? tr("больше нормы на ", "more than the standard ") + Nutr.amount(n, total - goal) : tr("не больше ", "No more ") + Nutr.amount(n, goal)
         }
-        if reached { return "норма " + Nutr.amount(n, goal) + " ✓" }
-        return "ещё " + Nutr.amount(n, goal - total) + " из " + (n == Nutr.kcal || n == Nutr.water ? Fmt.whole(goal) : Fmt.show(goal))
+        if reached { return tr("норма ", "target ") + Nutr.amount(n, goal) + " ✓" }
+        return tr("ещё ", "more ") + Nutr.amount(n, goal - total) + tr(" из ", " of ") + (n == Nutr.kcal || n == Nutr.water ? Fmt.whole(goal) : Fmt.show(goal))
     }
 }
 
@@ -329,7 +329,7 @@ struct AddFoodSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Что съел (необязательно)", text: $name)
+                    TextField(tr("Что съел (необязательно)", "What you eat (optional)"), text: $name)
                 }
                 Section {
                     ForEach(order, id: \.self) { n in
@@ -354,10 +354,10 @@ struct AddFoodSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Добавить") { save() }.bold()
+                    Button(tr("Добавить", "Add")) { save() }.bold()
                 }
             }
             .onAppear {
@@ -375,8 +375,8 @@ struct AddFoodSheet: View {
 
     private var kcalHint: String {
         let calc = 4 * num(Nutr.protein) + 4 * num(Nutr.carbs) + 9 * num(Nutr.fat)
-        if num(Nutr.kcal) <= 0 && calc > 0 { return "≈ " + Fmt.whole(calc) + " ккал по БЖУ — посчитаю сам, если не укажешь калории." }
-        return "Можно заполнить только то, что знаешь."
+        if num(Nutr.kcal) <= 0 && calc > 0 { return "≈ " + Fmt.whole(calc) + tr(" ккал по БЖУ — посчитаю сам, если не укажешь калории.", " If you don't point out the calories, I'll count it myself.") }
+        return tr("Можно заполнить только то, что знаешь.", "You can only fill what you know.")
     }
 
     private func save() {
@@ -408,7 +408,7 @@ struct NutritionSettingsView: View {
                     .tint(Nutr.color(n))
                 }
             } header: {
-                Text("Что считать")
+                Text(tr("Что считать", "What to Count"))
             }
 
             macrosSection
@@ -418,13 +418,13 @@ struct NutritionSettingsView: View {
                     GoalRow(n: n)
                 }
             } header: {
-                Text("Дневные нормы")
+                Text(tr("Дневные нормы", "Daily targets"))
             } footer: {
-                Text("Пусто — норма считается сама. Белок считается от веса и цели (меняется в «Профиль»). Для сахара норма — верхняя граница.")
+                Text(tr("Пусто — норма считается сама. Белок считается от веса и цели (меняется в «Профиль»). Для сахара норма — верхняя граница.", "The protein is considered to be empty, the standard is considered to be the same as the weight and purpose (changed in Profile)."))
             }
         }
         .themedList()
-        .navigationTitle("Нормы питания")
+        .navigationTitle(tr("Нормы питания", "Nutrition targets"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -432,48 +432,48 @@ struct NutritionSettingsView: View {
     private var macrosSection: some View {
         let m = store.currentMacros
         Section {
-            Toggle("Считать КБЖУ под цель", isOn: Binding(get: { store.autoMacros }, set: { store.setProfile([("autoMacros", $0 ? "1" : "0")]) }))
+            Toggle(tr("Считать КБЖУ под цель", "Calculate calorie and macro targets"), isOn: Binding(get: { store.autoMacros }, set: { store.setProfile([("autoMacros", $0 ? "1" : "0")]) }))
             if store.autoMacros {
-                Picker("Режим", selection: Binding(get: { store.dietGoal }, set: { store.setProfile([("dietGoal", $0)]) })) {
-                    Text("По цели профиля").tag("auto")
-                    Text("Сушка").tag("cut")
-                    Text("Поддержание").tag("maintain")
-                    Text("Набор").tag("bulk")
+                Picker(tr("Режим", "Mode"), selection: Binding(get: { store.dietGoal }, set: { store.setProfile([("dietGoal", $0)]) })) {
+                    Text(tr("По цели профиля", "By profile purpose")).tag("auto")
+                    Text(tr("Сушка", "Cut")).tag("cut")
+                    Text(tr("Поддержание", "Maintenance")).tag("maintain")
+                    Text(tr("Набор", "Bulk")).tag("bulk")
                 }
                 if m.diet != "maintain" {
-                    Picker("Темп", selection: Binding(get: { store.dietPace }, set: { store.setProfile([("dietPace", String($0))]) })) {
-                        Text("Мягко").tag(0)
-                        Text("Обычно").tag(1)
-                        Text("Быстро").tag(2)
+                    Picker(tr("Темп", "Pace"), selection: Binding(get: { store.dietPace }, set: { store.setProfile([("dietPace", String($0))]) })) {
+                        Text(tr("Мягко", "Softly.")).tag(0)
+                        Text(tr("Обычно", "Usually")).tag(1)
+                        Text(tr("Быстро", "Fast")).tag(2)
                     }
                     .pickerStyle(.segmented)
                 }
-                Picker("Активность вне зала", selection: Binding(get: { store.activity }, set: { store.setProfile([("activity", $0)]) })) {
-                    Text("Сидячая").tag("low")
-                    Text("Средняя").tag("mid")
-                    Text("Высокая").tag("high")
+                Picker(tr("Активность вне зала", "Activity outside the room"), selection: Binding(get: { store.activity }, set: { store.setProfile([("activity", $0)]) })) {
+                    Text(tr("Сидячая", "Sedentary")).tag("low")
+                    Text(tr("Средняя", "Average")).tag("mid")
+                    Text(tr("Высокая", "High")).tag("high")
                 }
                 if m.ready {
-                    LabeledContent("Базовый обмен", value: Fmt.whole(m.bmr) + " ккал")
+                    LabeledContent(tr("Базовый обмен", "Basal metabolic rate"), value: Fmt.whole(m.bmr) + tr(" ккал", " kcal"))
                     LabeledContent("× " + String(format: "%.2f", m.factor).replacingOccurrences(of: ".", with: ",") + " с тренировками",
-                                   value: Fmt.whole((m.tdee / 10).rounded() * 10) + " ккал")
-                    LabeledContent(dietName(m), value: Fmt.whole(m.kcal) + " ккал")
+                                   value: Fmt.whole((m.tdee / 10).rounded() * 10) + tr(" ккал", " kcal"))
+                    LabeledContent(dietName(m), value: Fmt.whole(m.kcal) + tr(" ккал", " kcal"))
                     HStack(spacing: 8) {
-                        macroTile("Белки", Fmt.whole(m.protein) + " г", Nutr.protein)
-                        macroTile("Жиры", Fmt.whole(m.fat) + " г", Nutr.fat)
-                        macroTile("Углеводы", Fmt.whole(m.carbs) + " г", Nutr.carbs)
+                        macroTile(tr("Белки", "Protein"), Fmt.whole(m.protein) + tr(" г", " g"), Nutr.protein)
+                        macroTile(tr("Жиры", "Fat"), Fmt.whole(m.fat) + tr(" г", " g"), Nutr.fat)
+                        macroTile(tr("Углеводы", "Carbs"), Fmt.whole(m.carbs) + tr(" г", " g"), Nutr.carbs)
                     }
                     .padding(.vertical, 4)
                 } else {
-                    Text("Чтобы посчитать, укажи пол, возраст, вес и рост в «Профиле».")
+                    Text(tr("Чтобы посчитать, укажи пол, возраст, вес и рост в «Профиле».", "Enter your sex, age, weight and height in Profile to calculate targets."))
                         .font(.footnote)
                         .foregroundStyle(Color.warnOrange)
                 }
             }
         } header: {
-            Text("Калории и БЖУ под цель")
+            Text(tr("Калории и БЖУ под цель", "Caloria and BLU for purpose"))
         } footer: {
-            Text("Формула Миффлина — Сан Жеора с учётом активности и тренировок в неделю. Своя норма калорий ниже важнее расчёта.")
+            Text(tr("Формула Миффлина — Сан Жеора с учётом активности и тренировок в неделю. Своя норма калорий ниже важнее расчёта.", "The Mifflin formula is San Jeora, with activity and training per week, and the calories are lower than the calories."))
         }
     }
 
@@ -481,7 +481,7 @@ struct NutritionSettingsView: View {
         let pct = Int((abs(m.adjust) * 100).rounded())
         if m.diet == "cut" { return "Сушка −\(pct)%" }
         if m.diet == "bulk" { return "Набор +\(pct)%" }
-        return "Поддержание"
+        return tr("Поддержание", "Maintenance")
     }
 
     private func macroTile(_ title: String, _ value: String, _ n: Int) -> some View {
@@ -507,7 +507,7 @@ struct GoalRow: View {
             Text(Nutr.titles[n])
             Spacer()
             if n == Nutr.protein {
-                Text(store.proteinGoal > 0 ? Nutr.amount(n, store.proteinGoal) : "укажи вес").foregroundStyle(.secondary)
+                Text(store.proteinGoal > 0 ? Nutr.amount(n, store.proteinGoal) : tr("укажи вес", "Show me the weight.")).foregroundStyle(.secondary)
             } else {
                 TextField(store.autoGoal(n) > 0 ? Fmt.whole(store.autoGoal(n)) : "—", text: $text)
                     .keyboardType(.decimalPad)

@@ -29,7 +29,7 @@ struct SupplementsView: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Caption(Days.title(date))
-                        Text("Добавки").font(.system(size: 30, weight: .bold))
+                        Text(tr("Добавки", "Supplements")).font(.system(size: 30, weight: .bold))
                     }
                     Spacer()
                     Button {
@@ -41,21 +41,21 @@ struct SupplementsView: View {
                             .background(Circle().fill(Color.card))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Добавить добавку")
+                    .accessibilityLabel(tr("Добавить добавку", "Add supplement"))
                 }
                 DateBar(date: $date)
 
                 if store.supplements.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Image(systemName: "pills.fill").font(.system(size: 30)).foregroundStyle(Color.accentColor)
-                        Text("Добавки и спортпит").font(.title3.bold())
-                        Text("Креатин, протеин, витамины — с дозой, временем, курсом и загрузкой. Напомню, когда пора принять, а протеин и гейнер засчитаю в питание.")
+                        Text(tr("Добавки и спортпит", "Added and sports")).font(.title3.bold())
+                        Text(tr("Креатин, протеин, витамины — с дозой, временем, курсом и загрузкой. Напомню, когда пора принять, а протеин и гейнер засчитаю в питание.", "Creatine, protein, vitamins, with doses, time, direction and download, I'll remind you when it's time to take it, and I'll count protein and geine."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Button {
                             showCatalog = true
                         } label: {
-                            Text("Добавить").font(.headline)
+                            Text(tr("Добавить", "Add")).font(.headline)
                         }
                     }
                     .card(18)
@@ -64,7 +64,7 @@ struct SupplementsView: View {
                         HStack(spacing: 12) {
                             ProgressView(value: Double(counts.done), total: Double(max(1, counts.total)))
                                 .tint(counts.done >= counts.total ? Color.okGreen : Color.accentColor)
-                            Text("\(counts.done) из \(counts.total)")
+                            Text(tr("\(counts.done) из \(counts.total)","\(counts.done) of \(counts.total)"))
                                 .font(.subheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(counts.done >= counts.total ? Color.okGreen : Color.secondary)
                         }
@@ -76,7 +76,7 @@ struct SupplementsView: View {
                         }
                     }
                     if !skipped.isEmpty {
-                        Caption("Не в этот день").padding(.top, 4)
+                        Caption(tr("Не в этот день", "Not on this day.")).padding(.top, 4)
                         ForEach(skipped) { row in
                             Button {
                                 editing = SuppSheet(supp: row.supp, isNew: false)
@@ -194,7 +194,7 @@ struct SuppCard: View {
 
     private func doseLabel(_ i: Int) -> String {
         if !plan.anyTime { return i < plan.times.count ? plan.times[i] : "" }
-        return plan.times.count == 1 ? "Принял" : "\(i + 1)-й"
+        return plan.times.count == 1 ? tr("Принял", "Taken") : "\(i + 1)-й"
     }
 }
 
@@ -212,7 +212,7 @@ struct SuppCatalogSheet: View {
                         s.unit = "капс."
                         pick(s)
                     } label: {
-                        Label("Своя добавка", systemImage: "square.and.pencil").font(.headline)
+                        Label(tr("Своя добавка", "Custom supplement"), systemImage: "square.and.pencil").font(.headline)
                     }
                 }
                 Section {
@@ -224,7 +224,7 @@ struct SuppCatalogSheet: View {
                                 SuppIcon(supp: s, size: 38)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(s.name).font(.headline).foregroundStyle(Color.primary)
-                                    Text(Supplement.doseText(s.dose, s.unit) + " · " + (s.mode == "day" ? "за день" : s.times.joined(separator: ", ")) + " · " + s.daysText)
+                                    Text(Supplement.doseText(s.dose, s.unit) + " · " + (s.mode == "day" ? tr("за день", "day") : s.times.joined(separator: ", ")) + " · " + s.daysText)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                     if !s.note.isEmpty {
@@ -236,17 +236,17 @@ struct SuppCatalogSheet: View {
                         }
                     }
                 } header: {
-                    Text("Каталог")
+                    Text(tr("Каталог", "Catalog"))
                 } footer: {
-                    Text("Дозы — типичные ориентиры, не назначение врача. После выбора всё можно поменять.")
+                    Text(tr("Дозы — типичные ориентиры, не назначение врача. После выбора всё можно поменять.", "Doses are typical guidelines, not appointments, but you can change things after you choose."))
                 }
             }
             .themedList()
-            .navigationTitle("Добавить")
+            .navigationTitle(tr("Добавить", "Add"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Закрыть") { dismiss() }
+                    Button(tr("Закрыть", "Close")) { dismiss() }
                 }
             }
         }
@@ -275,7 +275,7 @@ struct SupplementEditor: View {
                 Section {
                     HStack(spacing: 14) {
                         SuppIcon(supp: s, size: 52)
-                        TextField("Название", text: $s.name).font(.title3.weight(.semibold))
+                        TextField(tr("Название", "Name"), text: $s.name).font(.title3.weight(.semibold))
                     }
                     .padding(.vertical, 4)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 8) {
@@ -310,9 +310,9 @@ struct SupplementEditor: View {
                     }
                 }
 
-                Section("Доза") {
+                Section(tr("Доза", "Dose")) {
                     HStack {
-                        TextField("Доза", text: $doseText).keyboardType(.decimalPad)
+                        TextField(tr("Доза", "Dose"), text: $doseText).keyboardType(.decimalPad)
                         Picker("", selection: $s.unit) {
                             ForEach(Supplement.units, id: \.self) { Text($0).tag($0) }
                         }
@@ -321,9 +321,9 @@ struct SupplementEditor: View {
                 }
 
                 Section {
-                    Picker("Когда", selection: $s.mode) {
-                        Text("В своё время").tag("time")
-                        Text("За день").tag("day")
+                    Picker(tr("Когда", "When"), selection: $s.mode) {
+                        Text(tr("В своё время", "In due course")).tag("time")
+                        Text(tr("За день", "Day")).tag("day")
                     }
                     .pickerStyle(.segmented)
                     Stepper(value: timesCount, in: 1...6) {
@@ -334,20 +334,20 @@ struct SupplementEditor: View {
                             DatePicker("Приём \(i + 1)", selection: timeBinding(i), displayedComponents: .hourAndMinute)
                         }
                     } else {
-                        DatePicker("Напомнить, если не отмечено к", selection: remindAtBinding, displayedComponents: .hourAndMinute)
+                        DatePicker(tr("Напомнить, если не отмечено к", "Remind if not marked"), selection: remindAtBinding, displayedComponents: .hourAndMinute)
                     }
                 } header: {
-                    Text("Время")
+                    Text(tr("Время", "Time"))
                 } footer: {
-                    Text(s.mode == "time" ? "Напомню в каждое время приёма." : "Пить можно в любое время дня — напомню вечером, если не отмечено.")
+                    Text(s.mode == "time" ? tr("Напомню в каждое время приёма.", "I'll remind you every time I see you.") : tr("Пить можно в любое время дня — напомню вечером, если не отмечено.", "You can drink at any time of the day — I'll remind you tonight if you don't have a drink."))
                 }
 
-                Section("Дни") {
-                    Picker("Принимать", selection: $s.days) {
-                        Text("Каждый день").tag("all")
-                        Text("Дни тренировок").tag("training")
-                        Text("Дни отдыха").tag("rest")
-                        Text("Выбрать дни").tag("custom")
+                Section(tr("Дни", "Days")) {
+                    Picker(tr("Принимать", "Take for"), selection: $s.days) {
+                        Text(tr("Каждый день", "Every day")).tag("all")
+                        Text(tr("Дни тренировок", "Training days")).tag("training")
+                        Text(tr("Дни отдыха", "Rest days")).tag("rest")
+                        Text(tr("Выбрать дни", "Select Days")).tag("custom")
                     }
                     if s.days == "custom" {
                         HStack(spacing: 6) {
@@ -371,19 +371,19 @@ struct SupplementEditor: View {
                 }
 
                 Section {
-                    DatePicker("Начало", selection: startBinding, displayedComponents: .date)
+                    DatePicker(tr("Начало", "Start"), selection: startBinding, displayedComponents: .date)
                     Stepper(value: $s.courseWeeks, in: 0...52) {
-                        Text(weeksLabel("Курс", s.courseWeeks, zero: "Курс: постоянно"))
+                        Text(weeksLabel(tr("Курс", "Course"), s.courseWeeks, zero: tr("Курс: постоянно", "Course: ongoing")))
                     }
                     if s.courseWeeks > 0 {
                         Stepper(value: $s.breakWeeks, in: 0...26) {
-                            Text(weeksLabel("Перерыв", s.breakWeeks, zero: "Без повтора"))
+                            Text(weeksLabel(tr("Перерыв", "Break"), s.breakWeeks, zero: tr("Без повтора", "Once")))
                         }
                     }
                 } header: {
-                    Text("Курс")
+                    Text(tr("Курс", "Course"))
                 } footer: {
-                    Text("С перерывом курс повторяется по кругу.")
+                    Text(tr("С перерывом курс повторяется по кругу.", "The course is repeated in a circular with the break."))
                 }
 
                 Section {
@@ -392,17 +392,17 @@ struct SupplementEditor: View {
                     }
                     if s.loadDays > 0 {
                         HStack {
-                            Text("Доза на загрузке")
+                            Text(tr("Доза на загрузке", "Loading dose"))
                             Spacer()
                             TextField("0", text: $loadDoseText).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
                             Text(s.unit).foregroundStyle(.secondary)
                         }
                         Stepper(value: $s.loadTimes, in: 1...6) {
-                            Text("Приёмов в день: \(s.loadTimes)")
+                            Text(tr("Приёмов в день: \(s.loadTimes)","Doses per day: \(s.loadTimes)"))
                         }
                     }
                 } header: {
-                    Text("Загрузка в начале курса")
+                    Text(tr("Загрузка в начале курса", "Loading at the beginning of course"))
                 }
 
                 Section {
@@ -415,53 +415,53 @@ struct SupplementEditor: View {
                         }
                     }
                 } header: {
-                    Text("Состав одного приёма")
+                    Text(tr("Состав одного приёма", "Composition of one reception"))
                 } footer: {
-                    Text("Для протеина, гейнера и т. п. — засчитается во вкладке «Питание», когда отметишь приём.")
+                    Text(tr("Для протеина, гейнера и т. п. — засчитается во вкладке «Питание», когда отметишь приём.", "For protein, a hyner, etc., it will be recorded in the Nutrition tab when you mark the reception."))
                 }
 
                 Section {
-                    Toggle("Напоминать", isOn: $s.remind)
-                    Toggle("Принимаю сейчас", isOn: $s.active)
-                    TextField("Заметка", text: $s.note, axis: .vertical)
+                    Toggle(tr("Напоминать", "Remind"), isOn: $s.remind)
+                    Toggle(tr("Принимаю сейчас", "Currently taking"), isOn: $s.active)
+                    TextField(tr("Заметка", "Note"), text: $s.note, axis: .vertical)
                 }
 
                 if !isNew {
                     Section {
-                        Button("Удалить добавку", role: .destructive) { confirmDelete = true }
+                        Button(tr("Удалить добавку", "Delete supplement"), role: .destructive) { confirmDelete = true }
                     }
                 }
             }
             .themedList()
-            .navigationTitle(isNew ? "Новая добавка" : s.name)
+            .navigationTitle(isNew ? tr("Новая добавка", "New supplement") : s.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") { save() }.bold()
+                    Button(tr("Сохранить", "Save")) { save() }.bold()
                 }
             }
             .onAppear(perform: fill)
             .confirmationDialog("Удалить «\(s.name)»?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Удалить", role: .destructive) {
+                Button(tr("Удалить", "Delete"), role: .destructive) {
                     store.removeSupplement(s.id)
                     dismiss()
                 }
-                Button("Отмена", role: .cancel) {}
+                Button(tr("Отмена", "Cancel"), role: .cancel) {}
             }
         }
     }
 
     private func weeksLabel(_ title: String, _ n: Int, zero: String) -> String {
         if n == 0 { return zero }
-        return title + ": " + String(n) + " " + Fmt.plural(n, "неделя", "недели", "недель")
+        return title + ": " + String(n) + " " + Fmt.plural(n, tr("неделя", "week"), tr("недели", "Weeks"), tr("недель", "Weeks"))
     }
 
     private var loadLabel: String {
-        if s.loadDays == 0 { return "Без загрузки" }
-        return "Загрузка: " + String(s.loadDays) + " " + Fmt.plural(s.loadDays, "день", "дня", "дней")
+        if s.loadDays == 0 { return tr("Без загрузки", "No loading phase") }
+        return tr("Загрузка: ", "Loading: ") + String(s.loadDays) + " " + Fmt.plural(s.loadDays, tr("день", "day"), tr("дня", "days"), tr("дней", "days"))
     }
 
     private var timesCount: Binding<Int> {

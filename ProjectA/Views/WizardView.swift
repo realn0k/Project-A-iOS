@@ -47,11 +47,11 @@ struct WizardView: View {
                 }
             }
             .background(AppBackground())
-            .navigationTitle(results.isEmpty ? "Подбор программы" : "Твои варианты")
+            .navigationTitle(results.isEmpty ? tr("Подбор программы", "Selection of the programme") : tr("Твои варианты", "Your options"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Закрыть") { dismiss() }
+                    Button(tr("Закрыть", "Close")) { dismiss() }
                 }
             }
             .onAppear(perform: prefill)
@@ -59,7 +59,7 @@ struct WizardView: View {
                 if loading {
                     VStack(spacing: 14) {
                         ProgressView().scaleEffect(1.4)
-                        Text("Подбираю упражнения и объём…").font(.headline)
+                        Text(tr("Подбираю упражнения и объём…", "I pick out the exercise and the volume...")).font(.headline)
                     }
                     .padding(28)
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.cardHigh))
@@ -77,31 +77,31 @@ struct WizardView: View {
     private var stepContent: some View {
         switch step {
         case 0:
-            title("Как тебя зовут?", "Имя будет в названии программы.")
-            field("Имя", text: $q.name, keyboard: .default)
+            title(tr("Как тебя зовут?", "What's your name?"), tr("Имя будет в названии программы.", "The name will be in the name of the program."))
+            field(tr("Имя", "Name"), text: $q.name, keyboard: .default)
         case 1:
-            title("Пол", "Чтобы точнее посчитать нормы и подобрать акценты.")
-            options([("m", "Мужской", "figure.stand"), ("f", "Женский", "figure.stand.dress")], selection: $q.sex)
+            title(tr("Пол", "Sex"), tr("Чтобы точнее посчитать нормы и подобрать акценты.", "To calculate the standards more accurately and to select the accents."))
+            options([("m", tr("Мужской", "Male"), "figure.stand"), ("f", tr("Женский", "Female"), "figure.stand.dress")], selection: $q.sex)
         case 2:
-            title("Сколько тебе лет?", "Для новичков постарше и подростков — щадящие варианты.")
-            field("Возраст", text: $ageText, keyboard: .numberPad)
+            title(tr("Сколько тебе лет?", "How old are you?"), tr("Для новичков постарше и подростков — щадящие варианты.", "For newer and younger people, the options are a pity."))
+            field(tr("Возраст", "Age"), text: $ageText, keyboard: .numberPad)
         case 3:
-            title("Вес и рост", "Нужны для нормы белка и калорий.")
-            field("Вес, кг", text: $weightText, keyboard: .decimalPad)
-            field("Рост, см", text: $heightText, keyboard: .decimalPad)
+            title(tr("Вес и рост", "Weight and height"), tr("Нужны для нормы белка и калорий.", "We need protein and calories for normal."))
+            field(tr("Вес, кг", "Weight, kg"), text: $weightText, keyboard: .decimalPad)
+            field(tr("Рост, см", "Height, cm"), text: $heightText, keyboard: .decimalPad)
         case 4:
-            title("Какая цель?", "")
-            options([("mass", "Набрать мышечную массу", "figure.strengthtraining.traditional"),
-                     ("strength", "Стать сильнее", "scalemass.fill"),
-                     ("fat", "Похудеть", "flame.fill"),
-                     ("tone", "Форма и здоровье", "heart.fill")], selection: $q.goal)
+            title(tr("Какая цель?", "What's the target?"), "")
+            options([("mass", tr("Набрать мышечную массу", "Build muscle"), "figure.strengthtraining.traditional"),
+                     ("strength", tr("Стать сильнее", "Get stronger"), "scalemass.fill"),
+                     ("fat", tr("Похудеть", "Lose weight"), "flame.fill"),
+                     ("tone", tr("Форма и здоровье", "Form and health"), "heart.fill")], selection: $q.goal)
         case 5:
-            title("Опыт в зале", "")
-            options([("beginner", "Новичок — меньше года", "1.circle.fill"),
-                     ("intermediate", "Средний — 1–3 года", "2.circle.fill"),
-                     ("advanced", "Опытный — больше 3 лет", "3.circle.fill")], selection: $q.level)
+            title(tr("Опыт в зале", "Training experience"), "")
+            options([("beginner", tr("Новичок — меньше года", "Newcomer — Less Than a Year"), "1.circle.fill"),
+                     ("intermediate", tr("Средний — 1–3 года", "Average 1 - 3 years"), "2.circle.fill"),
+                     ("advanced", tr("Опытный — больше 3 лет", "Experienced — Over 3 Years"), "3.circle.fill")], selection: $q.level)
         case 6:
-            title("В какие дни сможешь ходить в зал?", "Отметь от 2 до 6 дней — программа встанет ровно на них.")
+            title(tr("В какие дни сможешь ходить в зал?", "What days can you go to the gym?"), tr("Отметь от 2 до 6 дней — программа встанет ровно на них.", "Choose 2 to 6 days. Your plan will follow this schedule."))
             HStack(spacing: 6) {
                 ForEach(0..<7, id: \.self) { i in
                     let on = q.weekDays.contains(i)
@@ -139,13 +139,13 @@ struct WizardView: View {
             }
             .card(16)
         default:
-            title("Белок", proteinHint)
-            Toggle("Своё значение", isOn: $q.customPerKg)
+            title(tr("Белок", "Protein"), proteinHint)
+            Toggle(tr("Своё значение", "Custom value"), isOn: $q.customPerKg)
                 .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
             if q.customPerKg {
                 Stepper(value: $q.perKg, in: 1.0...3.0, step: 0.1) {
-                    Text(Fmt.show(q.perKg) + " г/кг")
+                    Text(Fmt.show(q.perKg) + tr(" г/кг", " g/kg"))
                         .font(.headline)
                 }
                 .padding(16)
@@ -203,7 +203,7 @@ struct WizardView: View {
                     forward = false
                     Motion.run(Motion.spring) { step -= 1 }
                 } label: {
-                    Text("Назад")
+                    Text(tr("Назад", "Back"))
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
@@ -213,7 +213,7 @@ struct WizardView: View {
                 .transition(.move(edge: .leading).combined(with: .blurFade))
             }
             Button(action: next) {
-                Text(step == steps - 1 ? "Подобрать" : "Далее")
+                Text(step == steps - 1 ? tr("Подобрать", "Find a plan") : tr("Далее", "Next"))
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
@@ -233,7 +233,7 @@ struct WizardView: View {
     private var resultList: some View {
         List {
             Section {
-                Text("Три варианта под цель «\(Names.goal(q.goal).lowercased())»: " + Days.list(q.weekDays) + ". Открой любой, посмотри дни и оценку и выбери.")
+                Text(tr("Три варианта под цель «\(Names.goal(q.goal).lowercased())»: ","Three options for \(Names.goal(q.goal).lowercased()): ") + Days.list(q.weekDays) + tr(". Открой любой, посмотри дни и оценку и выбери.", ". Open a program to see the schedule and score."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -248,7 +248,7 @@ struct WizardView: View {
                 }
             }
             Section {
-                Button("Пройти заново") {
+                Button(tr("Пройти заново", "Go over again")) {
                     forward = false
                     Motion.run(Motion.spring) {
                         results = []
@@ -265,8 +265,8 @@ struct WizardView: View {
     private var weight: Double { Fmt.parse(weightText) ?? 0 }
 
     private var proteinHint: String {
-        var t = "Рекомендация для тебя: " + Fmt.show(recommended) + " г на 1 кг веса"
-        if weight > 0 { t += " = " + Fmt.whole(recommended * weight) + " г в день" }
+        var t = tr("Рекомендация для тебя: ", "Recommendation for you: ") + Fmt.show(recommended) + tr(" г на 1 кг веса", " g/ 1 kg weight")
+        if weight > 0 { t += " = " + Fmt.whole(recommended * weight) + tr(" г в день", " g/day") }
         return t + "."
     }
     private var recommended: Double { DataStore.recommendPerKg(sex: q.sex, age: Int(ageText) ?? 0, goal: q.goal) }
@@ -285,21 +285,21 @@ struct WizardView: View {
 
     private var daysTitle: String {
         let n = q.weekDays.count
-        if n == 0 { return "Дни не выбраны" }
-        return String(n) + " " + Fmt.plural(n, "день", "дня", "дней") + " в неделю"
+        if n == 0 { return tr("Дни не выбраны", "Days not selected") }
+        return String(n) + " " + Fmt.plural(n, tr("день", "day"), tr("дня", "days"), tr("дней", "days")) + tr(" в неделю", " per week")
     }
 
     private var daysHint: String {
         let n = q.weekDays.count
         var t: String
         switch n {
-        case 0, 1: t = "Выбери хотя бы 2 дня."
-        case 2: t = "2 дня — всё тело за тренировку. Отлично для старта или плотного графика."
-        case 3: t = "3 дня — классика: всё тело или верх/низ. Хватит для уверенного роста."
-        case 4: t = "4 дня — верх/низ ×2. Каждая мышца дважды в неделю."
-        case 5: t = "5 дней — сплит или верх/низ + слабые места. Нужен хороший сон."
-        case 6: t = "6 дней — тяни/толкай/ноги ×2. Для опытных, нужен отличный сон и еда."
-        default: t = "Больше 6 дней — оставь хотя бы день отдыха."
+        case 0, 1: t = tr("Выбери хотя бы 2 дня.", "Pick at least two days.")
+        case 2: t = tr("2 дня — всё тело за тренировку. Отлично для старта или плотного графика.", "Two days is the whole body for training.")
+        case 3: t = tr("3 дня — классика: всё тело или верх/низ. Хватит для уверенного роста.", "3 days is classic: whole body or top/down, enough for sure height.")
+        case 4: t = tr("4 дня — верх/низ ×2. Каждая мышца дважды в неделю.", "4 days tops/downs x2. Each muscle is twice a week.")
+        case 5: t = tr("5 дней — сплит или верх/низ + слабые места. Нужен хороший сон.", "Five days is split or top/down + weak points.")
+        case 6: t = tr("6 дней — тяни/толкай/ноги ×2. Для опытных, нужен отличный сон и еда.", "6 days — pull/tuck/legs x2 — for experienced people, you need a great sleep and food.")
+        default: t = tr("Больше 6 дней — оставь хотя бы день отдыха.", "More than six days, at least leave a day of rest.")
         }
         let sorted = q.weekDays.sorted()
         var streak = 1
@@ -314,7 +314,7 @@ struct WizardView: View {
                 }
             }
         }
-        if best >= 3 && n <= 4 { t += " Подряд три дня и больше — тяжело восстанавливаться, лучше чередовать с отдыхом." }
+        if best >= 3 && n <= 4 { t += tr(" Подряд три дня и больше — тяжело восстанавливаться, лучше чередовать с отдыхом.", " The contract is three days or more, hard to recover, better to alternate with rest.") }
         return t
     }
 
@@ -364,7 +364,7 @@ struct WizardView: View {
         if !q.customPerKg { q.perKg = recommended }
         loading = true
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            await Task.yield()
             let r = Generator.generate(q)
             Motion.run(Motion.spring) {
                 results = r

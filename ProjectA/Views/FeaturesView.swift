@@ -7,8 +7,7 @@ struct FeaturesView: View {
     @EnvironmentObject var sync: SyncService
     @AppStorage(Pref.tabNutrition) private var tabNutrition = true
     @AppStorage(Pref.tabSupplements) private var tabSupplements = true
-    @AppStorage(Pref.body3D) private var body3D = true
-    @AppStorage(Pref.bodyRotate) private var bodyRotate = true
+    @AppStorage(Pref.muscleSummary) private var muscleSummary = true
     @AppStorage(Pref.targets) private var targets = true
     @AppStorage(Pref.lastResult) private var lastResult = true
     @AppStorage(Pref.notes) private var notes = true
@@ -24,39 +23,36 @@ struct FeaturesView: View {
     var body: some View {
         Form {
             Section {
-                toggle("Питание", "fork.knife", .green, $tabNutrition)
-                toggle("Добавки", "pills.fill", .orange, $tabSupplements)
+                toggle(tr("Питание", "Nutrition"), "fork.knife", .green, $tabNutrition)
+                toggle(tr("Добавки", "Supplements"), "pills.fill", .orange, $tabSupplements)
             } header: {
-                Text("Вкладки")
+                Text(tr("Вкладки", "Tabs"))
             } footer: {
-                Text("Выключенная вкладка просто прячется — данные остаются и синхронизируются с компьютером.")
+                Text(tr("Выключенная вкладка просто прячется — данные остаются и синхронизируются с компьютером.", "The tab is just hidden, data stay and synchronize with the computer."))
             }
 
             Section {
-                toggle("3D-модель мышц", "figure.arms.open", .red, $body3D)
-                if body3D {
-                    toggle("Вращение модели", "rotate.3d", .pink, $bodyRotate)
-                }
-                toggle("Полоса недели", "calendar.day.timeline.left", .blue, $weekStrip)
-                toggle("Цели прогрессии", "arrow.up.right.circle.fill", .indigo, $targets)
-                toggle("Прошлый результат", "clock.arrow.circlepath", .teal, $lastResult)
-                toggle("Заметки дня", "note.text", .yellow, $notes)
-                toggle("Праздник после тренировки", "party.popper.fill", .purple, $celebrate)
+                toggle(tr("Сводка по мышцам", "Muscle summary"), "chart.bar.xaxis", .mint, $muscleSummary)
+                toggle(tr("Полоса недели", "Week strip"), "calendar.day.timeline.left", .blue, $weekStrip)
+                toggle(tr("Цели прогрессии", "Progression targets"), "arrow.up.right.circle.fill", .indigo, $targets)
+                toggle(tr("Прошлый результат", "Past result"), "clock.arrow.circlepath", .teal, $lastResult)
+                toggle(tr("Заметки дня", "Day Notes"), "note.text", .yellow, $notes)
+                toggle(tr("Праздник после тренировки", "Celebrate completed workouts"), "party.popper.fill", .purple, $celebrate)
             } header: {
-                Text("Экран тренировки")
+                Text(tr("Экран тренировки", "Training screen"))
             }
 
             Section {
-                toggle("Плавные анимации", "wand.and.rays", .cyan, $animations)
+                toggle(tr("Плавные анимации", "Floating animations"), "wand.and.rays", .cyan, $animations)
                 if animations {
-                    toggle("Размытие в движении", "camera.filters", .indigo, $motionBlur)
+                    toggle(tr("Размытие в движении", "Movement blur"), "camera.filters", .indigo, $motionBlur)
                 }
-                toggle("Виброотклик", "iphone.radiowaves.left.and.right", .gray, $haptics)
-                toggle("Свечение фона", "light.max", .mint, $glow)
+                toggle(tr("Виброотклик", "Haptics"), "iphone.radiowaves.left.and.right", .gray, $haptics)
+                toggle(tr("Свечение фона", "Background Light"), "light.max", .mint, $glow)
             } header: {
-                Text("Ощущения")
+                Text(tr("Ощущения", "Feelings"))
             } footer: {
-                Text("Размытие в движении: экраны и дни проявляются из размытия, карточки у краёв экрана мягко уходят в размытие. Без анимаций всё переключается мгновенно.")
+                Text(tr("Размытие в движении: экраны и дни проявляются из размытия, карточки у краёв экрана мягко уходят в размытие. Без анимаций всё переключается мгновенно.", "The blur in motion: the screens and days appear from the blur, the cards in the stridents are gently washed out. Without the animations, everything is switched instantly."))
             }
 
             Section {
@@ -67,11 +63,11 @@ struct FeaturesView: View {
                 } label: {
                     HStack(spacing: 12) {
                         icon("arrow.triangle.2.circlepath", .teal)
-                        Text("Автосинхронизация")
+                        Text(tr("Автосинхронизация", "Autosynchronization"))
                     }
                 }
             } header: {
-                Text("Компьютер")
+                Text(tr("Компьютер", "Computer"))
             } footer: {
                 Text(SyncModeHelp.text(sync.mode))
             }
@@ -81,23 +77,23 @@ struct FeaturesView: View {
                     Haptic.tap()
                     onboarded = false
                 } label: {
-                    Label("Показать приветствие ещё раз", systemImage: "sparkles")
+                    Label(tr("Показать приветствие ещё раз", "Show Greetings Again"), systemImage: "sparkles")
                 }
-                Button("Вернуть всё как было", role: .destructive) { confirmDefaults = true }
+                Button(tr("Вернуть всё как было", "Get it back as it was."), role: .destructive) { confirmDefaults = true }
             }
         }
         .themedList()
-        .navigationTitle("Функции")
+        .navigationTitle(tr("Функции", "Features"))
         .navigationBarTitleDisplayMode(.inline)
-        .animation(Motion.smooth, value: body3D)
+        .animation(Motion.smooth, value: muscleSummary)
         .animation(Motion.smooth, value: animations)
-        .confirmationDialog("Включить все функции обратно?", isPresented: $confirmDefaults, titleVisibility: .visible) {
-            Button("Вернуть") {
+        .confirmationDialog(tr("Включить все функции обратно?", "You want to turn all functions back on?"), isPresented: $confirmDefaults, titleVisibility: .visible) {
+            Button(tr("Вернуть", "Return")) {
                 for k in Pref.all { UserDefaults.standard.removeObject(forKey: k) }
                 sync.mode = "live"
                 Haptic.done()
             }
-            Button("Отмена", role: .cancel) {}
+            Button(tr("Отмена", "Cancel"), role: .cancel) {}
         }
     }
 
@@ -126,11 +122,11 @@ enum SyncModeHelp {
     static func text(_ mode: String) -> String {
         switch mode {
         case "live":
-            return "Сразу: отметил подход или съел что-то — через пару секунд это уже на компьютере, а изменения с компьютера приходят на iPhone, пока приложение открыто."
+            return tr("Сразу: отметил подход или съел что-то — через пару секунд это уже на компьютере, а изменения с компьютера приходят на iPhone, пока приложение открыто.", "And then you notice the set or you eat something -- a couple of seconds later, it's on the computer, and the changes from the computer come on the iPhone while the application is open.")
         case "open":
-            return "При открытии: обмен данными, когда открываешь и сворачиваешь приложение. Меньше трафика и батареи."
+            return tr("При открытии: обмен данными, когда открываешь и сворачиваешь приложение. Меньше трафика и батареи.", "Open: data exchange when you open and close the app, less traffic and batteries.")
         default:
-            return "Вручную: данные уходят и приходят только по кнопкам «Загрузить» и «Отправить»."
+            return tr("Вручную: данные уходят и приходят только по кнопкам «Загрузить» и «Отправить».", "Handwritten: Data go away and come only from the \"Send\" and \"Send\" buttons.")
         }
     }
 }
@@ -144,14 +140,20 @@ enum AppReset {
         sync.resetAll()
         store.wipeAll()
         let center = UNUserNotificationCenter.current()
-        center.removeAllPendingNotificationRequests()
-        center.removeAllDeliveredNotifications()
-        if UIApplication.shared.supportsAlternateIcons && UIApplication.shared.alternateIconName != nil {
+        let ours: (String) -> Bool = { $0.hasPrefix("pa.") || $0.hasPrefix("projecta.") }
+        center.getPendingNotificationRequests { pending in
+            center.removePendingNotificationRequests(withIdentifiers:pending.map { $0.identifier }.filter(ours))
+        }
+        center.getDeliveredNotifications { delivered in
+            center.removeDeliveredNotifications(withIdentifiers:delivered.map { $0.request.identifier }.filter(ours))
+        }
+        if !UserDefaults.standard.bool(forKey:"lcMode") && UIApplication.shared.supportsAlternateIcons && UIApplication.shared.alternateIconName != nil {
             UIApplication.shared.setAlternateIconName(nil) { _ in }
         }
-        if let id = Bundle.main.bundleIdentifier {
+        if let id = Bundle.main.bundleIdentifier, id.lowercased().contains("projecta") {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
+        for key in ["mind.end","mind.duration","shareJournal","startTab","quietHours","privateTasks","english","pin.bio","openTab"] { UserDefaults.standard.removeObject(forKey:key) }
         // после стирания настроек: отметить, что старый пользователь уже не «обновился», а начинает заново
         UserDefaults.standard.set(true, forKey: "onboard.checked")
         UserDefaults.standard.set(true, forKey: "onboard.afterReset")

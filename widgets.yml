@@ -1,0 +1,30 @@
+include:
+  - project.yml
+targets:
+  ProjectA:
+    dependencies:
+      - target: ProjectAWidgets
+        embed: true
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Widgets/Group.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_BUILD"
+  ProjectAWidgets:
+    platform: iOS
+    type: app-extension
+    sources:
+      - path: Widgets/DayWidgets.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alikhan.projecta.widgets
+        CODE_SIGN_ENTITLEMENTS: Widgets/Group.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: build/WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: Project A
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

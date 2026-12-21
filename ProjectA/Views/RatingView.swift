@@ -44,10 +44,10 @@ struct RatingView: View {
                     .frame(width: 96, height: 96)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(s.verdict).font(.title3.bold())
-                        Text("Цель: " + Names.goal(s.goal) + " · " + Names.level(s.level))
+                        Text(tr("Цель: ", "Goal: ") + Names.goal(s.goal) + " · " + Names.level(s.level))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text("\(s.days) " + Fmt.plural(s.days, "день", "дня", "дней") + " · \(s.totalSets) подходов в неделю")
+                        Text("\(s.days) " + Fmt.plural(s.days, tr("день", "day"), tr("дня", "days"), tr("дней", "days")) + tr(" · \(s.totalSets) подходов в неделю"," · \(s.totalSets) sets per week"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -56,7 +56,7 @@ struct RatingView: View {
             }
 
             if !s.parts.isEmpty {
-                Section("Из чего складывается") {
+                Section(tr("Из чего складывается", "What's going on?")) {
                     ForEach(s.parts) { part in
                         HStack(spacing: 12) {
                             Text(part.name).frame(width: 82, alignment: .leading)
@@ -74,7 +74,7 @@ struct RatingView: View {
                         }
                     }
                     if s.penalty > 0 {
-                        Text("Минус " + Fmt.show(s.penalty) + " за проблемы и замечания ниже")
+                        Text(tr("Минус ", "Less ") + Fmt.show(s.penalty) + tr(" за проблемы и замечания ниже", " for issues and observations below"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -82,7 +82,7 @@ struct RatingView: View {
             }
 
             if !s.items.isEmpty {
-                Section("Что улучшить и что хорошо") {
+                Section(tr("Что улучшить и что хорошо", "What to Improve and What to Make")) {
                     ForEach(s.items) { it in
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: it.level < 0 ? "exclamationmark.triangle.fill" : (it.level == 0 ? "lightbulb.fill" : "checkmark.circle.fill"))
@@ -117,14 +117,14 @@ struct RatingView: View {
                         }
                     }
                 } header: {
-                    Text("Подходы на мышцы в неделю")
+                    Text(tr("Подходы на мышцы в неделю", "Muscle sets per week"))
                 } footer: {
-                    Text("Справа — норма под цель и уровень и сколько раз в неделю мышца получает нагрузку. Вторичные мышцы считаются за половину подхода.")
+                    Text(tr("Справа — норма под цель и уровень и сколько раз в неделю мышца получает нагрузку. Вторичные мышцы считаются за половину подхода.", "On the right is the standard for the target and level and how many times a week a muscle receives the load, and the secondary muscles are considered half the set."))
                 }
             }
         }
         .themedList()
-        .navigationTitle("Оценка программы")
+        .navigationTitle(tr("Оценка программы", "Programme evaluation"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -64,6 +64,7 @@ final class LockManager: ObservableObject {
     }
 
     var biometryName: String {
+        if UserDefaults.standard.bool(forKey:"lcMode") { return "" }
         let ctx = LAContext()
         _ = ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
         switch ctx.biometryType {
@@ -74,12 +75,12 @@ final class LockManager: ObservableObject {
     }
 
     func unlockWithBiometrics() {
-        guard enabled, useBiometrics, locked else { return }
+        guard !UserDefaults.standard.bool(forKey:"lcMode"), enabled, useBiometrics, locked else { return }
         let ctx = LAContext()
-        ctx.localizedCancelTitle = "Ввести код"
+        ctx.localizedCancelTitle = tr("Ввести код", "Enter passcode")
         var error: NSError? = nil
         guard ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { return }
-        ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Открыть Project A") { ok, _ in
+        ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: tr("Открыть Project A", "Open Project A")) { ok, _ in
             if ok {
                 Task { @MainActor in
                     self.locked = false
@@ -105,7 +106,7 @@ struct LockView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
                 Text("Project A").font(.system(size: 28, weight: .bold))
-                Text(wrong ? "Неверный код" : "Введи код-пароль")
+                Text(wrong ? tr("Неверный код", "Wrong code") : tr("Введи код-пароль", "Enter password code"))
                     .font(.subheadline)
                     .foregroundStyle(wrong ? Color.badRed : Color.secondary)
                 HStack(spacing: 18) {
@@ -215,7 +216,7 @@ struct PinSetupView: View {
             VStack(spacing: 24) {
                 Spacer()
                 Text(title).font(.title2.bold())
-                Text(message.isEmpty ? "4 цифры" : message)
+                Text(message.isEmpty ? tr("4 цифры", "4 digits") : message)
                     .font(.subheadline)
                     .foregroundStyle(message.isEmpty ? Color.secondary : Color.badRed)
                 HStack(spacing: 18) {
@@ -234,7 +235,7 @@ struct PinSetupView: View {
             .background(AppBackground())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
             }
             .onAppear { stage = mode == .create ? 1 : 0 }
@@ -243,9 +244,9 @@ struct PinSetupView: View {
 
     private var title: String {
         switch stage {
-        case 0: return "Текущий код"
-        case 1: return "Новый код"
-        default: return "Повтори новый код"
+        case 0: return tr("Текущий код", "Current code")
+        case 1: return tr("Новый код", "New code")
+        default: return tr("Повтори новый код", "Repeat the new code")
         }
     }
 
@@ -269,7 +270,7 @@ struct PinSetupView: View {
                 }
             } else {
                 Haptic.error()
-                message = "Текущий код неверный"
+                message = tr("Текущий код неверный", "Current code is incorrect")
             }
         case 1:
             first = entered
@@ -282,7 +283,7 @@ struct PinSetupView: View {
                 dismiss()
             } else {
                 Haptic.error()
-                message = "Коды не совпадают"
+                message = tr("Коды не совпадают", "Codes don't match")
                 stage = 1
             }
         }
@@ -296,33 +297,33 @@ struct SecuritySettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Код-пароль", isOn: Binding(get: { lock.enabled }, set: { on in
+                Toggle(tr("Код-пароль", "Passcode"), isOn: Binding(get: { lock.enabled }, set: { on in
                     setup = on ? .create : .disable
                 }))
                 if lock.enabled {
-                    Button("Сменить код-пароль") { setup = .change }
+                    Button(tr("Сменить код-пароль", "Change password code")) { setup = .change }
                 }
             } footer: {
-                Text("4 цифры при входе, как на компьютере. Код хранится только на этом iPhone.")
+                Text(tr("4 цифры при входе, как на компьютере. Код хранится только на этом iPhone.", "Four digits at the entrance as on a computer. The code is stored only on this iPhone."))
             }
             if lock.enabled {
                 Section {
                     if !lock.biometryName.isEmpty {
                         Toggle(lock.biometryName, isOn: Binding(get: { lock.useBiometrics }, set: { lock.useBiometrics = $0 }))
                     }
-                    Picker("Блокировать", selection: Binding(get: { lock.lockAfter }, set: { lock.lockAfter = $0 })) {
-                        Text("Сразу").tag(0)
-                        Text("Через 1 мин").tag(1)
-                        Text("Через 5 мин").tag(5)
-                        Text("Через 15 мин").tag(15)
+                    Picker(tr("Блокировать", "Lock"), selection: Binding(get: { lock.lockAfter }, set: { lock.lockAfter = $0 })) {
+                        Text(tr("Сразу", "Immediately")).tag(0)
+                        Text(tr("Через 1 мин", "In 1 minute")).tag(1)
+                        Text(tr("Через 5 мин", "In 5 minutes")).tag(5)
+                        Text(tr("Через 15 мин", "15 minutes later")).tag(15)
                     }
                 } footer: {
-                    Text("Сколько приложение может быть свёрнуто, прежде чем снова спросит код.")
+                    Text(tr("Сколько приложение может быть свёрнуто, прежде чем снова спросит код.", "How many applications can be folded before the code asks again."))
                 }
             }
         }
         .themedList()
-        .navigationTitle("Код-пароль")
+        .navigationTitle(tr("Код-пароль", "Passcode"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: setupBinding) { box in
             PinSetupView(mode: box.mode)

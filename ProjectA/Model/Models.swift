@@ -57,7 +57,7 @@ struct TrainingProgram: Identifiable, Hashable {
     var subtitle: String {
         if !description.trimmingCharacters(in: .whitespaces).isEmpty { return description }
         let n = daysPerWeek
-        return "\(n) " + Fmt.plural(n, "тренировка", "тренировки", "тренировок") + " в неделю"
+        return tr("\(n) " + Fmt.plural(n, "тренировка", "тренировки", "тренировок") + " в неделю","\(n) workouts per week")
     }
 
     static func empty(id: String, name: String) -> TrainingProgram {
@@ -108,73 +108,73 @@ enum Names {
 
     static func goal(_ g: String) -> String {
         switch g {
-        case "mass": return "Масса"
-        case "strength": return "Сила"
-        case "fat": return "Похудение"
-        case "tone": return "Форма"
+        case "mass": return tr("Масса", "Muscle gain")
+        case "strength": return tr("Сила", "Strength")
+        case "fat": return tr("Похудение", "Weight loss")
+        case "tone": return tr("Форма", "Fitness")
         default: return "—"
         }
     }
 
     static func goalPhrase(_ g: String) -> String {
         switch g {
-        case "mass": return "набор мышечной массы"
-        case "strength": return "рост силы"
-        case "fat": return "похудение"
-        case "tone": return "форма и здоровье"
-        default: return "тренировки"
+        case "mass": return tr("набор мышечной массы", "building muscle")
+        case "strength": return tr("рост силы", "strength gains")
+        case "fat": return tr("похудение", "weight loss")
+        case "tone": return tr("форма и здоровье", "Form and health")
+        default: return tr("тренировки", "workouts")
         }
     }
 
     static func level(_ l: String) -> String {
         switch l {
-        case "beginner": return "Новичок"
-        case "intermediate": return "Средний"
-        case "advanced": return "Опытный"
+        case "beginner": return tr("Новичок", "Beginner")
+        case "intermediate": return tr("Средний", "Intermediate")
+        case "advanced": return tr("Опытный", "Advanced")
         default: return "—"
         }
     }
 
-    static func place(_ p: String) -> String { p == "home" ? "Дома" : "Зал" }
+    static func place(_ p: String) -> String { p == "home" ? tr("Дома", "Home") : tr("Зал", "Gym") }
 
     static func sex(_ s: String) -> String {
         switch s {
-        case "m": return "Мужской"
-        case "f": return "Женский"
+        case "m": return tr("Мужской", "Male")
+        case "f": return tr("Женский", "Female")
         default: return "—"
         }
     }
 
     static func kind(_ k: String) -> String {
         switch k {
-        case "base": return "Базовое"
-        case "iso": return "Изолирующее"
-        case "core": return "На кор"
-        case "cardio": return "Кардио"
+        case "base": return tr("Базовое", "Compound")
+        case "iso": return tr("Изолирующее", "Isolation")
+        case "core": return tr("На кор", "Core")
+        case "cardio": return tr("Кардио", "Cardio")
         default: return ""
         }
     }
 
     static func kindHint(_ k: String) -> String {
         switch k {
-        case "base": return "Многосуставное: работает сразу несколько мышц, можно брать большие веса"
-        case "iso": return "Односуставное: нагружает одну мышцу — для формы и «добивки»"
-        case "core": return "Пресс и мышцы-стабилизаторы корпуса"
-        case "cardio": return "Выносливость, сердце и расход калорий"
+        case "base": return tr("Многосуставное: работает сразу несколько мышц, можно брать большие веса", "Multi-silver: multi-music works, you can take a lot of weight")
+        case "iso": return tr("Односуставное: нагружает одну мышцу — для формы и «добивки»", "Single: loades one muscle for shape and \"sweet\"")
+        case "core": return tr("Пресс и мышцы-стабилизаторы корпуса", "Press and stabilization muscles")
+        case "cardio": return tr("Выносливость, сердце и расход калорий", "Persistence, heart and calorie consumption")
         default: return ""
         }
     }
 
     static func exLevel(_ level: Int) -> String {
-        level >= 3 ? "Для опытных" : (level == 2 ? "Средний уровень" : "Подходит новичку")
+        level >= 3 ? tr("Для опытных", "Advanced") : (level == 2 ? tr("Средний уровень", "Average") : tr("Подходит новичку", "Beginner-friendly"))
     }
 
     static func repsAdvice(_ kind: String) -> String {
         switch kind {
-        case "cardio": return "20–40 минут в ровном темпе или 10–20 минут интервалами"
-        case "core": return "12–20 повторений или 30–60 секунд в статике, 2–4 подхода"
-        case "iso": return "Масса: 8–15 повторений · Рельеф и выносливость: 15–20 · 2–4 подхода"
-        default: return "Сила: 3–6 повторений · Масса: 6–12 · Выносливость: 12–20 · 3–5 подходов"
+        case "cardio": return tr("20–40 минут в ровном темпе или 10–20 минут интервалами", "20 - 40 minutes at a steady pace or 10 - 20 minutes in intervals")
+        case "core": return tr("12–20 повторений или 30–60 секунд в статике, 2–4 подхода", "12-20 reps or 30-60 seconds static, 2-4 sets")
+        case "iso": return tr("Масса: 8–15 повторений · Рельеф и выносливость: 15–20 · 2–4 подхода", "Mass: 8-15 repeats · Relef and endurance: 15 - 20 · 2 - 4 sets")
+        default: return tr("Сила: 3–6 повторений · Масса: 6–12 · Выносливость: 12–20 · 3–5 подходов", "Force: 3 - 6 repeats · Mass: 6 - 12 · Resistance: 12 - 20 · 3 - 5 sets")
         }
     }
 }
@@ -199,17 +199,17 @@ enum Days {
         return f
     }()
 
-    static let short = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-    static let full = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
-    static let monthsGen = ["января", "февраля", "марта", "апреля", "мая", "июня",
-                            "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-    static let months = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-                         "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"]
+    static var short: [String] { [tr("Пн", "Mon"), tr("Вт", "Tue"), tr("Ср", "Wed"), tr("Чт", "Thu"), tr("Пт", "Fri"), tr("Сб", "Sat"), tr("Вс", "Sun")] }
+    static var full: [String] { [tr("Понедельник", "Monday"), tr("Вторник", "Tuesday"), tr("Среда", "Wednesday"), tr("Четверг", "Thursday"), tr("Пятница", "Friday"), tr("Суббота", "Saturday"), tr("Воскресенье", "Sunday")] }
+    static var monthsGen: [String] { [tr("января", "January"), tr("февраля", "February"), tr("марта", "March"), tr("апреля", "April"), tr("мая", "May"), tr("июня", "June"),
+                            tr("июля", "July"), tr("августа", "August"), tr("сентября", "September"), tr("октября", "October"), tr("ноября", "November"), tr("декабря", "December")] }
+    static var months: [String] { [tr("Январь", "January"), tr("Февраль", "February"), tr("Март", "March"), tr("Апрель", "April"), tr("Май", "May"), tr("Июнь", "June"),
+                         tr("Июль", "July"), tr("Август", "August"), tr("Сентябрь", "September"), tr("Октябрь", "October"), tr("Ноябрь", "November"), tr("Декабрь", "December")] }
 
     // «Пн, Ср, Пт»
     static func list(_ days: [Int]) -> String {
         let d = days.filter { $0 >= 0 && $0 < 7 }.sorted()
-        if d.isEmpty { return "дни не выбраны" }
+        if d.isEmpty { return tr("дни не выбраны", "No days selected") }
         return d.map { short[$0] }.joined(separator: ", ")
     }
 
@@ -239,9 +239,9 @@ enum Days {
 
     static func title(_ d: Date) -> String {
         let t = Days.today
-        if d == t { return "Сегодня" }
-        if d == add(t, -1) { return "Вчера" }
-        if d == add(t, 1) { return "Завтра" }
+        if d == t { return tr("Сегодня", "Today") }
+        if d == add(t, -1) { return tr("Вчера", "Yesterday") }
+        if d == add(t, 1) { return tr("Завтра", "Tomorrow") }
         return full[dow(d)] + ", " + dateShort(d)
     }
 
@@ -254,7 +254,7 @@ enum Days {
 
     static func at(_ d: Date, _ time: String) -> Date? {
         guard let m = minutes(time) else { return nil }
-        return cal.date(byAdding: .minute, value: m, to: cal.startOfDay(for: d))
+        return cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: d)
     }
 
     static func timeString(_ d: Date) -> String {
@@ -348,7 +348,7 @@ enum AppInfo {
         Int((Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1") ?? 1
     }
 
-    static var label: String { "\(version) (сборка \(build))" }
+    static var label: String { tr("\(version) (сборка \(build))","\(version) (build \(build))") }
 
     // новее ли версия v/b, чем текущая
     static func isNewer(_ v: String, _ b: Int, than cv: String, _ cb: Int) -> Bool {

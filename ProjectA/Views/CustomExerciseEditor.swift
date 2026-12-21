@@ -24,10 +24,10 @@ struct CustomExerciseEditor: View {
     @State private var loaded = false
     @State private var confirmDelete = false
     @State private var problem = ""
-    @AppStorage(Pref.body3D) private var show3D = true
+    @AppStorage(Pref.muscleSummary) private var showMuscles = true
 
     private let kinds = ["base", "iso", "core", "cardio"]
-    private let kindNames = ["Базовое", "Изоляция", "Кор", "Кардио"]
+    private let kindNames = [tr("Базовое", "Compound"), tr("Изоляция", "Isolation"), tr("Кор", "Core"), tr("Кардио", "Cardio")]
 
     private var preview: LibraryExercise {
         LibraryExercise(id: "my_preview", name: name, group: group, primary: primary, secondary: secondary,
@@ -43,7 +43,7 @@ struct CustomExerciseEditor: View {
                         ExerciseIconView(e: preview, size: 64)
                             .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
                             .animation(Motion.bouncy, value: icon)
-                        TextField("Название упражнения", text: $name)
+                        TextField(tr("Название упражнения", "Exercise Name"), text: $name)
                             .font(.title3.weight(.semibold))
                     }
                     .padding(.vertical, 4)
@@ -86,82 +86,82 @@ struct CustomExerciseEditor: View {
                         Label(icon.hasPrefix("img:") ? "Другая картинка из галереи" : "Своя картинка из галереи", systemImage: "photo.on.rectangle")
                     }
                 } header: {
-                    Text("Значок")
+                    Text(tr("Значок", "Icon"))
                 } footer: {
-                    Text("Выбери значок и цвет — или поставь любую картинку из галереи.")
+                    Text(tr("Выбери значок и цвет — или поставь любую картинку из галереи.", "Pick a badge and color or put any picture in the gallery."))
                 }
 
-                Section("Группа мышц") {
+                Section(tr("Группа мышц", "Muscle group")) {
                     FlowChips(items: DataStore.exerciseGroups, selected: group.isEmpty ? [] : [group], tint: { _ in Color.accentColor }) { g in
                         group = g
                     }
                 }
 
                 Section {
-                    Picker("Мышцы", selection: $musclePart) {
-                        Text("Основные · \(primary.count)").tag(0)
-                        Text("Помогают · \(secondary.count)").tag(1)
+                    Picker(tr("Мышцы", "Muscles"), selection: $musclePart) {
+                        Text(tr("Основные · \(primary.count)","Primary · \(primary.count)")).tag(0)
+                        Text(tr("Помогают · \(secondary.count)","Secondary · \(secondary.count)")).tag(1)
                     }
                     .pickerStyle(.segmented)
                     FlowChips(items: store.muscleNames(), selected: musclePart == 0 ? primary : secondary, tint: { MuscleTint.color($0) }) { m in
                         toggleMuscle(m)
                     }
-                    if show3D && !primary.isEmpty {
-                        MuscleBodyCard(title: "Что качает", exercises: [], height: 230, directPrimary: primary, directSecondary: secondary)
+                    if showMuscles && !primary.isEmpty {
+                        MuscleSummaryCard(title: tr("Что качает", "Target muscles"), exercises: [], directPrimary: primary, directSecondary: secondary)
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets())
                     }
                 } header: {
-                    Text("Что качает")
+                    Text(tr("Что качает", "Target muscles"))
                 } footer: {
-                    Text("Основные — что работает больше всего, помогают — вспомогательные мышцы.")
+                    Text(tr("Основные — что работает больше всего, помогают — вспомогательные мышцы.", "The main ones that work most help are the auxiliary muscles."))
                 }
 
-                Section("Тип") {
-                    Picker("Тип", selection: $kind) {
+                Section(tr("Тип", "Type")) {
+                    Picker(tr("Тип", "Type"), selection: $kind) {
                         ForEach(kinds.indices, id: \.self) { i in Text(kindNames[i]).tag(kinds[i]) }
                     }
                     .pickerStyle(.segmented)
-                    Toggle("Со своим весом", isOn: $bodyweight)
-                    Picker("Уровень", selection: $level) {
-                        Text("Новичку").tag(1)
-                        Text("Средний").tag(2)
-                        Text("Опытным").tag(3)
+                    Toggle(tr("Со своим весом", "Body weight"), isOn: $bodyweight)
+                    Picker(tr("Уровень", "Level"), selection: $level) {
+                        Text(tr("Новичку", "Beginner")).tag(1)
+                        Text(tr("Средний", "Intermediate")).tag(2)
+                        Text(tr("Опытным", "Experienced")).tag(3)
                     }
                 }
 
-                Section("Описание") {
-                    TextField("Инвентарь (гантели, тренажёр…)", text: $equip)
-                    TextField("Для чего", text: $purpose, axis: .vertical)
+                Section(tr("Описание", "Description")) {
+                    TextField(tr("Инвентарь (гантели, тренажёр…)", "Inventory (things, gymnasium...)"), text: $equip)
+                    TextField(tr("Для чего", "Purpose"), text: $purpose, axis: .vertical)
                         .lineLimit(1...4)
-                    TextField("Техника — каждый пункт с новой строки", text: $tips, axis: .vertical)
+                    TextField(tr("Техника — каждый пункт с новой строки", "Technology — Each Item From the New Line"), text: $tips, axis: .vertical)
                         .lineLimit(3...10)
                 }
 
                 if existing != nil {
                     Section {
-                        Button("Удалить упражнение", role: .destructive) { confirmDelete = true }
+                        Button(tr("Удалить упражнение", "Remove Exercise"), role: .destructive) { confirmDelete = true }
                     }
                 }
             }
             .themedList()
-            .navigationTitle(existing == nil ? "Своё упражнение" : "Изменить")
+            .navigationTitle(existing == nil ? tr("Своё упражнение","Custom exercise") : tr("Изменить", "Edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(existing == nil ? "Создать" : "Сохранить") { save() }.bold()
+                    Button(existing == nil ? tr("Создать", "Create") : tr("Сохранить", "Save")) { save() }.bold()
                 }
             }
-            .alert("Не хватает данных", isPresented: Binding(get: { !problem.isEmpty }, set: { if !$0 { problem = "" } })) {
-                Button("Понятно", role: .cancel) {}
+            .alert(tr("Не хватает данных", "Data missing"), isPresented: Binding(get: { !problem.isEmpty }, set: { if !$0 { problem = "" } })) {
+                Button(tr("Понятно", "Got it"), role: .cancel) {}
             } message: {
                 Text(problem)
             }
-            .confirmationDialog("Удалить упражнение?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Удалить", role: .destructive) {
+            .confirmationDialog(tr("Удалить упражнение?", "Do you want to delete exercise?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(tr("Удалить", "Delete"), role: .destructive) {
                     if let e = existing {
                         store.deleteCustom(e.id)
                         Haptic.done()
@@ -169,7 +169,7 @@ struct CustomExerciseEditor: View {
                         dismiss()
                     }
                 }
-                Button("Отмена", role: .cancel) {}
+                Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
                 Text(deleteMessage)
             }
@@ -191,7 +191,7 @@ struct CustomExerciseEditor: View {
     private var deleteMessage: String {
         guard let e = existing else { return "" }
         let n = store.customUsage(e.id)
-        return n > 0 ? "Оно уберётся и из программ (\(n)). Записи весов останутся." : "Записи весов останутся."
+        return n > 0 ? "Оно уберётся и из программ (\(n)). Записи весов останутся." : tr("Записи весов останутся.", "The balance sheets are still there.")
     }
 
     private func fill() {
@@ -230,15 +230,15 @@ struct CustomExerciseEditor: View {
 
     private func save() {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if n.isEmpty { problem = "Напиши название упражнения."; return }
-        if group.isEmpty { problem = "Выбери группу мышц."; return }
-        if primary.isEmpty { problem = "Отметь хотя бы одну основную мышцу."; return }
+        if n.isEmpty { problem = tr("Напиши название упражнения.", "Write the name of the exercise."); return }
+        if group.isEmpty { problem = tr("Выбери группу мышц.", "Pick a group of muscles."); return }
+        if primary.isEmpty { problem = tr("Отметь хотя бы одну основную мышцу.", "Mark at least one major muscle."); return }
         let tipList = tips.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let p = purpose.trimmingCharacters(in: .whitespacesAndNewlines)
         let e = LibraryExercise(id: existing?.id ?? DataStore.newCustomId(), name: n, group: group,
                                 primary: primary, secondary: secondary.filter { !primary.contains($0) },
                                 bodyweight: bodyweight, kind: kind, equip: equip.trimmingCharacters(in: .whitespaces),
-                                pattern: "custom", level: level, purpose: p.isEmpty ? "Своё упражнение" : p,
+                                pattern: "custom", level: level, purpose: p.isEmpty ? tr("Своё упражнение","Custom exercise") : p,
                                 tips: tipList, icon: icon)
         store.saveCustom(e)
         Haptic.success()

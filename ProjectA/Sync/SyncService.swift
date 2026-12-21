@@ -36,9 +36,9 @@ final class SyncService: ObservableObject {
     static let modes = ["off", "open", "live"]
     static func modeTitle(_ m: String) -> String {
         switch m {
-        case "open": return "При открытии"
-        case "live": return "Сразу"
-        default: return "Вручную"
+        case "open": return tr("При открытии", "Opening")
+        case "live": return tr("Сразу", "Immediately")
+        default: return tr("Вручную", "Manual")
         }
     }
 
@@ -59,7 +59,7 @@ final class SyncService: ObservableObject {
 
     var paired: Bool { !host.isEmpty && code.count == 6 }
 
-    var pcTitle: String { pc?.name ?? (host.isEmpty ? "Компьютер не выбран" : host) }
+    var pcTitle: String { pc?.name ?? (host.isEmpty ? tr("Компьютер не выбран", "Computer not selected") : host) }
 
     private func say(_ text: String, error: Bool = false) {
         message = text
@@ -71,12 +71,12 @@ final class SyncService: ObservableObject {
     func scan() async {
         if scanning { return }
         scanning = true
-        say("Ищу компьютер в сети…")
+        say(tr("Ищу компьютер в сети…", "Looking for a computer online..."))
         let list = await PCClient.scan()
         found = list
         scanning = false
         if list.isEmpty {
-            say("Не нашёл. Открой Project A на компьютере (Настройки → iPhone) и проверь, что вы в одной сети.", error: true)
+            say(tr("Не нашёл. Открой Project A на компьютере (Настройки → iPhone) и проверь, что вы в одной сети.", "I didn't. Open \\A on the computer (Construction \\iPhone) and check that you're on the same network."), error: true)
         } else if list.count == 1 {
             choose(list[0])
             say("Нашёл: \(list[0].name)")
@@ -117,27 +117,28 @@ final class SyncService: ObservableObject {
         defer { autoBusy = false }
         guard let info = await PCClient.hello(host: host, timeout: 2.5) else {
             online = false
-            autoStatus = "компьютер не в сети"
+            autoStatus = tr("компьютер не в сети", "computer off-line")
             return
         }
         pc = info
         online = true
         if info.stamp.isEmpty {
             // старая версия на компьютере: она не умеет автосинхронизацию
-            autoStatus = "обнови Project A на компьютере до 5.5 — тогда заработает автосинхронизация"
+            autoStatus = tr("обнови Project A на компьютере до 5.5 — тогда заработает автосинхронизация", "New Prog A on a computer up to 5.5 will then autosynchronize")
             if info.push != "0" && !info.push.isEmpty && info.push != handledPush && !pushOffered { pushOffered = true }
             return
         }
         if !info.auto {
-            autoStatus = "на компьютере выключена автосинхронизация"
+            autoStatus = tr("на компьютере выключена автосинхронизация", "Autosynchronization off-line on computer")
             if info.push != "0" && !info.push.isEmpty && info.push != handledPush && !pushOffered { pushOffered = true }
             return
         }
         let pcChanged = !info.stamp.isEmpty && info.stamp != lastPCStamp
         if !store.changedFiles.isEmpty {
             do {
+                let sentRevision = store.revision
                 let answer = try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone", auto: true))
-                store.markPushed()
+                if store.revision == sentRevision { store.markPushed() }
                 let stamp = PCClient.keyValues(answer)["stamp"] ?? ""
                 if !pcChanged && !stamp.isEmpty { lastPCStamp = stamp }
             } catch {
@@ -149,7 +150,7 @@ final class SyncService: ObservableObject {
             do {
                 let text = try await PCClient.pull(host: host, code: code)
                 if !store.changedFiles.isEmpty { return }   // пока качали, на iPhone что-то отметили — заберём в следующий раз
-                try store.applyBundle(text)
+                try store.applyBundle(text, mergeDay: true)
                 if let stamp = DataStore.parseBundle(text)?.meta["stamp"] { lastPCStamp = stamp }
                 if info.push != "0" { handledPush = info.push }
                 pushOffered = false
@@ -158,7 +159,7 @@ final class SyncService: ObservableObject {
                 return
             }
         }
-        autoStatus = "синхронизировано в " + Days.timeString(Date())
+        autoStatus = tr("синхронизировано в ", "Synchronized to ") + Days.timeString(Date())
     }
 
     // полный сброс: забыть компьютер, код и все настройки связи
@@ -191,14 +192,14 @@ final class SyncService: ObservableObject {
 
     func pull(_ store: DataStore) async {
         guard paired else {
-            say("Сначала найди компьютер и введи код", error: true)
+            say(tr("Сначала найди компьютер и введи код", "First, find the computer and enter the code"), error: true)
             return
         }
         busy = true
-        say("Загружаю с компьютера…")
+        say(tr("Загружаю с компьютера…", "I'm downloading it from the computer..."))
         do {
             let text = try await PCClient.pull(host: host, code: code)
-            let from = try store.applyBundle(text)
+            let from = try store.applyBundle(text, mergeDay: true)
             if let stamp = DataStore.parseBundle(text)?.meta["stamp"] { lastPCStamp = stamp }
             syncedOnce = true
             if let p = pc?.push { handledPush = p }
@@ -212,21 +213,22 @@ final class SyncService: ObservableObject {
 
     func push(_ store: DataStore) async {
         guard paired else {
-            say("Сначала найди компьютер и введи код", error: true)
+            say(tr("Сначала найди компьютер и введи код", "First, find the computer and enter the code"), error: true)
             return
         }
         if store.changedFiles.isEmpty {
-            say("На iPhone нет новых изменений — отправлять нечего")
+            say(tr("На iPhone нет новых изменений — отправлять нечего", "There's no new change on iPhone. There's nothing to send."))
             return
         }
         busy = true
-        say("Отправляю на компьютер…")
+        say(tr("Отправляю на компьютер…", "I'm sending it to a computer..."))
         do {
+            let sentRevision = store.revision
             let answer = try await PCClient.push(host: host, code: code, bundle: store.makeBundle(device: "iPhone"))
-            store.markPushed()
+            if store.revision == sentRevision { store.markPushed() }
             if let stamp = PCClient.keyValues(answer)["stamp"], !stamp.isEmpty, pc?.stamp == lastPCStamp { lastPCStamp = stamp }
             syncedOnce = true
-            say("Готово: компьютер обновлён (копия старых данных сохранена там)")
+            say(tr("Готово: компьютер обновлён (копия старых данных сохранена там)", "Ready: Computer updated (copy of old data stored there)"))
         } catch {
             say(error.localizedDescription, error: true)
         }
@@ -252,9 +254,9 @@ final class SyncService: ObservableObject {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
-            guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message("Файл не читается") }
+            guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message(tr("Файл не читается", "File not read")) }
             let from = try store.applyBundle(text)
-            say("Данные из файла загружены" + (from.isEmpty ? "" : " (\(from))"))
+            say(tr("Данные из файла загружены", "File data downloaded") + (from.isEmpty ? "" : " (\(from))"))
         } catch {
             say(error.localizedDescription, error: true)
         }
@@ -266,13 +268,13 @@ final class SyncService: ObservableObject {
         if checkingUpdate { return }
         checkingUpdate = true
         downloaded = nil
-        say(fromGitHub ? "Проверяю GitHub…" : "Спрашиваю компьютер…")
+        say(fromGitHub ? tr("Проверяю GitHub…", "Checking GitHub…") : tr("Спрашиваю компьютер…", "I'm asking the computer..."))
         do {
             let info: UpdateInfo?
             if fromGitHub {
                 info = try await PCClient.updateFromGitHub(repo: repo)
             } else {
-                guard paired else { throw SyncError.message("Сначала подключи компьютер") }
+                guard paired else { throw SyncError.message(tr("Сначала подключи компьютер", "First, plug in the computer.")) }
                 info = try await PCClient.updateFromPC(host: host, code: code)
             }
             if let info = info, AppInfo.isNewer(info.version, info.build, than: AppInfo.version, AppInfo.build) {
@@ -280,7 +282,7 @@ final class SyncService: ObservableObject {
                 say("Есть новая версия \(info.version)" + (info.build > 0 ? " (сборка \(info.build))" : ""))
             } else {
                 update = nil
-                say(info == nil ? (fromGitHub ? "На GitHub нет сборки .ipa" : "На компьютере не выбрано обновление") : "У тебя последняя версия \(AppInfo.label)")
+                say(info == nil ? (fromGitHub ? tr("На GitHub нет сборки .ipa", "No IPA build found on GitHub") : tr("На компьютере не выбрано обновление", "No update selected on the computer")) : "У тебя последняя версия \(AppInfo.label)")
             }
         } catch {
             say(error.localizedDescription, error: true)
@@ -294,7 +296,7 @@ final class SyncService: ObservableObject {
         say("Скачиваю \(info.version)…")
         do {
             downloaded = try await PCClient.download(info, code: code)
-            say("Скачано. Нажми «Установить» и выбери AltStore")
+            say(tr("Скачано. Нажми «Установить» и выбери AltStore", "Swing, press \"Set\" and pick \"At St."))
         } catch {
             say(error.localizedDescription, error: true)
         }

@@ -16,8 +16,10 @@ enum SyncError: LocalizedError {
 @MainActor
 final class DataStore: ObservableObject {
     static let dataFiles = ["visits.txt", "protein.txt", "strength.txt", "weight.txt", "settings.txt", "profile.txt",
-                            "programs.txt", "food.txt", "supplements.txt", "supp_log.txt", "workouts.txt", "custom_exercises.txt"]
+                            "programs.txt", "food.txt", "supplements.txt", "supp_log.txt", "workouts.txt", "custom_exercises.txt", DayBook.file]
 
+    var book = DayBook()
+    @Published var writeFailure: String?
     @Published var revision = 0
     @Published var programs: [TrainingProgram] = []
     @Published var activeProgramId = ""
@@ -63,6 +65,7 @@ final class DataStore: ObservableObject {
                 files[name] = DataStore.lines(text)
             }
         }
+        book = DayBook(files[DayBook.file] ?? [])
         parseAll()
     }
 
@@ -240,9 +243,15 @@ final class DataStore: ObservableObject {
     // MARK: запись
 
     func write(_ name: String, _ lines: [String], markChanged: Bool = true) {
-        files[name] = lines
         let text = lines.isEmpty ? "" : lines.joined(separator: "\n") + "\n"
-        try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        do {
+            try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        } catch {
+            writeFailure = error.localizedDescription
+            return
+        }
+        files[name] = lines
+        if name == DayBook.file { book = DayBook(lines) }
         if markChanged {
             changedFiles.insert(name)
             UserDefaults.standard.set(Array(changedFiles), forKey: "sync.changed")
@@ -313,7 +322,10 @@ final class DataStore: ObservableObject {
                              "@@META profileKeys=\(changedProfileKeys.sorted().joined(separator: ","))"]
         for name in DataStore.dataFiles {
             out.append("@@FILE \(name)")
-            out.append(contentsOf: files[name] ?? [])
+            let lines = files[name] ?? []
+            if name == DayBook.file && !UserDefaults.standard.bool(forKey:"shareJournal") {
+                out.append(contentsOf: lines.filter { !$0.hasPrefix("J.") })
+            } else { out.append(contentsOf:lines) }
         }
         return out.joined(separator: "\n") + "\n"
     }
@@ -375,12 +387,14 @@ final class DataStore: ObservableObject {
 
     // Заменить все данные iPhone данными из пакета (с компьютера или из файла)
     @discardableResult
-    func applyBundle(_ text: String) throws -> String {
+    func applyBundle(_ text: String, mergeDay: Bool = false) throws -> String {
         guard let parsed = DataStore.parseBundle(text) else { throw SyncError.message("Это не данные Project A") }
         for name in DataStore.dataFiles {
             if let lines = parsed.files[name] {
-                write(name, lines, markChanged: false)
-            } else {
+                let next = name == DayBook.file && mergeDay ? DayBook(book.lines + lines).lines : lines
+                write(name, next, markChanged: false)
+                if let failure = writeFailure { throw SyncError.message(failure) }
+            } else if name != DayBook.file {
                 files[name] = nil
                 try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
             }
@@ -429,13 +443,7 @@ final class DataStore: ObservableObject {
         if let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
             for u in items { try? fm.removeItem(at: u) }
         }
-        let docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        if let items = try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) {
-            for u in items { try? fm.removeItem(at: u) }
-        }
-        if let items = try? fm.contentsOfDirectory(at: fm.temporaryDirectory, includingPropertiesForKeys: nil) {
-            for u in items { try? fm.removeItem(at: u) }
-        }
+        // Only the Project A data folder belongs to us in shared hosts.
         files = [:]
         changedFiles = []
         changedProfileKeys = []

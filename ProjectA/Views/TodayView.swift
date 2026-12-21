@@ -15,6 +15,7 @@ struct TodayView: View {
     @State private var dayDir: CGFloat = 1
     @State private var logSheet: SheetEx? = nil
     @State private var detail: SheetEx? = nil
+    @State private var showProgress = false
     @State private var showSession = false
     @State private var showPrograms = false
     @State private var showWizard = false
@@ -23,7 +24,7 @@ struct TodayView: View {
     @AppStorage("welcome.hidden") private var welcomeHidden = false
     @AppStorage("askLog") private var askLog = true
     @AppStorage("rest.auto") private var restAuto = false
-    @AppStorage(Pref.body3D) private var show3D = true
+    @AppStorage(Pref.muscleSummary) private var showMuscles = true
     @AppStorage(Pref.targets) private var showTargets = true
     @AppStorage(Pref.lastResult) private var showLast = true
     @AppStorage(Pref.notes) private var showNotes = true
@@ -38,6 +39,10 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header.appear()
+                Button {
+                    UserDefaults.standard.set(5, forKey:"openTab")
+                    NotificationCenter.default.post(name:.openTab,object:nil)
+                } label: { DaySummary(day:Days.today).padding(.horizontal,16).background(.thinMaterial,in:RoundedRectangle(cornerRadius:18)) }.buttonStyle(.plain)
                 if store.programsAreDefault && !store.everSynced && !welcomeHidden {
                     welcomeCard.appear(0.05)
                 }
@@ -80,6 +85,7 @@ struct TodayView: View {
             ExerciseSheet(ex: s.ex, date: s.date)
                 .environmentObject(store)
         }
+        .sheet(isPresented:$showProgress) { ProgressTab() }
         .sheet(isPresented: $showSession) {
             SessionSheet(date: date)
                 .environmentObject(store)
@@ -118,14 +124,16 @@ struct TodayView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
-            roundButton("square.stack.3d.up.fill", active: false) {
+            roundButton("chart.bar.fill",active:false) { showProgress = true }
+                .accessibilityLabel(tr("Прогресс","Progress"))
+            roundButton("square.stack.fill", active: false) {
                 showPrograms = true
             }
-            .accessibilityLabel("Программы")
+            .accessibilityLabel(tr("Программы", "Programs"))
             roundButton(rest.running ? "timer.circle.fill" : "timer", active: rest.running) {
                 rest.toggle()
             }
-            .accessibilityLabel("Таймер отдыха")
+            .accessibilityLabel(tr("Таймер отдыха", "Rest timer"))
         }
     }
 
@@ -159,14 +167,14 @@ struct TodayView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("Начнём").font(.title3.bold())
-            Text("Сейчас стоит программа по умолчанию. Подбери свою под цель и дни, выбери из каталога — или загрузи всё с компьютера.")
+            Text(tr("Начнём", "Start")).font(.title3.bold())
+            Text(tr("Сейчас стоит программа по умолчанию. Подбери свою под цель и дни, выбери из каталога — или загрузи всё с компьютера.", "Now you're going to have a default program. Choose your target and your days, pick your catalog, or download it from your computer."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
-                welcomeButton("Подобрать", "wand.and.stars") { showWizard = true }
-                welcomeButton("Каталог", "books.vertical.fill") { showPrograms = true }
-                welcomeButton("С компьютера", "desktopcomputer") { openSync() }
+                welcomeButton(tr("Подобрать", "Find a plan"), "wand.and.stars") { showWizard = true }
+                welcomeButton(tr("Каталог", "Catalog"), "books.vertical.fill") { showPrograms = true }
+                welcomeButton(tr("С компьютера", "Computer"), "desktopcomputer") { openSync() }
             }
             .padding(.top, 2)
         }
@@ -238,12 +246,12 @@ struct TodayView: View {
         let done = store.doneCount(date, list)
         let planned = store.planDay(day)
         return VStack(alignment: .leading, spacing: 6) {
-            Caption("День \(day + 1) · \(Days.full[day]) · " + (date == Days.today ? "сегодня" : Days.dateShort(date)))
+            Caption("День \(day + 1) · \(Days.full[day]) · " + (date == Days.today ? tr("сегодня", "Today") : Days.dateShort(date)))
             Text(title.focus)
                 .font(.system(size: 26, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
             if store.isMoved(date) {
-                Text("По плану было: " + (planned.isRest ? "отдых" : planned.focus.lowercased()) + " · изменено")
+                Text(tr("По плану было: ", "The plan was: ") + (planned.isRest ? tr("отдых", "Rest") : planned.focus.lowercased()) + tr(" · изменено", " Changed"))
                     .font(.footnote)
                     .foregroundStyle(Color.warnOrange)
             }
@@ -252,7 +260,7 @@ struct TodayView: View {
                     Haptic.tap()
                     showSession = true
                 } label: {
-                    Label(date <= Days.today ? "Что было на самом деле" : "Поменять тренировку", systemImage: "arrow.left.arrow.right")
+                    Label(date <= Days.today ? tr("Что было на самом деле", "What really happened?") : tr("Поменять тренировку", "Change training"), systemImage: "arrow.left.arrow.right")
                         .font(.system(size: 14, weight: .semibold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -269,7 +277,7 @@ struct TodayView: View {
                         .background(Circle().fill(Color.cardHigh))
                 }
                 .buttonStyle(PressStyle(scale: 0.9))
-                .accessibilityLabel("Изменить день в программе")
+                .accessibilityLabel(tr("Изменить день в программе", "Change day in program"))
                 Spacer()
                 if !list.isEmpty {
                     Text(progressText(done: done, total: list.count))
@@ -297,9 +305,9 @@ struct TodayView: View {
     }
 
     private func progressText(done: Int, total: Int) -> String {
-        if date > Days.today { return "отметить можно в этот день" }
+        if date > Days.today { return tr("отметить можно в этот день", "It's a day to celebrate.") }
         if done >= total { return "✓ всё выполнено" }
-        return String(done) + " из " + String(total)
+        return String(done) + tr(" из ", " of ") + String(total)
     }
 
     @ViewBuilder
@@ -312,8 +320,8 @@ struct TodayView: View {
                     .foregroundStyle(Color(hex: 0xFFD60A))
                     .symbolEffect(.pulse, options: .repeating)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("День отдыха").font(.title3.bold())
-                    Text("Мышцы растут во время восстановления: сон 7–9 часов, белок и вода. Тренировался всё же? Нажми «Что было на самом деле».")
+                    Text(tr("День отдыха", "Rest day")).font(.title3.bold())
+                    Text(tr("Мышцы растут во время восстановления: сон 7–9 часов, белок и вода. Тренировался всё же? Нажми «Что было на самом деле».", "Muscles grow during recovery: sleep 7-9 hours, protein and water. Did you train? Press \"What was really happening?\""))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -327,14 +335,14 @@ struct TodayView: View {
                         .appear(0.04 * Double(min(i, 8)))
                 }
             }
-            if show3D {
-                MuscleBodyCard(title: "Мышцы тренировки", exercises: list.map { $0.id })
+            if showMuscles {
+                MuscleSummaryCard(title: tr("Мышцы тренировки", "Muscles trained"), exercises: list.map { $0.id })
                     .appear(0.1)
             }
             let notes = store.planDay(store.actualDay(date) >= 0 ? store.actualDay(date) : day).notes
             if showNotes && !notes.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Caption("Заметки")
+                    Caption(tr("Заметки", "Notes"))
                     ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
                         HStack(alignment: .top, spacing: 8) {
                             Text("•").foregroundStyle(Color.accentColor)
@@ -367,11 +375,11 @@ struct TodayView: View {
                         .strikethrough(done, color: Color.white.opacity(0.35))
                         .opacity(done ? 0.6 : 1)
                 }
-                Text("\(ex.sets) × \(ex.reps)")
+                Text("\(ex.sets) × \(localizedContent(ex.reps))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if target.has {
-                    Text("Цель: \(target.text) · \(target.hint)")
+                    Text(tr("Цель: \(target.text) · \(target.hint)","Goal: \(target.text) · \(target.hint)"))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(target.weightUp ? Color.warnOrange : Color.accentColor)
                         .fixedSize(horizontal: false, vertical: true)
@@ -382,7 +390,7 @@ struct TodayView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(store.formatSet(last, bodyweight: bw))
                         .font(.footnote.weight(.semibold))
-                    Text("прошлый раз")
+                    Text(tr("прошлый раз", "Last time"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -453,9 +461,9 @@ struct CelebrationView: View {
                     .font(.system(size: 54, weight: .bold))
                     .foregroundStyle(Color(hex: 0xFFD60A))
                     .symbolEffect(.bounce, value: go)
-                Text("Тренировка выполнена!")
+                Text(tr("Тренировка выполнена!", "The training's done!"))
                     .font(.title2.bold())
-                Text("Отличная работа — день отмечен в календаре")
+                Text(tr("Отличная работа — день отмечен в календаре", "Good work — The Day Is On the Calendar"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -493,12 +501,12 @@ struct LogSheet: View {
                 if t.has {
                     Section {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Цель: \(t.text)")
+                            Text(tr("Цель: \(t.text)","Goal: \(t.text)"))
                                 .font(.headline)
                                 .foregroundStyle(t.weightUp ? Color.warnOrange : Color.accentColor)
                             Text(t.hint).font(.subheadline).foregroundStyle(.secondary)
                             if let last = store.lastWorking(ex.id) {
-                                Text("Прошлый раз: " + store.formatSet(last, bodyweight: bodyweight))
+                                Text(tr("Прошлый раз: ", "Last time: ") + store.formatSet(last, bodyweight: bodyweight))
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
@@ -507,15 +515,15 @@ struct LogSheet: View {
                 }
                 Section {
                     HStack {
-                        Text(bodyweight ? "Доп. вес, кг" : "Вес, кг")
+                        Text(bodyweight ? tr("Доп. вес, кг", "Added weight, kg") : tr("Вес, кг", "Weight, kg"))
                         Spacer()
-                        TextField(bodyweight ? "0" : "кг", text: $weight)
+                        TextField(bodyweight ? "0" : tr("кг", "kg"), text: $weight)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 110)
                     }
                     HStack {
-                        Text("Повторений")
+                        Text(tr("Повторений", "Repeat"))
                         Spacer()
                         TextField("0", text: $reps)
                             .keyboardType(.numberPad)
@@ -524,19 +532,19 @@ struct LogSheet: View {
                             .focused($focused)
                     }
                 } header: {
-                    Text("Лучший рабочий подход")
+                    Text(tr("Лучший рабочий подход", "Best working set"))
                 } footer: {
-                    Text("От него посчитаю цель на следующий раз: +1–2 повтора или +2,5–5 кг.")
+                    Text(tr("От него посчитаю цель на следующий раз: +1–2 повтора или +2,5–5 кг.", "I'll count the target next time: +1–2 repeat or +2.5–5 kg."))
                 }
             }
             .navigationTitle(store.exName(ex.id))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Пропустить") { dismiss() }
+                    Button(tr("Пропустить", "Skip")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Записать") { save() }.bold()
+                    Button(tr("Записать", "Log")) { save() }.bold()
                 }
             }
             .onAppear(perform: prefill)
@@ -588,9 +596,9 @@ struct SessionSheet: View {
         for i in 0..<7 {
             let d = store.planDay(i)
             if d.isRest { continue }
-            list.append(Option(id: i, title: "\(Days.short[i]) · \(d.short)", sub: d.focus + (i == dow ? " — по плану" : "")))
+            list.append(Option(id: i, title: "\(Days.short[i]) · \(d.short)", sub: d.focus + (i == dow ? tr(" — по плану", " - as planned") : "")))
         }
-        list.append(Option(id: -2, title: "Отдых", sub: "не тренировался" + (store.planDay(dow).isRest ? " — по плану" : "")))
+        list.append(Option(id: -2, title: tr("Отдых", "Rest"), sub: tr("не тренировался", "No workout") + (store.planDay(dow).isRest ? tr(" — по плану", " - as planned") : "")))
         return list
     }
 
@@ -622,18 +630,18 @@ struct SessionSheet: View {
                         }
                     }
                 } header: {
-                    Text("Какую тренировку делал")
+                    Text(tr("Какую тренировку делал", "What training I was doing."))
                 } footer: {
-                    Text("Например, по плану были ноги, а сделал верх. Цели и прогресс пересчитаются.")
+                    Text(tr("Например, по плану были ноги, а сделал верх. Цели и прогресс пересчитаются.", "For example, the plan was to have legs and to make the top of it, and the goals and progress will be counted."))
                 }
 
-                Section("Упражнения в этот день") {
+                Section(tr("Упражнения в этот день", "Exercises on this day")) {
                     let list = store.sessionExercises(date)
                     ForEach(Array(list.enumerated()), id: \.offset) { _, ex in
                         HStack {
                             Text(store.exName(ex.id))
                             Spacer()
-                            Text("\(ex.sets) × \(ex.reps)").foregroundStyle(.secondary).font(.subheadline)
+                            Text("\(ex.sets) × \(localizedContent(ex.reps))").foregroundStyle(.secondary).font(.subheadline)
                         }
                     }
                     .onDelete { offsets in
@@ -643,21 +651,21 @@ struct SessionSheet: View {
                     NavigationLink {
                         ExercisePicker { id in store.addExtra(date, id) }
                     } label: {
-                        Label("Добавить упражнение", systemImage: "plus.circle.fill")
+                        Label(tr("Добавить упражнение", "Add exercise"), systemImage: "plus.circle.fill")
                     }
                 }
 
                 Section {
-                    Button("Вернуть как по плану", role: .destructive) {
+                    Button(tr("Вернуть как по плану", "Restore plan"), role: .destructive) {
                         store.resetSession(date)
                     }
                 }
             }
-            .navigationTitle(date == Days.today ? "Сегодня" : Days.full[Days.dow(date)] + ", " + Days.dateShort(date))
+            .navigationTitle(date == Days.today ? tr("Сегодня", "Today") : Days.full[Days.dow(date)] + ", " + Days.dateShort(date))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }.bold()
+                    Button(tr("Готово", "Done")) { dismiss() }.bold()
                 }
             }
         }

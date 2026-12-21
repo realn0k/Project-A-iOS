@@ -16,20 +16,20 @@ struct ProgramEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Программа") {
-                    TextField("Название", text: $p.name)
-                    TextField("Описание (необязательно)", text: $p.description, axis: .vertical)
-                    Picker("Цель", selection: $p.goal) {
+                Section(tr("Программа", "Program")) {
+                    TextField(tr("Название", "Name"), text: $p.name)
+                    TextField(tr("Описание (необязательно)", "Description (optional)"), text: $p.description, axis: .vertical)
+                    Picker(tr("Цель", "Goal"), selection: $p.goal) {
                         Text("—").tag("")
                         ForEach(Names.goalKeys, id: \.self) { Text(Names.goal($0)).tag($0) }
                     }
-                    Picker("Уровень", selection: $p.level) {
+                    Picker(tr("Уровень", "Level"), selection: $p.level) {
                         Text("—").tag("")
                         ForEach(Names.levelKeys, id: \.self) { Text(Names.level($0)).tag($0) }
                     }
-                    Picker("Где", selection: $p.place) {
-                        Text("Зал").tag("gym")
-                        Text("Дома").tag("home")
+                    Picker(tr("Где", "Where?"), selection: $p.place) {
+                        Text(tr("Зал", "Gym")).tag("gym")
+                        Text(tr("Дома", "Home")).tag("home")
                     }
                 }
 
@@ -38,13 +38,13 @@ struct ProgramEditor: View {
                         RatingView(program: p)
                     } label: {
                         HStack {
-                            Label("Оценка", systemImage: "gauge.with.dots.needle.67percent")
+                            Label(tr("Оценка", "Evaluation"), systemImage: "gauge.with.dots.needle.67percent")
                             Spacer()
                             ScoreBadge(score: Rater.rate(p, store: store).total)
                         }
                     }
                 } footer: {
-                    Text("Оценка пересчитывается сразу, пока ты меняешь программу.")
+                    Text(tr("Оценка пересчитывается сразу, пока ты меняешь программу.", "The score is recalculated as you change the program."))
                 }
 
                 Section {
@@ -58,9 +58,9 @@ struct ProgramEditor: View {
                                     .frame(width: 30)
                                     .foregroundStyle(p.days[i].isRest ? Color.secondary : Color.accentColor)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(p.days[i].isRest ? "Отдых" : p.days[i].focus)
+                                    Text(p.days[i].isRest ? tr("Отдых", "Rest") : localizedContent(p.days[i].focus))
                                     if !p.days[i].isRest {
-                                        Text("\(p.days[i].exercises.count) упр. · \(p.days[i].totalSets) подх.")
+                                        Text(tr("\(p.days[i].exercises.count) упр. · \(p.days[i].totalSets) подх.","\(p.days[i].exercises.count) exercises · \(p.days[i].totalSets) sets"))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
@@ -75,47 +75,47 @@ struct ProgramEditor: View {
                             Button {
                                 swapFrom = i
                             } label: {
-                                Label("Поменять местами…", systemImage: "arrow.up.arrow.down")
+                                Label(tr("Поменять местами…", "Change the order..."), systemImage: "arrow.up.arrow.down")
                             }
                             if let from = swapFrom, from != i {
                                 Button {
                                     swap(from, i)
                                 } label: {
-                                    Label("Поменять с «\(Days.short[from])»", systemImage: "checkmark")
+                                    Label(tr("Поменять с «\(Days.short[from])»","Swap with \(Days.short[from])"), systemImage: "checkmark")
                                 }
                             }
                             Button(role: .destructive) {
                                 p.days[i].exercises = []
-                                p.days[i].short = "Отдых"
-                                p.days[i].focus = "Отдых"
+                                p.days[i].short = tr("Отдых", "Rest")
+                                p.days[i].focus = tr("Отдых", "Rest")
                             } label: {
-                                Label("Сделать днём отдыха", systemImage: "moon.zzz")
+                                Label(tr("Сделать днём отдыха", "Make a day of rest"), systemImage: "moon.zzz")
                             }
                         }
                     }
                 } header: {
-                    Text("Неделя")
+                    Text(tr("Неделя", "Week"))
                 } footer: {
                     Text(swapHint)
                 }
             }
             .themedList()
-            .navigationTitle(isNew ? "Новая программа" : "Редактор")
+            .navigationTitle(isNew ? tr("Новая программа", "New programme") : tr("Редактор", "Editor"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Отмена") { dismiss() }
+                    Button(tr("Отмена", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") { save() }.bold()
+                    Button(tr("Сохранить", "Save")) { save() }.bold()
                 }
             }
         }
     }
 
     private var swapHint: String {
-        guard let from = swapFrom else { return "Нажми и подержи день, чтобы поменять его местами с другим или сделать отдыхом." }
-        return "Теперь нажми и подержи день, с которым поменять «" + Days.short[from] + "»."
+        guard let from = swapFrom else { return tr("Нажми и подержи день, чтобы поменять его местами с другим или сделать отдыхом.", "Press and hold the day to change it with another or to rest.") }
+        return tr("Теперь нажми и подержи день, с которым поменять «", "Now press and hold the day with which to change \"") + Days.short[from] + "»."
     }
 
     private func dayBinding(_ i: Int) -> Binding<PlanDay> {
@@ -134,7 +134,7 @@ struct ProgramEditor: View {
     }
 
     private func save() {
-        if p.name.trimmingCharacters(in: .whitespaces).isEmpty { p.name = "Моя программа" }
+        if p.name.trimmingCharacters(in: .whitespaces).isEmpty { p.name = tr("Моя программа", "My program") }
         store.replaceProgram(p)
         if isNew { store.setActive(p.id) }
         Haptic.done()
@@ -150,8 +150,8 @@ struct DayEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField("Коротко (Верх, Ноги…)", text: $day.short)
-                TextField("Название (Грудь + трицепс…)", text: $day.focus)
+                TextField(tr("Коротко (Верх, Ноги…)", "Shortly (Up, Legs...)"), text: $day.short)
+                TextField(tr("Название (Грудь + трицепс…)", "Name (Broken + triceps...)"), text: $day.focus)
                 if !day.isRest {
                     Button(role: .destructive) {
                         day.exercises = []
@@ -159,14 +159,14 @@ struct DayEditor: View {
                         day.focus = "Отдых"
                         day.notes = []
                     } label: {
-                        Label("Сделать днём отдыха", systemImage: "moon.zzz")
+                        Label(tr("Сделать днём отдыха", "Make a day of rest"), systemImage: "moon.zzz")
                     }
                 }
             } header: {
                 Text(Days.full[day.index])
             } footer: {
                 if day.isRest {
-                    Text("Сейчас это день отдыха. Добавь упражнение — день станет тренировочным.")
+                    Text(tr("Сейчас это день отдыха. Добавь упражнение — день станет тренировочным.", "Now it's a day of rest, add exercise, it's a day of training."))
                 }
             }
 
@@ -184,7 +184,7 @@ struct DayEditor: View {
                                 }
                             }
                             Spacer()
-                            Text("\(e.sets) × \(e.reps)").font(.subheadline).foregroundStyle(.secondary)
+                            Text("\(e.sets) × \(localizedContent(e.reps))").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -200,33 +200,33 @@ struct DayEditor: View {
                         day.exercises.append(PlanExercise(id: id, sets: s.sets, reps: s.reps, note: ""))
                     }
                 } label: {
-                    Label("Добавить упражнение", systemImage: "plus.circle.fill")
+                    Label(tr("Добавить упражнение", "Add exercise"), systemImage: "plus.circle.fill")
                 }
             } header: {
                 HStack {
-                    Text("Упражнения")
+                    Text(tr("Упражнения", "Exercises"))
                     Spacer()
                     if day.exercises.count > 1 { EditButton().font(.caption.weight(.semibold)) }
                 }
             } footer: {
                 if !day.isRest {
-                    Text("Мышцы: " + store.muscleList(PlanDay(index: day.index, exercises: day.exercises)).joined(separator: ", ") + " · \(day.totalSets) подходов")
+                    Text(tr("Мышцы: ", "Muscles: ") + store.muscleList(PlanDay(index: day.index, exercises: day.exercises)).joined(separator: ", ") + " · \(day.totalSets) подходов")
                 }
             }
 
             if !day.isRest {
                 Section {
                     ForEach(day.notes.indices, id: \.self) { i in
-                        TextField("Заметка", text: noteBinding(i), axis: .vertical)
+                        TextField(tr("Заметка", "Note"), text: noteBinding(i), axis: .vertical)
                     }
                     .onDelete { day.notes.remove(atOffsets: $0) }
                     Button {
                         day.notes.append("")
                     } label: {
-                        Label("Добавить заметку", systemImage: "text.badge.plus")
+                        Label(tr("Добавить заметку", "Add Note"), systemImage: "text.badge.plus")
                     }
                 } header: {
-                    Text("Заметки ко дню")
+                    Text(tr("Заметки ко дню", "Notes by day"))
                 }
             }
         }
@@ -254,19 +254,19 @@ struct PlanExerciseEditor: View {
     @EnvironmentObject var store: DataStore
     @Binding var ex: PlanExercise
 
-    private let repsChoices = ["3–5", "5", "6–8", "8–10", "10–12", "12–15", "15–20", "30–60 с", "20–30 мин"]
+    private let repsChoices = ["3–5", "5", "6–8", "8–10", "10–12", "12–15", "15–20", tr("30–60 с", "30-60 s"), tr("20–30 мин", "20 - 30 minutes")]
 
     var body: some View {
         Form {
             Section {
                 Stepper(value: $ex.sets, in: 1...10) {
                     HStack {
-                        Text("Подходов")
+                        Text(tr("Подходов", "Sets"))
                         Spacer()
                         Text("\(ex.sets)").font(.headline.monospacedDigit())
                     }
                 }
-                TextField("Повторений", text: $ex.reps)
+                TextField(tr("Повторений", "Repeat"), text: $ex.reps)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(repsChoices, id: \.self) { r in
@@ -281,21 +281,21 @@ struct PlanExerciseEditor: View {
                     }
                 }
             } header: {
-                Text("Схема")
+                Text(tr("Схема", "Scheme"))
             } footer: {
                 if let info = store.exInfo(ex.id) {
                     Text(Names.repsAdvice(info.kind))
                 }
             }
-            Section("Заметка") {
-                TextField("Например: широким хватом", text: $ex.note, axis: .vertical)
+            Section(tr("Заметка", "Note")) {
+                TextField(tr("Например: широким хватом", "For example: wide grip"), text: $ex.note, axis: .vertical)
             }
             if store.exInfo(ex.id) != nil {
                 Section {
                     NavigationLink {
                         ExerciseInfoView(id: ex.id)
                     } label: {
-                        Label("Как делать", systemImage: "info.circle")
+                        Label(tr("Как делать", "How to Do"), systemImage: "info.circle")
                     }
                 }
             }
@@ -325,10 +325,10 @@ struct QuickDayEditor: View {
             DayEditor(day: $day)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Отмена") { dismiss() }
+                        Button(tr("Отмена", "Cancel")) { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Сохранить") {
+                        Button(tr("Сохранить", "Save")) {
                             guard var p = store.program(programId) else {
                                 dismiss()
                                 return

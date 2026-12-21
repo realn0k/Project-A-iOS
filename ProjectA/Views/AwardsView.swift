@@ -64,22 +64,22 @@ enum Awards {
             AwardItem(id: id, symbol: sym, title: t, desc: d, target: target, value: min(v, target), color: Color(hex: c))
         }
         return [
-            a("first", "flag.checkered", "Первый шаг", "Первая тренировка", 1, visits, 0x30D158),
-            a("w10", "flame.fill", "Разогрев", "10 тренировок", 10, visits, 0xFF9F0A),
-            a("w50", "figure.strengthtraining.traditional", "Втянулся", "50 тренировок", 50, visits, 0xFF375F),
-            a("w100", "trophy.fill", "Сотня", "100 тренировок", 100, visits, 0xFFD60A),
-            a("w250", "crown.fill", "Легенда зала", "250 тренировок", 250, visits, 0xBF5AF2),
-            a("streak4", "calendar", "Месяц без пропусков", "4 недели подряд по плану", 4, best, 0x0A84FF),
-            a("streak12", "bolt.fill", "Железная воля", "12 недель подряд по плану", 12, best, 0x5E5CE6),
-            a("month12", "calendar.badge.checkmark", "Полный месяц", "12 тренировок за месяц", 12, bestMonth, 0x64D2FF),
-            a("year100", "star.fill", "Год силы", "100 тренировок за год", 100, thisYear, 0xFFD60A),
-            a("protein7", "fork.knife", "Белковый", "7 дней с нормой белка", 7, proteinDays, 0x30D158),
-            a("protein30", "leaf.fill", "Белковый марафон", "30 дней с нормой белка", 30, proteinDays, 0x34C759),
-            a("records20", "chart.line.uptrend.xyaxis", "Дневник силы", "20 записанных подходов", 20, store.strength.count, 0xFF9F0A),
-            a("pr10", "target", "Универсал", "Записи в 10 разных упражнениях", 10, exIds.count, 0xFF453A),
-            a("weight10", "scalemass.fill", "На весах", "10 записей веса тела", 10, store.weightLog.count, 0x64D2FF),
-            a("supps14", "pills.fill", "Дисциплина", "14 дней со всеми добавками", 14, suppDays, 0x30D158),
-            a("custom1", "sparkles", "Автор", "Своё упражнение", 1, customs, 0xBF5AF2)
+            a("first", "flag.checkered", tr("Первый шаг", "Step One"), tr("Первая тренировка", "First workout"), 1, visits, 0x30D158),
+            a("w10", "flame.fill", tr("Разогрев", "Warm-up"), tr("10 тренировок", "10 workouts"), 10, visits, 0xFF9F0A),
+            a("w50", "figure.strengthtraining.traditional", tr("Втянулся", "Getting started"), tr("50 тренировок", "50 workouts"), 50, visits, 0xFF375F),
+            a("w100", "trophy.fill", tr("Сотня", "Century"), tr("100 тренировок", "100 workouts"), 100, visits, 0xFFD60A),
+            a("w250", "crown.fill", tr("Легенда зала", "Gym legend"), tr("250 тренировок", "250 workouts"), 250, visits, 0xBF5AF2),
+            a("streak4", "calendar", tr("Месяц без пропусков", "Month without pass"), tr("4 недели подряд по плану", "Four consecutive weeks according to plan"), 4, best, 0x0A84FF),
+            a("streak12", "bolt.fill", tr("Железная воля", "Iron Will"), tr("12 недель подряд по плану", "12 consecutive weeks according to plan"), 12, best, 0x5E5CE6),
+            a("month12", "calendar.badge.checkmark", tr("Полный месяц", "Full month"), tr("12 тренировок за месяц", "12 workouts per month"), 12, bestMonth, 0x64D2FF),
+            a("year100", "star.fill", tr("Год силы", "A year of strength"), tr("100 тренировок за год", "100 workouts per year"), 100, thisYear, 0xFFD60A),
+            a("protein7", "fork.knife", tr("Белковый", "Protein goal"), tr("7 дней с нормой белка", "7 days with a normal protein"), 7, proteinDays, 0x30D158),
+            a("protein30", "leaf.fill", tr("Белковый марафон", "Protein marathon"), tr("30 дней с нормой белка", "30 days with normal protein"), 30, proteinDays, 0x34C759),
+            a("records20", "chart.line.uptrend.xyaxis", tr("Дневник силы", "Strength log"), tr("20 записанных подходов", "20 sets recorded"), 20, store.strength.count, 0xFF9F0A),
+            a("pr10", "target", tr("Универсал", "Universal"), tr("Записи в 10 разных упражнениях", "Records in 10 different exercises"), 10, exIds.count, 0xFF453A),
+            a("weight10", "scalemass.fill", tr("На весах", "On the balance"), tr("10 записей веса тела", "10 body weight records"), 10, store.weightLog.count, 0x64D2FF),
+            a("supps14", "pills.fill", tr("Дисциплина", "Discipline"), tr("14 дней со всеми добавками", "14 days with all the supplements"), 14, suppDays, 0x30D158),
+            a("custom1", "sparkles", tr("Автор", "Author"), tr("Своё упражнение","Custom exercise"), 1, customs, 0xBF5AF2)
         ]
     }
 
@@ -105,7 +105,7 @@ struct AwardsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Caption("Получено \(items.filter { $0.done }.count) из \(items.count)")
-                    Text("Награды").font(.system(size: 30, weight: .bold))
+                    Text(tr("Награды", "Awards")).font(.system(size: 30, weight: .bold))
                 }
                 .appear()
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 16) {
@@ -123,16 +123,16 @@ struct AwardsView: View {
                 .card()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Caption("Калькуляторы")
+                    Caption(tr("Калькуляторы", "Calculators"))
                     NavigationLink {
                         OneRepMaxView()
                     } label: {
-                        toolRow("dumbbell.fill", 0xFF9F0A, "Максимум на 1 раз", "Из веса и повторов — и проценты для подходов")
+                        toolRow("dumbbell.fill", 0xFF9F0A, tr("Максимум на 1 раз", "One-rep max"), tr("Из веса и повторов — и проценты для подходов", "Estimate from weight and reps, with percentages for working sets"))
                     }
                     NavigationLink {
                         PlatesView()
                     } label: {
-                        toolRow("circle.grid.cross.fill", 0x0A84FF, "Блины на гриф", "Что повесить на каждую сторону")
+                        toolRow("circle.grid.cross.fill", 0x0A84FF, tr("Блины на гриф", "Plate calculator"), tr("Что повесить на каждую сторону", "What to put on each side"))
                     }
                 }
                 .card()
@@ -152,7 +152,7 @@ struct AwardsView: View {
                     VStack(spacing: 12) {
                         AwardBadge(a: a, size: 96)
                         Text(a.desc).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        Text(a.done ? "Получено ✓" : "Ещё \(a.target - a.value) до награды")
+                        Text(a.done ? tr("Получено ✓", "Received ") : tr("Ещё \(a.target - a.value) до награды","\(a.target - a.value) more to earn this award"))
                             .font(.headline)
                             .foregroundStyle(a.done ? Color.okGreen : Color.accentColor)
                     }
@@ -219,7 +219,7 @@ struct AwardBadge: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             if size <= 80 {
-                Text(a.done ? "получено" : "\(a.value)/\(a.target)")
+                Text(a.done ? tr("получено", "received") : "\(a.value)/\(a.target)")
                     .font(.caption2)
                     .foregroundStyle(a.done ? a.color : Color.secondary)
             }
@@ -248,35 +248,35 @@ struct OneRepMaxView: View {
         Form {
             Section {
                 HStack {
-                    TextField("Вес", text: $weight).keyboardType(.decimalPad)
-                    Text("кг").foregroundStyle(.secondary)
+                    TextField(tr("Вес", "Weight"), text: $weight).keyboardType(.decimalPad)
+                    Text(tr("кг", "kg")).foregroundStyle(.secondary)
                 }
                 HStack {
-                    TextField("Повторы", text: $reps).keyboardType(.numberPad)
-                    Text("раз").foregroundStyle(.secondary)
+                    TextField(tr("Повторы", "Reps"), text: $reps).keyboardType(.numberPad)
+                    Text(tr("раз", "times")).foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Среднее формул Эпли и Бжицки. Точнее всего по подходам до 10 повторов.")
+                Text(tr("Среднее формул Эпли и Бжицки. Точнее всего по подходам до 10 повторов.", "The average formulas are Epley and Bjitsky, which is more like 10 times the same."))
             }
             if let rm = result {
                 Section {
-                    Text(Fmt.show((rm * 2).rounded() / 2) + " кг")
+                    Text(Fmt.show((rm * 2).rounded() / 2) + tr(" кг", " kg"))
                         .font(.system(size: 40, weight: .bold, design: .rounded))
                         .contentTransition(.numericText())
                         .animation(Motion.smooth, value: rm)
                 } header: {
-                    Text("Максимум на 1 раз")
+                    Text(tr("Максимум на 1 раз", "One-rep max"))
                 }
-                Section("Для рабочих подходов") {
+                Section(tr("Для рабочих подходов", "For working sets")) {
                     ForEach(0..<8, id: \.self) { i in
-                        LabeledContent("\(pcts[i])% · ~\(repsFor[i]) повт.", value: Fmt.show((rm * Double(pcts[i]) / 100 / 2.5).rounded() * 2.5) + " кг")
+                        LabeledContent("\(pcts[i])% · ~\(repsFor[i]) повт.", value: Fmt.show((rm * Double(pcts[i]) / 100 / 2.5).rounded() * 2.5) + tr(" кг", " kg"))
                     }
                 }
                 .transition(.blurFade)
             }
         }
         .themedList()
-        .navigationTitle("Максимум на 1 раз")
+        .navigationTitle(tr("Максимум на 1 раз", "One-rep max"))
         .navigationBarTitleDisplayMode(.inline)
         .animation(Motion.smooth, value: result == nil)
     }
@@ -305,10 +305,10 @@ struct PlatesView: View {
         Form {
             Section {
                 HStack {
-                    TextField("Общий вес", text: $weight).keyboardType(.decimalPad)
-                    Text("кг").foregroundStyle(.secondary)
+                    TextField(tr("Общий вес", "Total weight"), text: $weight).keyboardType(.decimalPad)
+                    Text(tr("кг", "kg")).foregroundStyle(.secondary)
                 }
-                Picker("Гриф", selection: $bar) {
+                Picker(tr("Гриф", "Bar"), selection: $bar) {
                     Text("20").tag(20.0)
                     Text("15").tag(15.0)
                     Text("10").tag(10.0)
@@ -316,10 +316,10 @@ struct PlatesView: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("Вес вместе с грифом. Покажу, что повесить на каждую сторону.")
+                Text(tr("Вес вместе с грифом. Покажу, что повесить на каждую сторону.", "Weight and grift, I'll show you what I'm gonna hang on every side."))
             }
             if let p = plates {
-                Section("На каждую сторону") {
+                Section(tr("На каждую сторону", "On each side")) {
                     HStack(spacing: 2) {
                         Capsule().fill(Color.gray).frame(width: 46, height: 8)
                         RoundedRectangle(cornerRadius: 2).fill(Color.gray.opacity(0.8)).frame(width: 8, height: 24)
@@ -334,12 +334,12 @@ struct PlatesView: View {
                     .frame(maxWidth: .infinity, minHeight: 120)
                     .animation(Motion.bouncy, value: p.list)
                     if p.list.isEmpty {
-                        Text("Только гриф — блины не нужны").foregroundStyle(.secondary)
+                        Text(tr("Только гриф — блины не нужны", "Only the fry - no pancakes")).foregroundStyle(.secondary)
                     } else {
                         Text(summary(p.list))
                     }
                     if p.left > 0.01 {
-                        Text("Не хватает \(Fmt.show(p.left * 2)) кг — таких мелких блинов нет")
+                        Text(tr("Не хватает \(Fmt.show(p.left * 2)) кг — таких мелких блинов нет","Short by \(Fmt.show(p.left * 2)) kg — smaller plates unavailable"))
                             .font(.footnote)
                             .foregroundStyle(Color.warnOrange)
                     }
@@ -347,7 +347,7 @@ struct PlatesView: View {
             }
         }
         .themedList()
-        .navigationTitle("Блины на гриф")
+        .navigationTitle(tr("Блины на гриф", "Plate calculator"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

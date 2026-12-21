@@ -5,8 +5,14 @@ name: Build IPA
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, livecontainer-1.2.0 ]
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "IPA variant (widgets require App Group signing)"
+        type: choice
+        options: [standard, livecontainer, widgets]
+        default: standard
 
 permissions:
   contents: write
@@ -18,6 +24,11 @@ jobs:
     steps:
       - name: Код
         uses: actions/checkout@v4
+
+      - name: Проверка расписания, журнала и совместимости
+        run: |
+          swiftc -parse-as-library ProjectA/Model/Models.swift ProjectA/Model/DayBook.swift ci/DayBookTests.swift -o "$RUNNER_TEMP/daybook-tests"
+          "$RUNNER_TEMP/daybook-tests"
 
       - name: XcodeGen
         run: brew install xcodegen
@@ -31,7 +42,17 @@ jobs:
           echo "Версия $VERSION, сборка ${{ github.run_number }}"
 
       - name: Проект Xcode
-        run: xcodegen generate
+        env:
+          VARIANT: ${{ github.ref_name == 'livecontainer-1.2.0' && 'livecontainer' || inputs.variant }}
+        run: |
+          if [[ "$VARIANT" == widgets ]]; then
+            xcodegen generate --spec widgets.yml
+          else
+            xcodegen generate
+          fi
+          if [[ "$VARIANT" == livecontainer ]]; then
+            echo 'SWIFT_FLAGS=-DLIVECONTAINER' >> "$GITHUB_ENV"
+          fi
 
       - name: Сборка
         run: |
@@ -45,10 +66,11 @@ jobs:
             -derivedDataPath build \
             MARKETING_VERSION=${{ steps.ver.outputs.version }} \
             CURRENT_PROJECT_VERSION=${{ steps.ver.outputs.build }} \
+            OTHER_SWIFT_FLAGS="$SWIFT_FLAGS" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+            build 2>&1 | tee xcodebuild.log
           test -d build/Build/Products/Release-iphoneos/ProjectA.app
 
       - name: Ошибки сборки (если есть)
@@ -73,10 +95,11 @@ jobs:
       - name: Файл .ipa
         uses: actions/upload-artifact@v4
         with:
-          name: ProjectA-${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}
+          name: ProjectA-${{ github.ref_name == 'livecontainer-1.2.0' && 'livecontainer' || inputs.variant || 'standard' }}-${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}
           path: "*.ipa"
 
       - name: Релиз
+        if: github.ref_name != 'livecontainer-1.2.0' && (github.event_name == 'push' || inputs.variant == 'standard')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}-b${{ steps.ver.outputs.build }}

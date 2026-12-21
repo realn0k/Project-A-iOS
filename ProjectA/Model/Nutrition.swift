@@ -8,8 +8,8 @@ enum Nutr {
     static let protein = 0, kcal = 1, carbs = 2, fat = 3, fiber = 4, sugar = 5, water = 6
 
     static let keys = ["protein", "kcal", "carbs", "fat", "fiber", "sugar", "water"]
-    static let titles = ["Белки", "Калории", "Углеводы", "Жиры", "Клетчатка", "Сахар", "Вода"]
-    static let units = ["г", "ккал", "г", "г", "г", "г", "мл"]
+    static var titles: [String] { [tr("Белки", "Protein"), tr("Калории", "Calories"), tr("Углеводы", "Carbs"), tr("Жиры", "Fat"), tr("Клетчатка", "Fiber"), tr("Сахар", "Sugar"), tr("Вода", "Water")] }
+    static var units: [String] { [tr("г", "g"), tr("ккал", "kcal"), tr("г", "g"), tr("г", "g"), tr("г", "g"), tr("г", "g"), tr("мл", "ml")] }
     static let colors: [UInt32] = [0x30D158, 0xFF9F0A, 0x0A84FF, 0xFFD60A, 0xC49A6C, 0xFF375F, 0x64D2FF]
     static let icons = ["fork.knife", "flame.fill", "leaf.fill", "drop.fill", "circle.grid.cross.fill", "cube.fill", "waterbottle.fill"]
     static let isLimit = [false, false, false, false, false, true, false]

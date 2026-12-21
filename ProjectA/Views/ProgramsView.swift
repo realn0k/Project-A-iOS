@@ -22,12 +22,12 @@ struct ProgramsView: View {
                             Button(role: .destructive) {
                                 toDelete = p
                             } label: {
-                                Label("Удалить", systemImage: "trash")
+                                Label(tr("Удалить", "Delete"), systemImage: "trash")
                             }
                             Button {
                                 store.duplicateProgram(p.id)
                             } label: {
-                                Label("Копия", systemImage: "plus.square.on.square")
+                                Label(tr("Копия", "Backup"), systemImage: "plus.square.on.square")
                             }
                             .tint(.indigo)
                         }
@@ -37,41 +37,41 @@ struct ProgramsView: View {
                                     Haptic.done()
                                     store.setActive(p.id)
                                 } label: {
-                                    Label("Выбрать", systemImage: "checkmark.circle")
+                                    Label(tr("Выбрать", "Choose"), systemImage: "checkmark.circle")
                                 }
                                 .tint(.green)
                             }
                         }
                     }
                 } header: {
-                    Text("Мои программы")
+                    Text(tr("Мои программы", "My programs"))
                 } footer: {
-                    Text("Свайп вправо — сделать активной, влево — копия или удаление. Активная программа показывается во вкладке «Тренировка».")
+                    Text(tr("Свайп вправо — сделать активной, влево — копия или удаление. Активная программа показывается во вкладке «Тренировка».", "Swipe to the right, make active, make left, copy or delete. The active program is shown in the Trent."))
                 }
 
-                Section("Новая программа") {
+                Section(tr("Новая программа", "New programme")) {
                     NavigationLink {
                         CatalogView()
                     } label: {
-                        Label("Каталог готовых программ", systemImage: "books.vertical.fill")
+                        Label(tr("Каталог готовых программ", "Catalogue of ready-made programmes"), systemImage: "books.vertical.fill")
                     }
                     Button {
                         showWizard = true
                     } label: {
-                        Label("Подобрать под меня", systemImage: "wand.and.stars")
+                        Label(tr("Подобрать под меня", "I want you to pick me up."), systemImage: "wand.and.stars")
                     }
                     Button {
                         editing = store.newEmptyProgram()
                     } label: {
-                        Label("Составить с нуля", systemImage: "square.and.pencil")
+                        Label(tr("Составить с нуля", "Build from scratch"), systemImage: "square.and.pencil")
                     }
                 }
             }
             .themedList()
-            .navigationTitle("Программы")
+            .navigationTitle(tr("Программы", "Programs"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }.bold()
+                    Button(tr("Готово", "Done")) { dismiss() }.bold()
                 }
             }
             .sheet(item: $editing) { p in
@@ -82,14 +82,14 @@ struct ProgramsView: View {
                 WizardView()
                     .environmentObject(store)
             }
-            .confirmationDialog("Удалить программу?", isPresented: deleteBinding, titleVisibility: .visible) {
-                Button("Удалить «\(toDelete?.name ?? "")»", role: .destructive) {
+            .confirmationDialog(tr("Удалить программу?", "Do you want to delete the program?"), isPresented: deleteBinding, titleVisibility: .visible) {
+                Button(tr("Удалить «\(toDelete?.name ?? "")»","Delete “\(toDelete?.displayTitle ?? "")”"), role: .destructive) {
                     if let p = toDelete { store.deleteProgram(p.id) }
                     toDelete = nil
                 }
-                Button("Отмена", role: .cancel) { toDelete = nil }
+                Button(tr("Отмена", "Cancel"), role: .cancel) { toDelete = nil }
             } message: {
-                Text("Отметки и записи весов останутся.")
+                Text(tr("Отметки и записи весов останутся.", "The scales and the balance sheets will remain."))
             }
         }
     }
@@ -108,9 +108,9 @@ struct ProgramRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(program.name).font(.headline).lineLimit(2)
+                    Text(program.displayTitle).font(.headline).lineLimit(2)
                     if active {
-                        Text("активная")
+                        Text(tr("активная", "Active"))
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -118,7 +118,7 @@ struct ProgramRow: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     if program.recommended {
-                        Text("рекомендуем")
+                        Text(tr("рекомендуем", "Recommended"))
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -126,7 +126,7 @@ struct ProgramRow: View {
                             .foregroundStyle(Color.okGreen)
                     }
                 }
-                Text(program.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Text(localizedContent(program.subtitle)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 Text(meta).font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 6)
@@ -164,13 +164,13 @@ struct ProgramDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(p.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(localizedContent(p.subtitle)).font(.subheadline).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
                         Chip(text: Names.goal(p.goal.isEmpty ? store.goal : p.goal))
                         Chip(text: Names.level(p.level.isEmpty ? store.level : p.level))
                         Chip(text: Names.place(p.place))
                     }
-                    Text("\(p.daysPerWeek) " + Fmt.plural(p.daysPerWeek, "тренировка", "тренировки", "тренировок") + " · \(p.exerciseCount) упражнений · \(p.setsPerWeek) подходов в неделю")
+                    Text("\(p.daysPerWeek) " + Fmt.plural(p.daysPerWeek, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")) + tr(" · \(p.exerciseCount) упражнений · \(p.setsPerWeek) подходов в неделю"," · \(p.exerciseCount) exercises · \(p.setsPerWeek) sets per week"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -179,7 +179,7 @@ struct ProgramDetailView: View {
                     RatingView(program: p)
                 } label: {
                     HStack {
-                        Label("Оценка программы", systemImage: "gauge.with.dots.needle.67percent")
+                        Label(tr("Оценка программы", "Programme evaluation"), systemImage: "gauge.with.dots.needle.67percent")
                         Spacer()
                         ScoreBadge(score: Rater.rate(p, store: store).total)
                     }
@@ -194,7 +194,7 @@ struct ProgramDetailView: View {
                         adopted = true
                         onAdopt?()
                     } label: {
-                        Label(adopted ? "Выбрана — смотри «Тренировка»" : "Выбрать эту программу", systemImage: adopted ? "checkmark.circle.fill" : "plus.circle.fill")
+                        Label(adopted ? tr("Выбрана — смотри «Тренировка»", "Selected - See \"Trening\"") : tr("Выбрать эту программу", "Select this program"), systemImage: adopted ? "checkmark.circle.fill" : "plus.circle.fill")
                             .font(.headline)
                     }
                     .disabled(adopted)
@@ -204,21 +204,21 @@ struct ProgramDetailView: View {
                             Haptic.done()
                             store.setActive(p.id)
                         } label: {
-                            Label("Сделать активной", systemImage: "checkmark.circle.fill").font(.headline)
+                            Label(tr("Сделать активной", "Make Active"), systemImage: "checkmark.circle.fill").font(.headline)
                         }
                     } else {
-                        Label("Это активная программа", systemImage: "checkmark.seal.fill").foregroundStyle(Color.okGreen)
+                        Label(tr("Это активная программа", "It's an active program."), systemImage: "checkmark.seal.fill").foregroundStyle(Color.okGreen)
                     }
                     Button {
                         editing = p
                     } label: {
-                        Label("Редактировать", systemImage: "pencil")
+                        Label(tr("Редактировать", "Edit"), systemImage: "pencil")
                     }
                     Button {
                         store.duplicateProgram(p.id)
                         Haptic.done()
                     } label: {
-                        Label("Сделать копию", systemImage: "plus.square.on.square")
+                        Label(tr("Сделать копию", "Create backup"), systemImage: "plus.square.on.square")
                     }
                 }
             }
@@ -227,13 +227,13 @@ struct ProgramDetailView: View {
                 let d = p.days[i]
                 Section {
                     if d.isRest {
-                        Text("Отдых").foregroundStyle(.secondary)
+                        Text(tr("Отдых", "Rest")).foregroundStyle(.secondary)
                     } else {
                         ForEach(Array(d.exercises.enumerated()), id: \.offset) { _, e in
                             HStack {
                                 Text(store.exName(e.id))
                                 Spacer()
-                                Text("\(e.sets) × \(e.reps)").font(.subheadline).foregroundStyle(.secondary)
+                                Text("\(e.sets) × \(localizedContent(e.reps))").font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
                         let muscles = store.muscleList(d)
@@ -242,12 +242,12 @@ struct ProgramDetailView: View {
                         }
                     }
                 } header: {
-                    Text(Days.full[i] + (d.isRest ? "" : " · " + d.focus))
+                    Text(Days.full[i] + (d.isRest ? "" : " · " + localizedContent(d.focus)))
                 }
             }
         }
         .themedList()
-        .navigationTitle(p.name)
+        .navigationTitle(p.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { prog in
             ProgramEditor(program: prog, isNew: false)
@@ -290,18 +290,18 @@ struct CatalogView: View {
     var body: some View {
         List {
             Section {
-                filterRow("Цель", options: [("", "Все")] + Names.goalKeys.map { ($0, Names.goal($0)) }, selection: $goal)
-                filterRow("Уровень", options: [("", "Все")] + Names.levelKeys.map { ($0, Names.level($0)) }, selection: $level)
-                filterRow("Где", options: [("", "Все"), ("gym", "Зал"), ("home", "Дома")], selection: $place)
+                filterRow(tr("Цель", "Goal"), options: [("", tr("Все", "All"))] + Names.goalKeys.map { ($0, Names.goal($0)) }, selection: $goal)
+                filterRow(tr("Уровень", "Level"), options: [("", tr("Все", "All"))] + Names.levelKeys.map { ($0, Names.level($0)) }, selection: $level)
+                filterRow(tr("Где", "Where?"), options: [("", tr("Все", "All")), ("gym", tr("Зал", "Gym")), ("home", tr("Дома", "Home"))], selection: $place)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        Text("Дней").font(.subheadline).foregroundStyle(.secondary).padding(.trailing, 4)
+                        Text(tr("Дней", "Days")).font(.subheadline).foregroundStyle(.secondary).padding(.trailing, 4)
                         ForEach([0, 2, 3, 4, 5, 6], id: \.self) { n in
                             Button {
                                 Haptic.tap()
                                 days = n
                             } label: {
-                                Chip(text: n == 0 ? "Все" : "\(n)", selected: days == n)
+                                Chip(text: n == 0 ? tr("Все", "All") : "\(n)", selected: days == n)
                             }
                             .buttonStyle(.plain)
                         }
@@ -310,7 +310,7 @@ struct CatalogView: View {
             }
             Section {
                 if items.isEmpty {
-                    Text("Ничего не нашлось — смягчи фильтры.").foregroundStyle(.secondary)
+                    Text(tr("Ничего не нашлось — смягчи фильтры.", "Nothing was found, so soften the filters.")).foregroundStyle(.secondary)
                 }
                 ForEach(items) { p in
                     NavigationLink {
@@ -320,11 +320,11 @@ struct CatalogView: View {
                     }
                 }
             } header: {
-                Text("Найдено: \(items.count) из \(store.catalog.count)")
+                Text(tr("Найдено: \(items.count) из \(store.catalog.count)","Showing \(items.count) of \(store.catalog.count)"))
             }
         }
         .themedList()
-        .navigationTitle("Каталог")
+        .navigationTitle(tr("Каталог", "Catalog"))
     }
 
     private func filterRow(_ title: String, options: [(String, String)], selection: Binding<String>) -> some View {

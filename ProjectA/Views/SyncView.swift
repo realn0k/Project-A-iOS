@@ -30,54 +30,54 @@ struct SyncView: View {
                 fileSection
                 updateSection
                 Section {
-                    LabeledContent("Версия", value: AppInfo.label)
-                    LabeledContent("Компьютер", value: computerVersion)
+                    LabeledContent(tr("Версия", "Version"), value: AppInfo.label)
+                    LabeledContent(tr("Компьютер", "Computer"), value: computerVersion)
                 } header: {
-                    Text("О приложении")
+                    Text(tr("О приложении", "About"))
                 } footer: {
-                    Text("Данные хранятся на iPhone и синхронизируются с компьютером автоматически или по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.")
+                    Text(tr("Данные хранятся на iPhone и синхронизируются с компьютером автоматически или по кнопке. Изменения с iPhone (тренировки, питание, добавки, программы, профиль) уходят на компьютер.", "The data are stored on iPhone and synchronised with the computer automatically or by button. Changes from iPhone (training, power, supplements, programs, profile) are sent to the computer."))
                 }
             }
-            .navigationTitle("Компьютер")
+            .navigationTitle(tr("Компьютер", "Computer"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: refreshFiles)
             .refreshable {
                 refreshFiles()
                 await sync.poll()
             }
-            .confirmationDialog("Загрузить с компьютера?", isPresented: $confirmPull, titleVisibility: .visible) {
-                Button("Загрузить и заменить") { Task { await sync.pull(store) } }
-                Button("Отмена", role: .cancel) {}
+            .confirmationDialog(tr("Загрузить с компьютера?", "- You want me to download it from the computer?"), isPresented: $confirmPull, titleVisibility: .visible) {
+                Button(tr("Загрузить и заменить", "Load and replace")) { Task { await sync.pull(store) } }
+                Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text("Данные на iPhone заменятся данными с компьютера." + (store.changedFiles.isEmpty ? "" : " Неотправленные изменения с iPhone пропадут."))
+                Text(tr("Данные на iPhone заменятся данными с компьютера.", "Data on this iPhone will be replaced with data from the computer.") + (store.changedFiles.isEmpty ? "" : tr(" Неотправленные изменения с iPhone пропадут.", " Unsent changes to iPhone will go missing.")))
             }
-            .confirmationDialog("Отправить на компьютер?", isPresented: $confirmPush, titleVisibility: .visible) {
-                Button("Отправить") { Task { await sync.push(store) } }
-                Button("Отмена", role: .cancel) {}
+            .confirmationDialog(tr("Отправить на компьютер?", "Send it to a computer?"), isPresented: $confirmPush, titleVisibility: .visible) {
+                Button(tr("Отправить", "Send")) { Task { await sync.push(store) } }
+                Button(tr("Отмена", "Cancel"), role: .cancel) {}
             } message: {
-                Text("На компьютере обновятся тренировки, отметки и записи, сделанные на iPhone. Копия старых данных сохранится на компьютере.")
+                Text(tr("На компьютере обновятся тренировки, отметки и записи, сделанные на iPhone. Копия старых данных сохранится на компьютере.", "The computer will update the training, marks and recordings made on iPhone, and the old data will be stored on the computer."))
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [SyncView.dataType, .data, .plainText]) { result in
                 if case .success(let url) = result { fileToLoad = url }
             }
-            .alert("Загрузить данные из файла?", isPresented: fileBinding) {
-                Button("Загрузить", role: .destructive) {
+            .alert(tr("Загрузить данные из файла?", "Load data from file?"), isPresented: fileBinding) {
+                Button(tr("Загрузить", "Download"), role: .destructive) {
                     if let u = fileToLoad { sync.importFile(u, store) }
                     fileToLoad = nil
                 }
-                Button("Отмена", role: .cancel) { fileToLoad = nil }
+                Button(tr("Отмена", "Cancel"), role: .cancel) { fileToLoad = nil }
             } message: {
-                Text("Данные на iPhone заменятся данными из «\(fileToLoad?.lastPathComponent ?? "")».")
+                Text(tr("Данные на iPhone заменятся данными из «\(fileToLoad?.lastPathComponent ?? "")».","Replace iPhone data with “\(fileToLoad?.lastPathComponent ?? "")”."))
             }
             .themedList()
     }
 
     private var statusText: String {
         if sync.online {
-            if let changed = sync.pc?.changed, !changed.isEmpty { return "на связи · данные от " + changed }
-            return "на связи"
+            if let changed = sync.pc?.changed, !changed.isEmpty { return tr("на связи · данные от ", "data from ") + changed }
+            return tr("на связи", "Communications")
         }
-        return sync.host.isEmpty ? "не выбран" : "не отвечает"
+        return sync.host.isEmpty ? tr("не выбран", "not selected") : tr("не отвечает", "does not reply")
     }
 
     private var computerVersion: String {
@@ -111,7 +111,7 @@ struct SyncView: View {
             .padding(.vertical, 4)
 
             HStack {
-                Text("Адрес")
+                Text(tr("Адрес", "Address"))
                 TextField("192.168.1.10", text: $sync.host)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
@@ -119,8 +119,8 @@ struct SyncView: View {
                     .multilineTextAlignment(.trailing)
             }
             HStack {
-                Text("Код")
-                TextField("6 цифр", text: $sync.code)
+                Text(tr("Код", "Code"))
+                TextField(tr("6 цифр", "6 digits"), text: $sync.code)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
                     .onChange(of: sync.code) { _, v in
@@ -132,7 +132,7 @@ struct SyncView: View {
                 Task { await sync.scan() }
             } label: {
                 HStack {
-                    Label("Найти компьютер", systemImage: "magnifyingglass")
+                    Label(tr("Найти компьютер", "Find Computer"), systemImage: "magnifyingglass")
                     Spacer()
                     if sync.scanning { ProgressView() }
                 }
@@ -153,9 +153,9 @@ struct SyncView: View {
                 }
             }
         } header: {
-            Text("Компьютер")
+            Text(tr("Компьютер", "Computer"))
         } footer: {
-            Text("На компьютере: Project A → Настройки → iPhone. Там адрес и код. Подойдёт общая Wi-Fi сеть или режим модема iPhone — компьютер подключается к нему по USB-кабелю, Bluetooth или Wi-Fi.")
+            Text(tr("На компьютере: Project A → Настройки → iPhone. Там адрес и код. Подойдёт общая Wi-Fi сеть или режим модема iPhone — компьютер подключается к нему по USB-кабелю, Bluetooth или Wi-Fi.", "On your computer, open Project A → Settings → iPhone for the address and code. Use the same Wi-Fi network or connect via Personal Hotspot over USB, Bluetooth or Wi-Fi."))
         }
     }
 
@@ -163,7 +163,7 @@ struct SyncView: View {
 
     private var autoSection: some View {
         Section {
-            Picker("Режим", selection: $sync.mode) {
+            Picker(tr("Режим", "Mode"), selection: $sync.mode) {
                 ForEach(SyncService.modes, id: \.self) { m in
                     Text(SyncService.modeTitle(m)).tag(m)
                 }
@@ -184,7 +184,7 @@ struct SyncView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     if sync.autoOn {
-                        Button("Сейчас") {
+                        Button(tr("Сейчас", "Now")) {
                             Haptic.tap()
                             Task { await sync.autoSync(store) }
                         }
@@ -195,18 +195,18 @@ struct SyncView: View {
                 .animation(Motion.smooth, value: sync.autoBusy)
             }
         } header: {
-            Text("Автосинхронизация")
+            Text(tr("Автосинхронизация", "Autosynchronization"))
         } footer: {
             Text(SyncModeHelp.text(sync.mode))
         }
     }
 
     private var autoLine: String {
-        if !sync.paired { return "Сначала найди компьютер и введи код" }
-        if !sync.syncedOnce { return "Один раз загрузи или отправь данные кнопкой ниже — дальше всё пойдёт само" }
-        if sync.autoBusy { return "Синхронизирую…" }
+        if !sync.paired { return tr("Сначала найди компьютер и введи код", "First, find the computer and enter the code") }
+        if !sync.syncedOnce { return tr("Один раз загрузи или отправь данные кнопкой ниже — дальше всё пойдёт само", "Once you download or send the data down with a button, it'll go on itself.") }
+        if sync.autoBusy { return tr("Синхронизирую…", "I'm synchronizing...") }
         if !sync.autoStatus.isEmpty { return sync.autoStatus.prefix(1).uppercased() + String(sync.autoStatus.dropFirst()) }
-        return "Включено"
+        return tr("Включено", "Enabled")
     }
 
     private var autoIcon: String {
@@ -230,25 +230,25 @@ struct SyncView: View {
             Button {
                 confirmPull = true
             } label: {
-                syncButton("Загрузить с компьютера", "Компьютер → iPhone", "arrow.down.circle.fill")
+                syncButton(tr("Загрузить с компьютера", "Load from computer"), tr("Компьютер → iPhone", "Computer       iPhone"), "arrow.down.circle.fill")
             }
             .disabled(sync.busy || !sync.paired)
             Button {
                 confirmPush = true
             } label: {
-                syncButton("Отправить на компьютер", pushSubtitle, "arrow.up.circle.fill")
+                syncButton(tr("Отправить на компьютер", "Send to Computer"), pushSubtitle, "arrow.up.circle.fill")
             }
             .disabled(sync.busy || !sync.paired)
             if sync.busy {
                 HStack {
                     ProgressView()
-                    Text("Синхронизирую…").foregroundStyle(.secondary)
+                    Text(tr("Синхронизирую…", "I'm synchronizing...")).foregroundStyle(.secondary)
                 }
             }
         } header: {
-            Text("Данные")
+            Text(tr("Данные", "Data"))
         } footer: {
-            Text(store.lastPull.isEmpty ? "Ещё не загружали с компьютера." : "Последняя загрузка с компьютера: \(store.lastPull).")
+            Text(store.lastPull.isEmpty ? tr("Ещё не загружали с компьютера.", "They haven't downloaded it from the computer yet.") : "Последняя загрузка с компьютера: \(store.lastPull).")
         }
     }
 
@@ -276,17 +276,17 @@ struct SyncView: View {
             Button {
                 exportURL = sync.exportFile(store)
             } label: {
-                Label("Создать файл для компьютера", systemImage: "doc.badge.plus")
+                Label(tr("Создать файл для компьютера", "Create a file for a computer"), systemImage: "doc.badge.plus")
             }
             if let u = exportURL {
                 ShareLink(item: u) {
-                    Label("Отправить «\(u.lastPathComponent)»", systemImage: "square.and.arrow.up")
+                    Label(tr("Отправить «\(u.lastPathComponent)»","Share “\(u.lastPathComponent)”"), systemImage: "square.and.arrow.up")
                 }
             }
             Button {
                 importing = true
             } label: {
-                Label("Загрузить файл с компьютера…", systemImage: "doc.badge.arrow.up")
+                Label(tr("Загрузить файл с компьютера…", "Load file from computer..."), systemImage: "doc.badge.arrow.up")
             }
             ForEach(localFiles, id: \.self) { u in
                 Button {
@@ -296,7 +296,7 @@ struct SyncView: View {
                 }
             }
         } header: {
-            Text("Через файл (USB, iTunes, Telegram)")
+            Text(tr("Через файл (USB, iTunes, Telegram)", "Through file (USB, iTuII, 5f)"))
         } footer: {
             Text("USB: на компьютере «Файл для iPhone…», затем в «Устройства Apple» или iTunes → iPhone → Файлы → Project A перетащи файл. Он появится здесь. Обратно — «Создать файл» и «Отправить», а на компьютере «Файл с iPhone…». Без iTunes подойдут Telegram, почта или облако.")
         }
@@ -306,16 +306,16 @@ struct SyncView: View {
 
     private var updateSection: some View {
         Section {
-            LabeledContent("Установлена", value: AppInfo.label)
+            LabeledContent(tr("Установлена", "Installed"), value: AppInfo.label)
             Button {
                 Task { await sync.checkUpdates(fromGitHub: false) }
             } label: {
-                Label("Проверить на компьютере", systemImage: "desktopcomputer")
+                Label(tr("Проверить на компьютере", "Check on computer"), systemImage: "desktopcomputer")
             }
             .disabled(sync.checkingUpdate || !sync.paired)
             HStack {
                 Text("GitHub")
-                TextField("имя/репозиторий", text: $sync.repo)
+                TextField(tr("имя/репозиторий", "Name/repository"), text: $sync.repo)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
@@ -323,13 +323,13 @@ struct SyncView: View {
             Button {
                 Task { await sync.checkUpdates(fromGitHub: true) }
             } label: {
-                Label("Проверить на GitHub", systemImage: "icloud.and.arrow.down")
+                Label(tr("Проверить на GitHub", "Check GitHub"), systemImage: "icloud.and.arrow.down")
             }
             .disabled(sync.checkingUpdate || sync.repo.isEmpty)
             if sync.checkingUpdate {
                 HStack {
                     ProgressView()
-                    Text("Подожди…").foregroundStyle(.secondary)
+                    Text(tr("Подожди…", "Wait...")).foregroundStyle(.secondary)
                 }
             }
             if let up = sync.update {
@@ -339,14 +339,14 @@ struct SyncView: View {
                         refreshFiles()
                     }
                 } label: {
-                    Label("Скачать версию \(up.version)" + (up.size > 0 ? " · \(up.size / 1_048_576) МБ" : ""), systemImage: "arrow.down.app.fill")
+                    Label(tr("Скачать версию \(up.version)","Download version \(up.version)") + (up.size > 0 ? " · \(up.size / 1_048_576) МБ" : ""), systemImage: "arrow.down.app.fill")
                         .font(.headline)
                 }
                 .disabled(sync.checkingUpdate)
             }
             if let file = sync.downloaded {
                 ShareLink(item: file) {
-                    Label("Установить — выбери AltStore", systemImage: "square.and.arrow.up.on.square.fill")
+                    Label(tr("Установить — выбери AltStore", "Set - Choose At St."), systemImage: "square.and.arrow.up.on.square.fill")
                         .font(.headline)
                 }
             }
@@ -356,7 +356,7 @@ struct SyncView: View {
                 }
             }
         } header: {
-            Text("Обновления приложения")
+            Text(tr("Обновления приложения", "Update of the Annex"))
         } footer: {
             Text("Обновление ставится поверх, данные сохраняются. «Установить» → AltStore (или в AltStore: Мои приложения → + → Файлы → Project A → Обновления). AltServer на компьютере должен быть запущен. .ipa, скопированные через iTunes в «Файлы» Project A, тоже появятся здесь.")
         }

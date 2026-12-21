@@ -51,7 +51,7 @@ final class RestTimer: ObservableObject {
         end = nil
         finished = false
         finishToken += 1
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["rest"])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["projecta.rest"])
     }
 
     // вызывается раз в долю секунды из плашки
@@ -72,15 +72,15 @@ final class RestTimer: ObservableObject {
 
     private func schedule() {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["rest"])
+        center.removePendingNotificationRequests(withIdentifiers: ["projecta.rest"])
         guard let e = end else { return }
         let interval = max(1, e.timeIntervalSinceNow)
         let content = UNMutableNotificationContent()
-        content.title = "Отдых окончен"
-        content.body = "Пора на следующий подход"
+        content.title = tr("Отдых окончен", "Rest is over.")
+        content.body = tr("Пора на следующий подход", "Time for the next set")
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-        center.add(UNNotificationRequest(identifier: "rest", content: content, trigger: trigger))
+        center.add(UNNotificationRequest(identifier: "projecta.rest", content: content, trigger: trigger))
     }
 
     static func askPermission() {

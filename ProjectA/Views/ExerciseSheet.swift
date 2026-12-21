@@ -13,7 +13,7 @@ struct ExerciseSheet: View {
     @State private var isMax = false
 
     private var info: LibraryExercise? { store.exInfo(ex.id) }
-    @AppStorage(Pref.body3D) private var show3D = true
+    @AppStorage(Pref.muscleSummary) private var showMuscles = true
     private var bodyweight: Bool { info?.bodyweight ?? false }
 
     private struct Point: Identifiable {
@@ -37,21 +37,21 @@ struct ExerciseSheet: View {
                 if let info = info {
                     Section {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(info.group + (info.primary.isEmpty ? "" : " · " + info.primary.joined(separator: ", ")))
+                            Text(localizedContent(info.group) + (info.primary.isEmpty ? "" : " · " + info.primary.map(localizedContent).joined(separator: ", ")))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color.accentColor)
                             if !info.purpose.isEmpty {
-                                Text(info.purpose).font(.subheadline).foregroundStyle(.secondary)
+                                Text(localizedContent(info.purpose)).font(.subheadline).foregroundStyle(.secondary)
                             }
                             if !ex.reps.isEmpty {
-                                Text("По программе: \(ex.sets) × \(ex.reps)").font(.footnote).foregroundStyle(.secondary)
+                                Text(tr("По программе: \(ex.sets) × \(localizedContent(ex.reps))","Plan: \(ex.sets) × \(localizedContent(ex.reps))")).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                         .padding(.vertical, 2)
                     }
-                    if show3D && !(info.primary.isEmpty && info.secondary.isEmpty) {
+                    if showMuscles && !(info.primary.isEmpty && info.secondary.isEmpty) {
                         Section {
-                            MuscleBodyCard(title: "Какие мышцы работают", exercises: [ex.id], height: 260)
+                            MuscleSummaryCard(title: tr("Какие мышцы работают", "Which muscles work?"), exercises: [ex.id])
                                 .listRowBackground(Color.clear)
                                 .listRowInsets(EdgeInsets())
                         }
@@ -60,7 +60,7 @@ struct ExerciseSheet: View {
 
                 let t = store.target(ex)
                 if t.has {
-                    Section("Цель на следующий раз") {
+                    Section(tr("Цель на следующий раз", "Target next time")) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(t.text)
                                 .font(.system(size: 26, weight: .bold, design: .rounded))
@@ -76,38 +76,38 @@ struct ExerciseSheet: View {
 
                 Section {
                     HStack {
-                        Text(bodyweight ? "Доп. вес, кг" : "Вес, кг")
+                        Text(bodyweight ? tr("Доп. вес, кг", "Added weight, kg") : tr("Вес, кг", "Weight, kg"))
                         Spacer()
-                        TextField(bodyweight ? "0" : "кг", text: $weight)
+                        TextField(bodyweight ? "0" : tr("кг", "kg"), text: $weight)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 110)
                     }
                     HStack {
-                        Text("Повторений")
+                        Text(tr("Повторений", "Repeat"))
                         Spacer()
                         TextField("0", text: $reps)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 110)
                     }
-                    Toggle("Максимум на 1 раз", isOn: $isMax)
+                    Toggle(tr("Максимум на 1 раз", "One-rep max"), isOn: $isMax)
                     Button {
                         save()
                     } label: {
-                        Label("Записать", systemImage: "plus.circle.fill").font(.headline)
+                        Label(tr("Записать", "Log"), systemImage: "plus.circle.fill").font(.headline)
                     }
                 } header: {
-                    Text("Записать подход · " + (date == Days.today ? "сегодня" : Days.dateShort(date)))
+                    Text(tr("Записать подход · ", "Write down the set ") + (date == Days.today ? tr("сегодня", "Today") : Days.dateShort(date)))
                 }
 
                 if points.count >= 2 {
-                    Section("Рост силы (примерный максимум на 1 раз)") {
+                    Section(tr("Рост силы (примерный максимум на 1 раз)", "Force growth (estimated maximum by one)")) {
                         Chart(points) { p in
-                            LineMark(x: .value("Дата", p.date), y: .value("Сила", p.value))
+                            LineMark(x: .value(tr("Дата", "Date"), p.date), y: .value(tr("Сила", "Strength"), p.value))
                                 .interpolationMethod(.catmullRom)
                                 .foregroundStyle(Color.accentColor)
-                            PointMark(x: .value("Дата", p.date), y: .value("Сила", p.value))
+                            PointMark(x: .value(tr("Дата", "Date"), p.date), y: .value(tr("Сила", "Strength"), p.value))
                                 .foregroundStyle(Color.accentColor)
                         }
                         .frame(height: 170)
@@ -116,14 +116,14 @@ struct ExerciseSheet: View {
                 }
 
                 let history = store.records(ex.id).reversed().map { $0 }
-                Section("История") {
+                Section(tr("История", "History")) {
                     if history.isEmpty {
-                        Text("Пока нет записей").foregroundStyle(.secondary)
+                        Text(tr("Пока нет записей", "No records yet.")).foregroundStyle(.secondary)
                     }
                     ForEach(history) { r in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(r.isMax ? "Максимум: " + store.formatWeight(r.weight, bodyweight: bodyweight)
+                                Text(r.isMax ? tr("Максимум: ", "Maximum: ") + store.formatWeight(r.weight, bodyweight: bodyweight)
                                              : store.formatSet(r, bodyweight: bodyweight))
                                     .font(.body.weight(.semibold))
                                 if let d = Days.date(r.date) {
@@ -145,7 +145,7 @@ struct ExerciseSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }.bold()
+                    Button(tr("Готово", "Done")) { dismiss() }.bold()
                 }
             }
             .onAppear {

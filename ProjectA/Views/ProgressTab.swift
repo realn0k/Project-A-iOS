@@ -16,11 +16,11 @@ struct ProgressTab: View {
         }
         .animation(Motion.smooth, value: part)
         .safeAreaInset(edge: .top, spacing: 0) {
-            Picker("Раздел", selection: $part) {
-                Text("Сила").tag(0)
-                Text("Календарь").tag(1)
-                Text("Вес").tag(2)
-                Text("Награды").tag(3)
+            Picker(tr("Раздел", "Section"), selection: $part) {
+                Text(tr("Сила", "Strength")).tag(0)
+                Text(tr("Календарь", "Calendar")).tag(1)
+                Text(tr("Вес", "Weight")).tag(2)
+                Text(tr("Награды", "Awards")).tag(3)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -60,19 +60,19 @@ struct BodyWeightView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Caption(store.bmiText)
-                    Text("Вес тела").font(.system(size: 30, weight: .bold))
+                    Text(tr("Вес тела", "Body Weight")).font(.system(size: 30, weight: .bold))
                 }
 
                 HStack(spacing: 10) {
-                    statTile(store.bodyWeight > 0 ? Fmt.show(store.bodyWeight) + " кг" : "—", "сейчас")
-                    statTile(changeText(days: 30), "за 30 дней")
-                    statTile(changeText(days: 3650), "за всё время")
+                    statTile(store.bodyWeight > 0 ? Fmt.show(store.bodyWeight) + tr(" кг", " kg") : "—", tr("сейчас", "Now."))
+                    statTile(changeText(days: 30), tr("за 30 дней", "30 days"))
+                    statTile(changeText(days: 3650), tr("за всё время", "over time"))
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Caption("Записать вес")
+                    Caption(tr("Записать вес", "Record Weight"))
                     HStack(spacing: 10) {
-                        TextField("кг", text: $text)
+                        TextField(tr("кг", "kg"), text: $text)
                             .keyboardType(.decimalPad)
                             .focused($focused)
                             .font(.system(size: 22, weight: .semibold, design: .rounded))
@@ -97,18 +97,18 @@ struct BodyWeightView: View {
 
                 if allPoints.count >= 2 {
                     VStack(alignment: .leading, spacing: 10) {
-                        Caption("График")
-                        Picker("Период", selection: Binding(get: { period }, set: { v in withAnimation(Motion.smooth) { period = v } })) {
-                            Text("3 месяца").tag(0)
-                            Text("Год").tag(1)
-                            Text("Всё").tag(2)
+                        Caption(tr("График", "Schedule"))
+                        Picker(tr("Период", "Period"), selection: Binding(get: { period }, set: { v in withAnimation(Motion.smooth) { period = v } })) {
+                            Text(tr("3 месяца", "3 months")).tag(0)
+                            Text(tr("Год", "Year")).tag(1)
+                            Text(tr("Всё", "All")).tag(2)
                         }
                         .pickerStyle(.segmented)
                         Chart(points) { p in
-                            LineMark(x: .value("Дата", p.date), y: .value("Вес", p.value))
+                            LineMark(x: .value(tr("Дата", "Date"), p.date), y: .value(tr("Вес", "Weight"), p.value))
                                 .interpolationMethod(.catmullRom)
                                 .foregroundStyle(Color.accentColor)
-                            PointMark(x: .value("Дата", p.date), y: .value("Вес", p.value))
+                            PointMark(x: .value(tr("Дата", "Date"), p.date), y: .value(tr("Вес", "Weight"), p.value))
                                 .foregroundStyle(Color.accentColor)
                                 .symbolSize(28)
                         }
@@ -120,12 +120,12 @@ struct BodyWeightView: View {
 
                 if !store.weightLog.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Caption("История")
+                        Caption(tr("История", "History"))
                         ForEach(Array(store.weightLog.reversed().prefix(30))) { w in
                             HStack {
                                 Text(Days.date(w.date).map { Days.dateShort($0) } ?? w.date)
                                 Spacer()
-                                Text(Fmt.show(w.value) + " кг").font(.body.weight(.semibold).monospacedDigit())
+                                Text(Fmt.show(w.value) + tr(" кг", " kg")).font(.body.weight(.semibold).monospacedDigit())
                                 Button {
                                     store.deleteWeight(w.date)
                                 } label: {
@@ -138,7 +138,7 @@ struct BodyWeightView: View {
                     }
                     .card()
                 } else {
-                    Text("Записывай вес раз в неделю утром натощак — график покажет, идёшь ли ты к цели.")
+                    Text(tr("Записывай вес раз в неделю утром натощак — график покажет, идёшь ли ты к цели.", "Write down the weight once a week in the morning, the graph will show you if you're on target."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -163,7 +163,7 @@ struct BodyWeightView: View {
         let since = Days.key(Days.add(Days.today, -days))
         guard let first = store.weightLog.first(where: { $0.date >= since }), first.date != last.date else { return "—" }
         let d = last.value - first.value
-        return (d > 0 ? "+" : (d < 0 ? "−" : "")) + Fmt.show(abs(d)) + " кг"
+        return (d > 0 ? "+" : (d < 0 ? "−" : "")) + Fmt.show(abs(d)) + tr(" кг", " kg")
     }
 
     private func statTile(_ value: String, _ label: String) -> some View {

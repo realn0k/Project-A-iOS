@@ -30,11 +30,11 @@ extension Color {
 // Оформление — те же акценты и фоны, что на компьютере (Theme.cs)
 enum Palette {
     static let accentKeys = ["blue", "indigo", "purple", "pink", "red", "orange", "green", "teal"]
-    static let accentNames = ["Синий", "Индиго", "Фиолетовый", "Розовый", "Красный", "Оранжевый", "Зелёный", "Бирюзовый"]
+    static var accentNames: [String] { [tr("Синий", "Blue"), tr("Индиго", "Indigo"), tr("Фиолетовый", "Purple"), tr("Розовый", "Pink"), tr("Красный", "Red"), tr("Оранжевый", "Orange"), tr("Зелёный", "Green"), tr("Бирюзовый", "Teal")] }
     static let accentHex: [UInt32] = [0x0A84FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF453A, 0xFF9F0A, 0x30D158, 0x32ADE6]
 
     static let bgKeys = ["dark", "black", "graphite", "midnight"]
-    static let bgNames = ["Тёмный", "Чёрный", "Графит", "Полночь"]
+    static var bgNames: [String] { [tr("Тёмный", "Dark"), tr("Чёрный", "Black"), tr("Графит", "Graphite"), tr("Полночь", "Midnight")] }
     // верх окна, низ окна, карточка, карточка выше — как на компьютере
     static let bgHex: [[UInt32]] = [
         [0x17171A, 0x0B0B0C, 0x1C1C1E, 0x2C2C2E],
@@ -62,8 +62,7 @@ enum Palette {
 enum Pref {
     static let tabNutrition = "ui.tab.nutrition"
     static let tabSupplements = "ui.tab.supps"
-    static let body3D = "ui.body3d"
-    static let bodyRotate = "ui.body3d.rotate"
+    static let muscleSummary = "ui.muscleSummary"
     static let targets = "ui.targets"
     static let lastResult = "ui.last"
     static let notes = "ui.notes"
@@ -75,7 +74,7 @@ enum Pref {
     static let motionBlur = "ui.blur"
     static let onboarded = "onboarded"
 
-    static let all = [tabNutrition, tabSupplements, body3D, bodyRotate, targets, lastResult, notes,
+    static let all = [tabNutrition, tabSupplements, muscleSummary, targets, lastResult, notes,
                       animations, haptics, glow, weekStrip, celebrate, motionBlur]
 
     static func bool(_ key: String, _ def: Bool = true) -> Bool {
@@ -85,7 +84,7 @@ enum Pref {
 
 // Плавность: все анимации приложения идут через Motion — их можно выключить в настройках
 enum Motion {
-    static var on: Bool { Pref.bool(Pref.animations) }
+    static var on: Bool { Pref.bool(Pref.animations) && !UIAccessibility.isReduceMotionEnabled }
     static var spring: Animation? { on ? .spring(response: 0.42, dampingFraction: 0.82) : nil }
     static var bouncy: Animation? { on ? .spring(response: 0.36, dampingFraction: 0.62) : nil }
     static var smooth: Animation? { on ? .easeInOut(duration: 0.3) : nil }
@@ -311,16 +310,16 @@ struct RestBanner: View {
                     .frame(width: 40, height: 40)
 
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(rest.finished ? "Отдых окончен" : "Отдых")
+                        Text(rest.finished ? tr("Отдых окончен", "Rest is over.") : tr("Отдых", "Rest"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(rest.finished ? "Вперёд!" : timeText)
+                        Text(rest.finished ? tr("Вперёд!", "Come on!") : timeText)
                             .font(.system(size: 22, weight: .bold, design: .rounded))
                             .monospacedDigit()
                     }
                     Spacer(minLength: 8)
                     if rest.running {
-                        Button("+15 с") {
+                        Button(tr("+15 с", "+15 s")) {
                             Haptic.tap()
                             rest.add(15)
                         }

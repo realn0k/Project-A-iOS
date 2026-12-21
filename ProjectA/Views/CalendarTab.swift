@@ -16,14 +16,14 @@ struct CalendarTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Caption("Посещения зала")
-                    Text("Календарь").font(.system(size: 30, weight: .bold))
+                    Caption(tr("Посещения зала", "Gym visits"))
+                    Text(tr("Календарь", "Calendar")).font(.system(size: 30, weight: .bold))
                 }
                 .appear()
                 StatTiles().appear(0.04)
-                Picker("Вид", selection: Binding(get: { yearMode }, set: { v in Motion.run(Motion.spring) { yearMode = v } })) {
-                    Text("Месяц").tag(false)
-                    Text("Год").tag(true)
+                Picker(tr("Вид", "View"), selection: Binding(get: { yearMode }, set: { v in Motion.run(Motion.spring) { yearMode = v } })) {
+                    Text(tr("Месяц", "Month")).tag(false)
+                    Text(tr("Год", "Year")).tag(true)
                 }
                 .pickerStyle(.segmented)
                 .appear(0.08)
@@ -38,8 +38,8 @@ struct CalendarTab: View {
                 }
                 .appear(0.12)
                 Text(yearMode
-                     ? "Зелёные — дни в зале. Нажми на месяц, чтобы открыть его."
-                     : "Нажми на день, чтобы отметить или снять тренировку. Смахни влево или вправо — другой месяц.")
+                     ? tr("Зелёные — дни в зале. Нажми на месяц, чтобы открыть его.", "Green marks gym days. Tap a month to open it.")
+                     : tr("Нажми на день, чтобы отметить или снять тренировку. Смахни влево или вправо — другой месяц.", "Press the day to celebrate or to take off the training, to the left or to the right, another month."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
@@ -67,7 +67,7 @@ struct CalendarTab: View {
                 VStack(spacing: 0) {
                     Text(Days.months[monthIndex] + " " + String(year)).font(.headline)
                         .contentTransition(.numericText())
-                    Text(String(count) + " " + Fmt.plural(count, "тренировка", "тренировки", "тренировок"))
+                    Text(String(count) + " " + Fmt.plural(count, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
@@ -149,8 +149,8 @@ struct CalendarTab: View {
                 navButton("chevron.left") { shiftYear(-1) }
                 Spacer()
                 VStack(spacing: 0) {
-                    Text(String(year) + " год").font(.headline).contentTransition(.numericText())
-                    Text(String(total) + " " + Fmt.plural(total, "тренировка", "тренировки", "тренировок") + " за год")
+                    Text(String(year) + tr(" год", " year")).font(.headline).contentTransition(.numericText())
+                    Text(String(total) + " " + Fmt.plural(total, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")) + tr(" за год", " Year"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
@@ -258,9 +258,9 @@ struct StatTiles: View {
         let week = store.visitsInWeek(Days.weekStart(Date()))
         let planned = (0..<7).filter { !store.planDay($0).isRest }.count
         HStack(spacing: 10) {
-            tile(String(store.visits.count), "всего", "flame.fill", Color.warnOrange)
-            tile(String(week) + (planned > 0 ? "/" + String(planned) : ""), "эта неделя", "calendar", Color.accentColor)
-            tile(String(store.streak), "серия", "bolt.fill", Color.okGreen)
+            tile(String(store.visits.count), tr("всего", "Total"), "flame.fill", Color.warnOrange)
+            tile(String(week) + (planned > 0 ? "/" + String(planned) : ""), tr("эта неделя", "this week"), "calendar", Color.accentColor)
+            tile(String(store.streak), tr("серия", "streak"), "bolt.fill", Color.okGreen)
         }
     }
 

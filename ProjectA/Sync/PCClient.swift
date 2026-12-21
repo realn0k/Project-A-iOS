@@ -135,7 +135,7 @@ enum PCClient {
     static func request(_ host: String, _ path: String, code: String, method: String = "GET",
                         body: Data? = nil, timeout: TimeInterval = 60,
                         contentType: String = "text/plain; charset=utf-8") async throws -> Data {
-        guard let u = url(host, path) else { throw SyncError.message("Неверный адрес компьютера") }
+        guard let u = url(host, path) else { throw SyncError.message(tr("Неверный адрес компьютера", "Computer address incorrect")) }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         req.httpMethod = method
         req.setValue(code, forHTTPHeaderField: "X-ProjectA-Code")
@@ -148,13 +148,13 @@ enum PCClient {
         do {
             result = try await session.data(for: req)
         } catch {
-            throw SyncError.message("Компьютер не отвечает. Проверь, что Project A открыт и вы в одной сети.")
+            throw SyncError.message(tr("Компьютер не отвечает. Проверь, что Project A открыт и вы в одной сети.", "The computer isn't answering, so check that \\\\A is open and you're on the same network."))
         }
         let data = result.0
         let resp = result.1
-        guard let http = resp as? HTTPURLResponse else { throw SyncError.message("Странный ответ компьютера") }
+        guard let http = resp as? HTTPURLResponse else { throw SyncError.message(tr("Странный ответ компьютера", "The strange answer is computer")) }
         if http.statusCode == 401 {
-            throw SyncError.message("Неверный код. Код на компьютере: Настройки → iPhone.")
+            throw SyncError.message(tr("Неверный код. Код на компьютере: Настройки → iPhone.", "The code is wrong. The computer code: The settings \\iPhone."))
         }
         if http.statusCode != 200 {
             let text = String(data: data, encoding: .utf8) ?? ""
@@ -165,7 +165,7 @@ enum PCClient {
 
     static func pull(host: String, code: String) async throws -> String {
         let data = try await request(host, "/pa/data", code: code)
-        guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message("Не удалось прочитать данные") }
+        guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message(tr("Не удалось прочитать данные", "Could not read data")) }
         return text
     }
 
@@ -179,7 +179,7 @@ enum PCClient {
     // своя иконка → компьютер кладёт её в папку проекта iPhone (CustomIcons) для следующей сборки
     static func sendIcon(host: String, code: String, png: Data) async throws -> String {
         let data = try await request(host, "/pa/icon", code: code, method: "POST", body: png, timeout: 60, contentType: "image/png")
-        return String(data: data, encoding: .utf8) ?? "Готово"
+        return String(data: data, encoding: .utf8) ?? tr("Готово", "Done")
     }
 
     // MARK: обновления
@@ -191,7 +191,7 @@ enum PCClient {
         let (data, resp) = try await session.data(for: req)
         guard let http = resp as? HTTPURLResponse else { return nil }
         if http.statusCode == 404 { return nil }
-        if http.statusCode == 401 { throw SyncError.message("Неверный код синхронизации") }
+        if http.statusCode == 401 { throw SyncError.message(tr("Неверный код синхронизации", "Wrong sync code")) }
         guard http.statusCode == 200, let text = String(data: data, encoding: .utf8) else { return nil }
         let kv = keyValues(text)
         guard let v = kv["version"], !v.isEmpty else { return nil }
@@ -216,13 +216,13 @@ enum PCClient {
             .replacingOccurrences(of: "https://github.com/", with: "")
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard clean.contains("/"), let u = URL(string: "https://api.github.com/repos/\(clean)/releases/latest") else {
-            throw SyncError.message("Укажи репозиторий в виде «имя/репозиторий»")
+            throw SyncError.message(tr("Укажи репозиторий в виде «имя/репозиторий»", "Give the \"name/repository\" repository"))
         }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, resp) = try await session.data(for: req)
         guard let http = resp as? HTTPURLResponse else { return nil }
-        if http.statusCode == 404 { throw SyncError.message("На GitHub пока нет сборок (или репозиторий закрытый)") }
+        if http.statusCode == 404 { throw SyncError.message(tr("На GitHub пока нет сборок (или репозиторий закрытый)", "No builds found on GitHub, or the repository is private")) }
         guard http.statusCode == 200 else { throw SyncError.message("GitHub ответил \(http.statusCode)") }
         let rel = try JSONDecoder().decode(GHRelease.self, from: data)
         guard let asset = rel.assets.first(where: { $0.name.lowercased().hasSuffix(".ipa") }) else { return nil }
@@ -242,12 +242,12 @@ enum PCClient {
 
     // скачать .ipa в «Файлы» → Project A → Обновления
     static func download(_ info: UpdateInfo, code: String) async throws -> URL {
-        guard let u = URL(string: info.url) else { throw SyncError.message("Неверная ссылка") }
+        guard let u = URL(string: info.url) else { throw SyncError.message(tr("Неверная ссылка", "Wrong link")) }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 120)
         if info.source == "pc" { req.setValue(code, forHTTPHeaderField: "X-ProjectA-Code") }
         let (tmp, resp) = try await session.download(for: req)
         guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
-            throw SyncError.message("Не удалось скачать обновление")
+            throw SyncError.message(tr("Не удалось скачать обновление", "Unable to download update"))
         }
         let dir = updatesDir()
         let dest = dir.appendingPathComponent("ProjectA-\(info.version)" + (info.build > 0 ? "-b\(info.build)" : "") + ".ipa")

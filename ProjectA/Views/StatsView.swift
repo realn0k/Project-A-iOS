@@ -27,7 +27,7 @@ struct StatsView: View {
         var list: [WeekBar] = []
         for k in stride(from: 7, through: 0, by: -1) {
             let ws = Days.add(start, -7 * k)
-            let label = k == 0 ? "эта" : "\(Days.cal.component(.day, from: ws)).\(String(format: "%02d", Days.cal.component(.month, from: ws)))"
+            let label = k == 0 ? tr("эта", "this") : "\(Days.cal.component(.day, from: ws)).\(String(format: "%02d", Days.cal.component(.month, from: ws)))"
             list.append(WeekBar(id: k, label: label, count: store.visitsInWeek(ws), current: k == 0))
         }
         return list
@@ -78,26 +78,26 @@ struct StatsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Caption("За 8 недель")
-                    Text("Прогресс").font(.system(size: 30, weight: .bold))
+                    Caption(tr("За 8 недель", "Last 8 weeks"))
+                    Text(tr("Прогресс", "Progress")).font(.system(size: 30, weight: .bold))
                 }
                 StatTiles()
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Caption(visitsPeriod == 1 ? "Тренировки по месяцам · " + String(Days.cal.component(.year, from: Date())) : "Тренировки по неделям")
-                    Picker("Период", selection: Binding(get: { visitsPeriod }, set: { v in withAnimation(Motion.smooth) { visitsPeriod = v } })) {
-                        Text("8 недель").tag(0)
-                        Text("Год").tag(1)
+                    Caption(visitsPeriod == 1 ? tr("Тренировки по месяцам · ", "Month training ") + String(Days.cal.component(.year, from: Date())) : tr("Тренировки по неделям", "Weeks of training"))
+                    Picker(tr("Период", "Period"), selection: Binding(get: { visitsPeriod }, set: { v in withAnimation(Motion.smooth) { visitsPeriod = v } })) {
+                        Text(tr("8 недель", "8 weeks")).tag(0)
+                        Text(tr("Год", "Year")).tag(1)
                     }
                     .pickerStyle(.segmented)
                     if visitsPeriod == 1 {
-                        PeriodBars(items: months, color: Color.accentColor, goal: monthGoal, goalLabel: "цель ≈ " + String(Int(monthGoal)))
-                        Text("С начала года: \(yearVisits) · по дням — «Календарь → Год»")
+                        PeriodBars(items: months, color: Color.accentColor, goal: monthGoal, goalLabel: tr("цель ≈ ", "Goal ") + String(Int(monthGoal)))
+                        Text(tr("С начала года: \(yearVisits) · по дням — «Календарь → Год»","Year to date: \(yearVisits) · See Calendar → Year"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
                         Chart(weeks) { w in
-                            BarMark(x: .value("Неделя", w.label), y: .value("Тренировки", w.count))
+                            BarMark(x: .value(tr("Неделя", "Week"), w.label), y: .value(tr("Тренировки", "Workouts"), w.count))
                                 .foregroundStyle(w.current ? Color.accentColor : Color.accentColor.opacity(0.45))
                                 .cornerRadius(5)
                         }
@@ -110,10 +110,10 @@ struct StatsView: View {
                 .card()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Caption("Рост силы")
+                    Caption(tr("Рост силы", "Strength gains"))
                     let list = growth
                     if list.isEmpty {
-                        Text("Отмечай упражнения галочкой и записывай вес × повторы — здесь появится рост по каждому упражнению.")
+                        Text(tr("Отмечай упражнения галочкой и записывай вес × повторы — здесь появится рост по каждому упражнению.", "Note the ticking exercise and record the weight of the replay, and then it will grow for each exercise."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

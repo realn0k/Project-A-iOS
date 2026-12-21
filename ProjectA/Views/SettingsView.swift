@@ -9,6 +9,11 @@ struct SettingsView: View {
     @EnvironmentObject var sync: SyncService
     @EnvironmentObject var lock: LockManager
     @State private var showPrograms = false
+    @AppStorage("startTab") private var startTab = 0
+    @AppStorage("english") private var english = false
+    @AppStorage("lcMode") private var lcMode = false
+    @AppStorage("shareJournal") private var shareJournal = false
+    @State private var progressSheet = false
 
     var body: some View {
         NavigationStack {
@@ -24,7 +29,7 @@ struct SettingsView: View {
                                 .background(Circle().fill(Color.accentColor.gradient))
                                 .foregroundStyle(.white)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(store.userName.isEmpty ? "Профиль" : store.userName).font(.title3.bold())
+                                Text(store.userName.isEmpty ? tr("Профиль", "Profile") : store.userName).font(.title3.bold())
                                 Text(profileLine).font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -32,82 +37,108 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Тренировки") {
+                Section {
+                    Button { progressSheet = true } label: { Label(tr("Прогресс и календарь","Progress and calendar"),systemImage:"chart.bar.fill") }
+                        .sheet(isPresented:$progressSheet) { ProgressTab() }
+                }
+                Section {
+                    Picker("Язык / Language",selection:$english) {
+                        Text("Русский").tag(false)
+                        Text("English").tag(true)
+                    }
+                    Picker(tr("Экран при запуске","Start screen"),selection:$startTab) {
+                        Text(tr("Тренировка","Workout")).tag(0)
+                        Text(tr("Задачи","Tasks")).tag(5)
+                        Text(tr("Питание","Nutrition")).tag(1)
+                        Text(tr("Добавки","Supplements")).tag(2)
+                    }
+                    Toggle("LiveContainer",isOn:$lcMode)
+                } header: { Text(tr("Приложение","App")) } footer: {
+                    Text(tr("Режим LiveContainer использует код вместо Face ID и отключает смену иконки и системные виджеты.","LiveContainer mode uses your PIN instead of Face ID and disables icon changes and system widgets."))
+                }
+                Section(tr("Конфиденциальность","Privacy")) {
+                    Toggle(tr("Отправлять дневник на ПК без шифрования","Send journal to PC without encryption"),isOn:$shareJournal)
+                        .onChange(of:shareJournal) { _,on in
+                            if on { store.write(DayBook.file,store.book.lines) }
+                        }
+                }
+
+                Section(tr("Тренировки", "Workouts")) {
                     Button {
                         showPrograms = true
                     } label: {
-                        row("Программы", "list.bullet.rectangle.portrait.fill", .blue, value: store.programName)
+                        row(tr("Программы", "Programs"), "list.bullet.rectangle.portrait.fill", .blue, value: store.programName)
                     }
                     NavigationLink {
                         ExerciseLibraryView()
                     } label: {
-                        row("Справочник упражнений", "book.fill", .orange, value: String(store.library.count))
+                        row(tr("Справочник упражнений", "Exercise library"), "book.fill", .orange, value: String(store.library.count))
                     }
                     NavigationLink {
                         TrainingSettingsView()
                     } label: {
-                        row("Тренировка и таймер", "timer", .green)
+                        row(tr("Тренировка и таймер", "Workout and timer"), "timer", .green)
                     }
                 }
 
-                Section("Питание и напоминания") {
+                Section(tr("Питание и напоминания", "Nutrition and reminders")) {
                     NavigationLink {
                         NutritionSettingsView()
                     } label: {
-                        row("Нормы питания", "fork.knife", .green)
+                        row(tr("Нормы питания", "Nutrition targets"), "fork.knife", .green)
                     }
                     NavigationLink {
                         RemindersView()
                     } label: {
-                        row("Напоминания", "bell.badge.fill", .red, value: store.remindOn ? "вкл" : "выкл")
+                        row(tr("Напоминания", "Reminders"), "bell.badge.fill", .red, value: store.remindOn ? tr("вкл", "on") : tr("выкл", "off"))
                     }
                 }
 
-                Section("Оформление и защита") {
+                Section(tr("Оформление и защита", "Appearance and security")) {
                     NavigationLink {
                         FeaturesView()
                     } label: {
-                        row("Функции", "switch.2", .pink)
+                        row(tr("Функции", "Features"), "switch.2", .pink)
                     }
                     NavigationLink {
                         AppearanceView()
                     } label: {
-                        row("Оформление", "paintpalette.fill", .purple, value: Palette.accentNames[Palette.accentIndex])
+                        row(tr("Оформление", "Appearance"), "paintpalette.fill", .purple, value: Palette.accentNames[Palette.accentIndex])
                     }
                     NavigationLink {
                         IconPickerView()
                     } label: {
-                        row("Иконка приложения", "app.badge.fill", .indigo)
+                        row(tr("Иконка приложения", "App icon"), "app.badge.fill", .indigo)
                     }
                     NavigationLink {
                         SecuritySettingsView()
                     } label: {
-                        row("Код-пароль", "lock.fill", .gray, value: lock.enabled ? "вкл" : "выкл")
+                        row(tr("Код-пароль", "Passcode"), "lock.fill", .gray, value: lock.enabled ? tr("вкл", "on") : tr("выкл", "off"))
                     }
                 }
 
-                Section("Данные") {
+                Section(tr("Данные", "Data")) {
                     NavigationLink {
                         SyncView()
                     } label: {
-                        row("Компьютер и обновления", "arrow.triangle.2.circlepath", .teal, value: syncValue)
+                        row(tr("Компьютер и обновления", "Computer and updates"), "arrow.triangle.2.circlepath", .teal, value: syncValue)
                             .symbolEffect(.pulse, isActive: sync.autoBusy)
                     }
                     NavigationLink {
                         DataView()
                     } label: {
-                        row("Резервная копия и сброс", "externaldrive.fill", .brown)
+                        row(tr("Резервная копия и сброс", "Backup and reset"), "externaldrive.fill", .brown)
                     }
                 }
 
                 Section {
-                    LabeledContent("Версия", value: AppInfo.label)
+                    LabeledContent(tr("Версия", "Version"), value: AppInfo.label)
                 } footer: {
-                    Text("Project A для iPhone 13 · iOS 17+. Те же данные, что на компьютере: автосинхронизация по Wi-Fi, режиму модема (USB, Bluetooth) или файлом.")
+                    Text(tr("Project A для iPhone 13 · iOS 17+. Те же данные, что на компьютере: автосинхронизация по Wi-Fi, режиму модема (USB, Bluetooth) или файлом.", "Project A for iPhone · iOS 17+. Sync over Wi-Fi, Personal Hotspot (USB, Bluetooth) or by file."))
                 }
             }
             .themedList()
-            .navigationTitle("Ещё")
+            .navigationTitle(tr("Ещё", "More"))
             .sheet(isPresented: $showPrograms) {
                 ProgramsView()
                     .environmentObject(store)
@@ -124,15 +155,15 @@ struct SettingsView: View {
         var parts: [String] = []
         if !store.goal.isEmpty { parts.append(Names.goal(store.goal)) }
         if !store.level.isEmpty { parts.append(Names.level(store.level)) }
-        if store.bodyWeight > 0 { parts.append(Fmt.show(store.bodyWeight) + " кг") }
-        return parts.isEmpty ? "Заполни, чтобы считать нормы" : parts.joined(separator: " · ")
+        if store.bodyWeight > 0 { parts.append(Fmt.show(store.bodyWeight) + tr(" кг", " kg")) }
+        return parts.isEmpty ? tr("Заполни, чтобы считать нормы", "Fill it up to count the standards.") : parts.joined(separator: " · ")
     }
 
     private var syncValue: String {
-        if sync.autoBusy { return "синхронизация…" }
-        if !store.changedFiles.isEmpty { return sync.autoOn ? "отправляю…" : "есть изменения" }
-        if sync.autoOn && sync.online { return "авто" }
-        return sync.online ? "на связи" : ""
+        if sync.autoBusy { return tr("синхронизация…", "Synchronization...") }
+        if !store.changedFiles.isEmpty { return sync.autoOn ? tr("отправляю…", "I'm sending...") : tr("есть изменения", "There are changes.") }
+        if sync.autoOn && sync.online { return tr("авто", "auto") }
+        return sync.online ? tr("на связи", "Communications") : ""
     }
 
     private func row(_ title: String, _ icon: String, _ color: Color, value: String = "") -> some View {
@@ -169,50 +200,50 @@ struct ProfileView: View {
 
     var body: some View {
         Form {
-            Section("О себе") {
-                TextField("Имя", text: $name)
-                Picker("Пол", selection: $sex) {
+            Section(tr("О себе", "About you")) {
+                TextField(tr("Имя", "Name"), text: $name)
+                Picker(tr("Пол", "Sex"), selection: $sex) {
                     Text("—").tag("")
-                    Text("Мужской").tag("m")
-                    Text("Женский").tag("f")
+                    Text(tr("Мужской", "Male")).tag("m")
+                    Text(tr("Женский", "Female")).tag("f")
                 }
-                numberRow("Возраст", $age, "лет", .numberPad)
-                numberRow("Вес", $weight, "кг", .decimalPad)
-                numberRow("Рост", $height, "см", .decimalPad)
+                numberRow(tr("Возраст", "Age"), $age, tr("лет", "years"), .numberPad)
+                numberRow(tr("Вес", "Weight"), $weight, tr("кг", "kg"), .decimalPad)
+                numberRow(tr("Рост", "Height"), $height, tr("см", "cm"), .decimalPad)
             }
-            Section("Цель и опыт") {
-                Picker("Цель", selection: $goal) {
+            Section(tr("Цель и опыт", "Goal and experience")) {
+                Picker(tr("Цель", "Goal"), selection: $goal) {
                     Text("—").tag("")
                     ForEach(Names.goalKeys, id: \.self) { Text(Names.goal($0)).tag($0) }
                 }
-                Picker("Опыт", selection: $level) {
+                Picker(tr("Опыт", "Experience"), selection: $level) {
                     Text("—").tag("")
                     ForEach(Names.levelKeys, id: \.self) { Text(Names.level($0)).tag($0) }
                 }
             }
             Section {
-                Toggle("Своё значение", isOn: $customPerKg)
+                Toggle(tr("Своё значение", "Custom value"), isOn: $customPerKg)
                 if customPerKg {
                     Stepper(value: $perKg, in: 1.0...3.0, step: 0.1) {
-                        Text(Fmt.show(perKg) + " г на 1 кг")
+                        Text(Fmt.show(perKg) + tr(" г на 1 кг", " g/ 1 kg"))
                     }
                 }
-                LabeledContent("Дневная норма", value: proteinText)
+                LabeledContent(tr("Дневная норма", "Daytime"), value: proteinText)
             } header: {
-                Text("Белок")
+                Text(tr("Белок", "Protein"))
             } footer: {
-                Text("Рекомендация для тебя: " + Fmt.show(recommended) + " г на 1 кг — по цели, полу и возрасту.")
+                Text(tr("Рекомендация для тебя: ", "Recommendation for you: ") + Fmt.show(recommended) + tr(" г на 1 кг — по цели, полу и возрасту.", " g per kg based on goal, sex and age."))
             }
             Section {
                 Text(bmiText).foregroundStyle(.secondary)
             }
         }
         .themedList()
-        .navigationTitle("Профиль")
+        .navigationTitle(tr("Профиль", "Profile"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Сохранить") { save() }.bold()
+                Button(tr("Сохранить", "Save")) { save() }.bold()
             }
         }
         .onAppear(perform: load)
@@ -234,15 +265,15 @@ struct ProfileView: View {
     private var recommended: Double { DataStore.recommendPerKg(sex: sex, age: Int(age) ?? 0, goal: goal) }
     private var proteinText: String {
         let k = customPerKg ? perKg : recommended
-        return w > 0 ? Fmt.whole(w * k) + " г в день" : "укажи вес"
+        return w > 0 ? Fmt.whole(w * k) + tr(" г в день", " g/day") : tr("укажи вес", "Show me the weight.")
     }
 
     private var bmiText: String {
         let h = (Fmt.parse(height) ?? 0) / 100
-        guard w > 0, h > 0 else { return "Введи вес и рост — посчитаю индекс массы тела." }
+        guard w > 0, h > 0 else { return tr("Введи вес и рост — посчитаю индекс массы тела.", "Enter weight and height, I'll calculate the body weight index.") }
         let b = w / (h * h)
-        let label = b < 18.5 ? "ниже нормы" : (b < 25 ? "норма" : (b < 30 ? "выше нормы" : "ожирение"))
-        return "ИМТ " + Fmt.show(b) + " — " + label
+        let label = b < 18.5 ? tr("ниже нормы", "below standard") : (b < 25 ? tr("норма", "target") : (b < 30 ? tr("выше нормы", "above") : tr("ожирение", "Obesity")))
+        return tr("ИМТ ", "BMI ") + Fmt.show(b) + " — " + label
     }
 
     private func load() {
@@ -289,7 +320,7 @@ struct AppearanceView: View {
 
     var body: some View {
         Form {
-            Section("Акцент") {
+            Section(tr("Акцент", "Focus")) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 16) {
                     ForEach(Palette.accentKeys.indices, id: \.self) { i in
                         Button {
@@ -340,13 +371,13 @@ struct AppearanceView: View {
                     }
                 }
             } header: {
-                Text("Фон")
+                Text(tr("Фон", "Background"))
             } footer: {
-                Text("Те же темы, что на компьютере — после синхронизации совпадут.")
+                Text(tr("Те же темы, что на компьютере — после синхронизации совпадут.", "The same topics that are on the computer will match after sync."))
             }
         }
         .themedList()
-        .navigationTitle("Оформление")
+        .navigationTitle(tr("Оформление", "Appearance"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -354,6 +385,8 @@ struct AppearanceView: View {
 // MARK: - Напоминания
 
 struct RemindersView: View {
+    @AppStorage("quietHours") private var quietHours = 0
+    @AppStorage("privateTasks") private var privateTasks = false
     @EnvironmentObject var store: DataStore
     @State private var status: UNAuthorizationStatus = .notDetermined
 
@@ -361,37 +394,48 @@ struct RemindersView: View {
         Form {
             if status == .denied {
                 Section {
-                    Label("Уведомления выключены в настройках iPhone", systemImage: "bell.slash.fill")
+                    Label(tr("Уведомления выключены в настройках iPhone", "Notifications are off in iPhone settings"), systemImage: "bell.slash.fill")
                         .foregroundStyle(Color.warnOrange)
-                    Button("Открыть настройки iPhone") {
+                    Button(tr("Открыть настройки iPhone", "Open iPhone settings")) {
                         if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
                     }
                 }
             }
             Section {
-                Toggle("Напоминания", isOn: Binding(get: { store.remindOn }, set: { store.setProfile([("remind", $0 ? "1" : "0")]) }))
+                Toggle(tr("Напоминания", "Reminders"), isOn: Binding(get: { store.remindOn }, set: { store.setProfile([("remind", $0 ? "1" : "0")]) }))
             } footer: {
-                Text("Добавки, тренировка и питание. Приходят, даже когда приложение закрыто.")
+                Text(tr("Добавки, тренировка и питание. Приходят, даже когда приложение закрыто.", "Tasks, supplements, workouts and nutrition."))
             }
             if store.remindOn {
                 Section {
-                    Toggle("Цели на тренировку", isOn: Binding(get: { store.remindWorkout }, set: { store.setProfile([("remindWorkout", $0 ? "1" : "0")]) }))
+                    Picker(selection:$quietHours) {
+                        Text(tr("Выкл","Off")).tag(0)
+                        Text("22:00 – 08:00").tag(1)
+                        Text("23:00 – 07:00").tag(2)
+                        Text("21:00 – 09:00").tag(3)
+                    } label: { Label(tr("Тихие часы","Quiet hours"),systemImage:"moon.stars.fill") }
+                    .onChange(of:quietHours) { _,_ in Reminders.reschedule(store) }
+                } footer: {
+                    Text(tr("В это время пропускаем плановые уведомления. Таймеры продолжают работать.","Scheduled reminders are skipped during quiet hours. Active timers still ring."))
+                }
+                Section {
+                    Toggle(tr("Цели на тренировку", "Targets for training"), isOn: Binding(get: { store.remindWorkout }, set: { store.setProfile([("remindWorkout", $0 ? "1" : "0")]) }))
                     if store.remindWorkout {
-                        DatePicker("Во сколько", selection: Binding(get: { Days.timeDate(store.workoutTime) },
+                        DatePicker(tr("Во сколько", "What time?"), selection: Binding(get: { Days.timeDate(store.workoutTime) },
                                                                     set: { store.setProfile([("workoutTime", Days.timeString($0))]) }),
                                    displayedComponents: .hourAndMinute)
                     }
                 } header: {
-                    Text("Тренировка")
+                    Text(tr("Тренировка", "Workout"))
                 } footer: {
-                    Text("В день тренировки: что сегодня делать и где прибавить вес или повторы.")
+                    Text(tr("В день тренировки: что сегодня делать и где прибавить вес или повторы.", "On the day of training, what to do today and where to add weight or re-play."))
                 }
 
                 Section {
-                    Toggle("Добрать норму", isOn: Binding(get: { store.remindNutr }, set: { store.setProfile([("remindNutr", $0 ? "1" : "0")]) }))
+                    Toggle(tr("Добрать норму", "Reach target"), isOn: Binding(get: { store.remindNutr }, set: { store.setProfile([("remindNutr", $0 ? "1" : "0")]) }))
                     if store.remindNutr {
                         ForEach(store.remindNutrTimes.indices, id: \.self) { i in
-                            DatePicker("Проверка \(i + 1)", selection: nutrTimeBinding(i), displayedComponents: .hourAndMinute)
+                            DatePicker(tr("Проверка \(i + 1)","Check \(i + 1)"), selection: nutrTimeBinding(i), displayedComponents: .hourAndMinute)
                         }
                         .onDelete { offsets in
                             var list = store.remindNutrTimes
@@ -407,7 +451,7 @@ struct RemindersView: View {
                                 }
                                 store.setProfile([("remindNutrTimes", list.sorted().joined(separator: ","))])
                             } label: {
-                                Label("Добавить время", systemImage: "plus.circle")
+                                Label(tr("Добавить время", "Add Time"), systemImage: "plus.circle")
                             }
                         }
                         ForEach(store.trackedList.filter { !Nutr.isLimit[$0] }, id: \.self) { n in
@@ -415,16 +459,22 @@ struct RemindersView: View {
                         }
                     }
                 } header: {
-                    Text("Питание")
+                    Text(tr("Питание", "Nutrition"))
                 } footer: {
-                    Text("Напомню, если к этому времени не добрал выбранное. Смахни время влево, чтобы удалить.")
+                    Text(tr("Напомню, если к этому времени не добрал выбранное. Смахни время влево, чтобы удалить.", "Get a reminder if you are below target by this time. Swipe left to remove a time."))
                 }
 
                 Section {
-                    let count = store.supplements.filter { $0.remind && $0.active }.count
-                    LabeledContent("Добавки с напоминанием", value: String(count))
+                    Toggle(tr("Скрывать названия задач","Hide task names"),isOn:$privateTasks)
+                        .onChange(of:privateTasks) { _,_ in Reminders.reschedule(store) }
                 } footer: {
-                    Text("Время и напоминание для каждой добавки — во вкладке «Добавки», в настройке добавки.")
+                    Text(tr("Укажите время в задаче. Выполненные задачи пропускаются. Напоминания на одно время объединяются.","Set a time in each task. Completed tasks are skipped. Tasks due together share one reminder."))
+                }
+                Section {
+                    let count = store.supplements.filter { $0.remind && $0.active }.count
+                    LabeledContent(tr("Добавки с напоминанием", "Supplements with reminders"), value: String(count))
+                } footer: {
+                    Text(tr("Время и напоминание для каждой добавки — во вкладке «Добавки», в настройке добавки.", "Edit reminder times in the Supplements tab."))
                 }
             }
             Section {
@@ -432,12 +482,12 @@ struct RemindersView: View {
                     RestTimer.askPermission()
                     Reminders.test()
                 } label: {
-                    Label("Проверить уведомление", systemImage: "bell.and.waves.left.and.right")
+                    Label(tr("Проверить уведомление", "Test notification"), systemImage: "bell.and.waves.left.and.right")
                 }
             }
         }
         .themedList()
-        .navigationTitle("Напоминания")
+        .navigationTitle(tr("Напоминания", "Reminders"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             Reminders.status { status = $0 }
@@ -474,26 +524,26 @@ struct TrainingSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Таймер отдыха", selection: $restSeconds) {
-                    Text("1 мин").tag(60)
-                    Text("1,5 мин").tag(90)
-                    Text("2 мин").tag(120)
-                    Text("3 мин").tag(180)
+                Picker(tr("Таймер отдыха", "Rest timer"), selection: $restSeconds) {
+                    Text(tr("1 мин", "1 min")).tag(60)
+                    Text(tr("1,5 мин", "1.5 min")).tag(90)
+                    Text(tr("2 мин", "2 min")).tag(120)
+                    Text(tr("3 мин", "3 minutes")).tag(180)
                 }
-                Toggle("Таймер после галочки", isOn: $restAuto)
+                Toggle(tr("Таймер после галочки", "Timer after tick"), isOn: $restAuto)
             } header: {
-                Text("Отдых между подходами")
+                Text(tr("Отдых между подходами", "Rest between sets"))
             } footer: {
-                Text("Когда таймер закончится, придёт уведомление — даже если телефон заблокирован.")
+                Text(tr("Когда таймер закончится, придёт уведомление — даже если телефон заблокирован.", "When the timer is over, the notice will come, even if the phone is blocked."))
             }
             Section {
-                Toggle("Спрашивать вес и повторы", isOn: $askLog)
+                Toggle(tr("Спрашивать вес и повторы", "Asking weight and repetition"), isOn: $askLog)
             } footer: {
-                Text("После галочки откроется запись подхода — по ней считаются цели: +1–2 повтора или +2,5–5 кг.")
+                Text(tr("После галочки откроется запись подхода — по ней считаются цели: +1–2 повтора или +2,5–5 кг.", "The entry will open the entry for the set, which is defined as the objectives: +1–2 repeat or +2.5–5 kg."))
             }
         }
         .themedList()
-        .navigationTitle("Тренировка")
+        .navigationTitle(tr("Тренировка", "Workout"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -526,22 +576,22 @@ struct DataView: View {
                 Button {
                     backupURL = makeBackup()
                 } label: {
-                    Label("Сохранить копию", systemImage: "square.and.arrow.down")
+                    Label(tr("Сохранить копию", "Save backup"), systemImage: "square.and.arrow.down")
                 }
                 if let u = backupURL {
                     ShareLink(item: u) {
-                        Label("Отправить «\(u.lastPathComponent)»", systemImage: "square.and.arrow.up")
+                        Label(tr("Отправить «\(u.lastPathComponent)»","Share “\(u.lastPathComponent)”"), systemImage: "square.and.arrow.up")
                     }
                 }
                 Button {
                     importing = true
                 } label: {
-                    Label("Восстановить из копии…", systemImage: "clock.arrow.circlepath")
+                    Label(tr("Восстановить из копии…", "Re-establish from the copy..."), systemImage: "clock.arrow.circlepath")
                 }
             } header: {
-                Text("Резервная копия")
+                Text(tr("Резервная копия", "Backup"))
             } footer: {
-                Text("Копия — один файл .pab со всеми данными. Его же понимает компьютер («Восстановить из копии»).")
+                Text(tr("Копия — один файл .pab со всеми данными. Его же понимает компьютер («Восстановить из копии»).", "A copy is one file.pab with all the data. It is understood by the computer (Reset from the copy)."))
             }
 
             if !message.isEmpty {
@@ -551,56 +601,56 @@ struct DataView: View {
             }
 
             Section {
-                Toggle("Питание", isOn: $food)
-                Toggle("Добавки и отметки", isOn: $supps)
-                Toggle("Тренировки, веса, вес тела", isOn: $training)
-                Toggle("Программы", isOn: $programs)
-                Toggle("Профиль и настройки", isOn: $profile)
-                Button("Сбросить выбранное", role: .destructive) { confirmReset = true }
+                Toggle(tr("Питание", "Nutrition"), isOn: $food)
+                Toggle(tr("Добавки и отметки", "Added and marked"), isOn: $supps)
+                Toggle(tr("Тренировки, веса, вес тела", "Training, weight, weight of body"), isOn: $training)
+                Toggle(tr("Программы", "Programs"), isOn: $programs)
+                Toggle(tr("Профиль и настройки", "Profiles and settings"), isOn: $profile)
+                Button(tr("Сбросить выбранное", "Dissettle Selected"), role: .destructive) { confirmReset = true }
                     .disabled(!(food || supps || training || programs || profile))
             } header: {
-                Text("Сброс данных")
+                Text(tr("Сброс данных", "Reset data"))
             } footer: {
-                Text("Выбери, что обнулить на iPhone. Остальное останется. Если потом отправить данные на компьютер, сброс перейдёт и туда — компьютер сделает копию перед изменением.")
+                Text(tr("Выбери, что обнулить на iPhone. Остальное останется. Если потом отправить данные на компьютер, сброс перейдёт и туда — компьютер сделает копию перед изменением.", "Select data to reset. Other data stays on the phone. Syncing may apply the reset to your computer after it creates a backup."))
             }
 
             Section {
                 Button(role: .destructive) {
                     confirmWipe = true
                 } label: {
-                    Label("Сбросить приложение полностью", systemImage: "trash.fill")
+                    Label(tr("Сбросить приложение полностью", "Disable the application completely"), systemImage: "trash.fill")
                 }
             } footer: {
-                Text("Удалит с iPhone все данные, программы, настройки, код-пароль, связь с компьютером и иконку — приложение станет как новое. Данные на компьютере не тронет. Перед сбросом можно сохранить копию выше.")
+                Text(tr("Удалит с iPhone все данные, программы, настройки, код-пароль, связь с компьютером и иконку — приложение станет как новое. Данные на компьютере не тронет. Перед сбросом можно сохранить копию выше.", "This removes all data, programs, settings, passcode, computer connection and custom icon from this iPhone. Computer data stays intact. You can save a backup first."))
             }
         }
         .themedList()
-        .navigationTitle("Данные")
+        .navigationTitle(tr("Данные", "Data"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $importing, allowedContentTypes: [DataView.dataType, .data, .plainText]) { result in
             if case .success(let url) = result { restoreURL = url }
         }
-        .alert("Восстановить из копии?", isPresented: restoreBinding) {
-            Button("Восстановить", role: .destructive) {
+        .alert(tr("Восстановить из копии?", "Re-establish it from the copy?"), isPresented: restoreBinding) {
+            Button(tr("Восстановить", "Restore"), role: .destructive) {
                 if let u = restoreURL { restore(u) }
                 restoreURL = nil
             }
-            Button("Отмена", role: .cancel) { restoreURL = nil }
+            Button(tr("Отмена", "Cancel"), role: .cancel) { restoreURL = nil }
         } message: {
-            Text("Текущие данные на iPhone будут заменены данными из файла.")
+            Text(tr("Текущие данные на iPhone будут заменены данными из файла.", "The current iPhone data will be replaced by the file data."))
         }
-        .confirmationDialog("Сбросить приложение полностью?", isPresented: $confirmWipe, titleVisibility: .visible) {
-            Button("Стереть всё на iPhone", role: .destructive) {
+        .confirmationDialog(tr("Сбросить приложение полностью?", "Drop the app completely?"), isPresented: $confirmWipe, titleVisibility: .visible) {
+            Button(tr("Стереть всё на iPhone", "Wipe everything on iPhone"), role: .destructive) {
                 Haptic.done()
                 dismiss()
                 AppReset.run(store: store, sync: sync, lock: lock, rest: rest)
             }
-            Button("Отмена", role: .cancel) {}
+            Button(tr("Отмена", "Cancel"), role: .cancel) {}
         } message: {
-            Text("Это нельзя отменить. На компьютере всё останется.")
+            Text(tr("Это нельзя отменить. На компьютере всё останется.", "You can't cancel it."))
         }
-        .confirmationDialog("Точно сбросить?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Сбросить", role: .destructive) {
+        .confirmationDialog(tr("Точно сбросить?", "You sure you want to drop it?"), isPresented: $confirmReset, titleVisibility: .visible) {
+            Button(tr("Сбросить", "Reset"), role: .destructive) {
                 store.resetParts(food: food, supps: supps, training: training, programs: programs, profile: profile)
                 if programs {
                     // программы сброшены — сразу предложить собрать новую
@@ -613,10 +663,10 @@ struct DataView: View {
                 training = false
                 programs = false
                 profile = false
-                message = "Готово — выбранное сброшено"
+                message = tr("Готово — выбранное сброшено", "Ready — The Selected Dropped")
                 Haptic.done()
             }
-            Button("Отмена", role: .cancel) {}
+            Button(tr("Отмена", "Cancel"), role: .cancel) {}
         }
     }
 
@@ -628,10 +678,10 @@ struct DataView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectA-копия-\(Days.key(Date())).pab")
         do {
             try store.makeFullBundle(device: "iPhone").write(to: url, atomically: true, encoding: .utf8)
-            message = "Копия готова — отправь её себе или сохрани в «Файлы»"
+            message = tr("Копия готова — отправь её себе или сохрани в «Файлы»", "Copy ready, send it to yourself or save it in the Files.")
             return url
         } catch {
-            message = "Не удалось сохранить: " + error.localizedDescription
+            message = tr("Не удалось сохранить: ", "Unable to save: ") + error.localizedDescription
             return nil
         }
     }
@@ -641,9 +691,9 @@ struct DataView: View {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
-            guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message("Файл не читается") }
+            guard let text = String(data: data, encoding: .utf8) else { throw SyncError.message(tr("Файл не читается", "File not read")) }
             try store.applyBundle(text)
-            message = "Данные восстановлены"
+            message = tr("Данные восстановлены", "Data restored")
             Haptic.done()
         } catch {
             message = error.localizedDescription

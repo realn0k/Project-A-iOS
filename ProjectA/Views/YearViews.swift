@@ -168,12 +168,12 @@ struct PeriodBars: View {
     var body: some View {
         Chart {
             ForEach(items) { it in
-                BarMark(x: .value("Период", it.label), y: .value("Значение", it.value))
+                BarMark(x: .value(tr("Период", "Period"), it.label), y: .value(tr("Значение", "Value"), it.value))
                     .foregroundStyle(barColor(it))
                     .cornerRadius(items.count > 14 ? 2 : 5)
             }
             if goal > 0 {
-                RuleMark(y: .value("Норма", goal))
+                RuleMark(y: .value(tr("Норма", "Target"), goal))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .foregroundStyle(Color.white.opacity(0.4))
                     .annotation(position: .top, alignment: .trailing) {
@@ -222,13 +222,13 @@ struct NutritionHistoryCard: View {
         let limit = Nutr.isLimit[n]
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Caption(period == 2 ? "За год · " + String(year) : (period == 1 ? "Последние 30 дней" : "Последние 7 дней"))
+                Caption(period == 2 ? tr("За год · ", "Year ") + String(year) : (period == 1 ? tr("Последние 30 дней", "The last 30 days") : tr("Последние 7 дней", "The last 7 days")))
                 Spacer()
             }
-            Picker("Период", selection: Binding(get: { period }, set: { v in withAnimation(Motion.smooth) { period = v } })) {
-                Text("Неделя").tag(0)
-                Text("Месяц").tag(1)
-                Text("Год").tag(2)
+            Picker(tr("Период", "Period"), selection: Binding(get: { period }, set: { v in withAnimation(Motion.smooth) { period = v } })) {
+                Text(tr("Неделя", "Week")).tag(0)
+                Text(tr("Месяц", "Month")).tag(1)
+                Text(tr("Год", "Year")).tag(2)
             }
             .pickerStyle(.segmented)
             if tracked.count > 1 {
@@ -247,13 +247,13 @@ struct NutritionHistoryCard: View {
                 }
             }
             PeriodBars(items: bars, color: color, goal: goal,
-                       goalLabel: goal > 0 ? (limit ? "лимит " : "норма ") + Fmt.show(goal) : "", limit: limit)
+                       goalLabel: goal > 0 ? (limit ? tr("лимит ", "limit ") : tr("норма ", "target ")) + Fmt.show(goal) : "", limit: limit)
             if period == 2 {
-                Text("Среднее за день по месяцам — только дни с записями.")
+                Text(tr("Среднее за день по месяцам — только дни с записями.", "The average daily by month is only days with notes."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 HStack {
-                    Caption(Nutr.titles[n] + " по дням")
+                    Caption(Nutr.titles[n] + tr(" по дням", " by day"))
                     Spacer()
                     YearNav(year: $year)
                 }
@@ -274,7 +274,7 @@ struct NutritionHistoryCard: View {
                         period = 1
                     }
                 }, refresh: store.revision * 10 + n)
-                Text(goal > 0 ? "Чем ярче день, тем ближе к норме. Нажми на месяц — откроется он." : "Отмечены дни с записями.")
+                Text(goal > 0 ? tr("Чем ярче день, тем ближе к норме. Нажми на месяц — откроется он.", "The brighter the day, the closer to normal, press for a month, it will open.") : tr("Отмечены дни с записями.", "Days marked with records."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -353,7 +353,7 @@ struct NutritionHistoryCard: View {
 }
 
 enum YearLabels {
-    static let month = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
+    static var month: [String] { [tr("янв", "Jan"), tr("фев", "Feb"), tr("мар", "Mar"), tr("апр", "Apr"), tr("май", "May"), tr("июн", "Jun"), tr("июл", "Jul"), tr("авг", "Aug"), tr("сен", "Sep"), tr("окт", "Oct"), tr("ноя", "Nov"), tr("дек", "Dec")] }
 }
 
 // MARK: - Добавки за год
@@ -366,7 +366,7 @@ struct SupplementsYearCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Caption("Добавки за год")
+                Caption(tr("Добавки за год", "Supplements this year"))
                 Spacer()
                 YearNav(year: $year)
             }
@@ -388,7 +388,7 @@ struct SupplementsYearCard: View {
                 let last = Days.add(Days.cal.date(byAdding: .month, value: 1, to: first) ?? first, -1)
                 withAnimation(Motion.smooth) { date = min(last, Days.today) }
             }, refresh: store.revision)
-            Text("Яркий день — всё принято, тусклый — часть. Цифра у месяца — дни, когда принято всё.")
+            Text(tr("Яркий день — всё принято, тусклый — часть. Цифра у месяца — дни, когда принято всё.", "A bright day is all taken, a dull part is taken, a month's number is the days when everything is taken."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

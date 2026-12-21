@@ -16,7 +16,7 @@ struct ExerciseLibraryView: View {
     static func matches(_ e: LibraryExercise, _ q: String) -> Bool {
         let t = q.trimmingCharacters(in: .whitespaces)
         if t.isEmpty { return true }
-        if e.name.localizedCaseInsensitiveContains(t) || e.group.localizedCaseInsensitiveContains(t) { return true }
+        if e.displayTitle.localizedCaseInsensitiveContains(t) || localizedContent(e.group).localizedCaseInsensitiveContains(t) { return true }
         if e.equip.localizedCaseInsensitiveContains(t) { return true }
         return (e.primary + e.secondary).contains { $0.localizedCaseInsensitiveContains(t) }
     }
@@ -30,7 +30,7 @@ struct ExerciseLibraryView: View {
                         Button {
                             group = ""
                         } label: {
-                            Chip(text: "Все", selected: group.isEmpty)
+                            Chip(text: tr("Все", "All"), selected: group.isEmpty)
                         }
                         .buttonStyle(.plain)
                         if !store.customExercises.isEmpty {
@@ -38,7 +38,7 @@ struct ExerciseLibraryView: View {
                                 Haptic.tap()
                                 group = "my"
                             } label: {
-                                Chip(text: "Свои", selected: group == "my")
+                                Chip(text: tr("Свои", "Custom"), selected: group == "my")
                             }
                             .buttonStyle(.plain)
                         }
@@ -54,11 +54,11 @@ struct ExerciseLibraryView: View {
                     }
                 }
             } footer: {
-                Text("\(store.library.count) упражнений: для чего нужны, как делать и какие мышцы работают")
+                Text(tr("\(store.library.count) упражнений: для чего нужны, как делать и какие мышцы работают","\(store.library.count) exercises with instructions and target muscles"))
             }
             let mine = store.customExercises.filter { ExerciseLibraryView.matches($0, query) }
             if (group.isEmpty || group == "my") && !mine.isEmpty {
-                Section("Свои упражнения") {
+                Section(tr("Свои упражнения", "Custom exercises")) {
                     ForEach(mine, id: \.id) { e in
                         NavigationLink {
                             ExerciseInfoView(id: e.id)
@@ -73,7 +73,7 @@ struct ExerciseLibraryView: View {
                     Haptic.tap()
                     creating = true
                 } label: {
-                    Label("Создать своё упражнение", systemImage: "plus.circle.fill")
+                    Label(tr("Создать своё упражнение", "Create Your Exercise"), systemImage: "plus.circle.fill")
                 }
             }
             ForEach(groups.filter { (group.isEmpty || $0 == group) && group != "my" }, id: \.self) { g in
@@ -92,8 +92,8 @@ struct ExerciseLibraryView: View {
             }
         }
         .themedList()
-        .searchable(text: $query, prompt: "Название, мышца или инвентарь")
-        .navigationTitle("Упражнения")
+        .searchable(text: $query, prompt: tr("Название, мышца или инвентарь", "Name, muscle or equipment"))
+        .navigationTitle(tr("Упражнения", "Exercises"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -101,7 +101,7 @@ struct ExerciseLibraryView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Своё упражнение")
+                .accessibilityLabel(tr("Своё упражнение","Custom exercise"))
             }
         }
         .sheet(isPresented: $creating) {
@@ -123,7 +123,7 @@ struct ExerciseLibraryRow: View {
 
     private var rowText: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(e.name).foregroundStyle(Color.primary)
+            Text(e.displayTitle).foregroundStyle(Color.primary)
             HStack(spacing: 6) {
                 if !e.kind.isEmpty {
                     Text(Names.kind(e.kind))
@@ -133,7 +133,7 @@ struct ExerciseLibraryRow: View {
                         .background(Capsule().fill(Color.accentColor.opacity(0.18)))
                         .foregroundStyle(Color.accentColor)
                 }
-                Text((e.primary.isEmpty ? [e.group] : e.primary).joined(separator: ", "))
+                Text((e.primary.isEmpty ? [e.group] : e.primary).map(localizedContent).joined(separator: ", "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -147,7 +147,7 @@ struct ExerciseInfoView: View {
     @EnvironmentObject var store: DataStore
     @Environment(\.dismiss) private var dismiss
     let id: String
-    @AppStorage(Pref.body3D) private var show3D = true
+    @AppStorage(Pref.muscleSummary) private var showMuscles = true
     @State private var editing = false
 
     var body: some View {
@@ -157,16 +157,16 @@ struct ExerciseInfoView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 12) {
                             ExerciseIconView(e: e, size: 52)
-                            if e.isCustom { Chip(text: "Своё упражнение") }
+                            if e.isCustom { Chip(text: tr("Своё упражнение","Custom exercise")) }
                         }
-                        Text(e.group + (e.equip.isEmpty ? "" : " · " + e.equip))
+                        Text(localizedContent(e.group) + (e.equip.isEmpty ? "" : " · " + localizedContent(e.equip)))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.accentColor)
-                        if !e.purpose.isEmpty { Text(e.purpose).font(.body) }
+                        if !e.purpose.isEmpty { Text(localizedContent(e.purpose)).font(.body) }
                         HStack(spacing: 8) {
                             if !e.kind.isEmpty { Chip(text: Names.kind(e.kind)) }
                             Chip(text: Names.exLevel(e.level))
-                            if e.bodyweight { Chip(text: "Свой вес") }
+                            if e.bodyweight { Chip(text: tr("Свой вес", "Body weight")) }
                         }
                     }
                     .padding(.vertical, 4)
@@ -176,7 +176,7 @@ struct ExerciseInfoView: View {
                 }
 
                 if !e.tips.isEmpty {
-                    Section("Как делать") {
+                    Section(tr("Как делать", "How to Do")) {
                         ForEach(Array(e.tips.enumerated()), id: \.offset) { i, t in
                             HStack(alignment: .top, spacing: 10) {
                                 Text("\(i + 1)")
@@ -184,48 +184,48 @@ struct ExerciseInfoView: View {
                                     .frame(width: 22, height: 22)
                                     .background(Circle().fill(Color.accentColor.opacity(0.2)))
                                     .foregroundStyle(Color.accentColor)
-                                Text(t).font(.subheadline)
+                                Text(localizedContent(t)).font(.subheadline)
                             }
                             .padding(.vertical, 2)
                         }
                     }
                 }
 
-                if show3D && !(e.primary.isEmpty && e.secondary.isEmpty) {
+                if showMuscles && !(e.primary.isEmpty && e.secondary.isEmpty) {
                     Section {
-                        MuscleBodyCard(title: "Мышцы", exercises: [e.id], height: 260)
+                        MuscleSummaryCard(title: tr("Мышцы", "Muscles"), exercises: [e.id])
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets())
                     }
                 }
 
-                Section("Мышцы") {
+                Section(tr("Мышцы", "Muscles")) {
                     if !e.primary.isEmpty {
-                        LabeledContent("Основные", value: e.primary.joined(separator: ", "))
+                        LabeledContent(tr("Основные", "Main"), value: e.primary.map(localizedContent).joined(separator: ", "))
                     }
                     if !e.secondary.isEmpty {
-                        LabeledContent("Помогают", value: e.secondary.joined(separator: ", "))
+                        LabeledContent(tr("Помогают", "Secondary muscles"), value: e.secondary.map(localizedContent).joined(separator: ", "))
                     }
                 }
 
-                Section("Повторения") {
+                Section(tr("Повторения", "Reps")) {
                     Text(Names.repsAdvice(e.kind)).font(.subheadline)
                 }
 
                 let recs = store.records(id)
                 if !recs.isEmpty {
-                    Section("Мои записи") {
+                    Section(tr("Мои записи", "My records")) {
                         if let last = store.lastWorking(id) {
-                            LabeledContent("Последний подход", value: store.formatSet(last, bodyweight: e.bodyweight))
+                            LabeledContent(tr("Последний подход", "Last set"), value: store.formatSet(last, bodyweight: e.bodyweight))
                         }
                         if let best = store.bestMax(id) {
-                            LabeledContent("Максимум", value: store.formatSet(best, bodyweight: e.bodyweight))
+                            LabeledContent(tr("Максимум", "Maximum"), value: store.formatSet(best, bodyweight: e.bodyweight))
                         }
-                        LabeledContent("Записей", value: String(recs.count))
+                        LabeledContent(tr("Записей", "Records"), value: String(recs.count))
                     }
                 }
             } else {
-                Text("Упражнение не найдено в справочнике.").foregroundStyle(.secondary)
+                Text(tr("Упражнение не найдено в справочнике.", "The exercise wasn't found in the handbook.")).foregroundStyle(.secondary)
             }
         }
         .themedList()
@@ -234,7 +234,7 @@ struct ExerciseInfoView: View {
         .toolbar {
             if store.library[id]?.isCustom == true {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Изменить") { editing = true }
+                    Button(tr("Изменить", "Edit")) { editing = true }
                 }
             }
         }
@@ -269,14 +269,14 @@ struct ExercisePicker: View {
     var body: some View {
         List {
             if store.library.isEmpty {
-                Text("Справочник пуст — загрузи данные с компьютера.").foregroundStyle(.secondary)
+                Text(tr("Справочник пуст — загрузи данные с компьютера.", "The directory is empty. Get the data off the computer.")).foregroundStyle(.secondary)
             }
             Section {
                 Button {
                     Haptic.tap()
                     creating = true
                 } label: {
-                    Label("Создать своё упражнение", systemImage: "plus.circle.fill")
+                    Label(tr("Создать своё упражнение", "Create Your Exercise"), systemImage: "plus.circle.fill")
                 }
             }
             ForEach(store.libraryGroups(), id: \.self) { g in
@@ -308,8 +308,8 @@ struct ExercisePicker: View {
             }
         }
         .themedList()
-        .searchable(text: $query, prompt: "Найти упражнение")
-        .navigationTitle("Упражнения")
+        .searchable(text: $query, prompt: tr("Найти упражнение", "Find Exercise"))
+        .navigationTitle(tr("Упражнения", "Exercises"))
         .sheet(isPresented: $creating) {
             CustomExerciseEditor(onSaved: { newId in
                 if let id = newId {
@@ -327,7 +327,7 @@ struct ExercisePicker: View {
                 ExerciseInfoView(id: box.id)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Готово") { info = nil }
+                            Button(tr("Готово", "Done")) { info = nil }
                         }
                     }
             }

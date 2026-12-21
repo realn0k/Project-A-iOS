@@ -20,7 +20,7 @@ struct OnboardingView: View {
                 SplashPage { go(1) }
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 1.08))))
             case 1:
-                FeaturesPage(female: store.sex == "f") { go(2) }
+                FeaturesPage { go(2) }
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .blurFade),
                                             removal: .move(edge: .leading).combined(with: .blurFade)))
             case 2:
@@ -66,7 +66,7 @@ struct OnboardingView: View {
                 SyncView()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Готово") { showSync = false }.bold()
+                            Button(tr("Готово", "Done")) { showSync = false }.bold()
                         }
                     }
             }
@@ -95,29 +95,29 @@ struct OnboardingView: View {
                     .font(.system(size: 44, weight: .semibold))
                     .foregroundStyle(Color.accentColor)
                     .symbolEffect(.bounce, value: page)
-                Text(afterReset ? "Всё чисто. Соберём программу?" : "С чего начнём?")
+                Text(afterReset ? tr("Всё чисто. Соберём программу?", "We're gonna get the program?") : tr("С чего начнём?", "Where shall we start?"))
                     .font(.system(size: 34, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Нужна помощь с программой тренировок? Выбери, как удобнее — потом всё можно поменять.")
+                Text(tr("Нужна помощь с программой тренировок? Выбери, как удобнее — потом всё можно поменять.", "You need help with the training program?"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .appear()
             Spacer(minLength: 24)
             VStack(spacing: 12) {
-                startButton("Да, помоги подобрать", "Пара вопросов: цель, опыт, в какие дни ходишь", "wand.and.stars", primary: true) {
+                startButton(tr("Да, помоги подобрать", "Yeah, help me pick up the stuff."), tr("Пара вопросов: цель, опыт, в какие дни ходишь", "A couple of questions: purpose, experience, which days you go"), "wand.and.stars", primary: true) {
                     showWizard = true
                 }
                 .appear(0.08)
-                startButton("Выберу сам из каталога", String(store.catalog.count) + " готовых программ с оценкой", "books.vertical.fill", primary: false) {
+                startButton(tr("Выберу сам из каталога", "I'll pick it from the catalog."), String(store.catalog.count) + tr(" готовых программ с оценкой", " programmes with evaluation"), "books.vertical.fill", primary: false) {
                     showCatalog = true
                 }
                 .appear(0.14)
-                startButton("Соберу сам", "Пустая программа: дни, упражнения и свои упражнения", "square.and.pencil", primary: false) {
+                startButton(tr("Соберу сам", "Build my own"), tr("Пустая программа: дни, упражнения и свои упражнения", "An empty program: days, exercises and exercises"), "square.and.pencil", primary: false) {
                     newProgram = store.newEmptyProgram()
                 }
                 .appear(0.17)
-                startButton("Данные уже на компьютере", "Загрузить всё с Project A для Windows", "desktopcomputer", primary: false) {
+                startButton(tr("Данные уже на компьютере", "Data already on the computer."), tr("Загрузить всё с Project A для Windows", "Import everything from Project A for Windows"), "desktopcomputer", primary: false) {
                     showSync = true
                 }
                 .appear(0.2)
@@ -125,7 +125,7 @@ struct OnboardingView: View {
             Button {
                 finish()
             } label: {
-                Text("Пропустить")
+                Text(tr("Пропустить", "Skip"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -209,7 +209,7 @@ private struct SplashPage: View {
             VStack(spacing: 8) {
                 Text("Project A")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
-                Text("Твои тренировки, питание и прогресс")
+                Text(tr("Твои тренировки, питание и прогресс", "Your training, your food and your progress."))
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
@@ -217,7 +217,7 @@ private struct SplashPage: View {
             .offset(y: title ? 0 : 16)
             Spacer()
             Button(action: next) {
-                Text("Начать")
+                Text(tr("Начать", "Start"))
                     .font(.headline)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -247,15 +247,13 @@ private struct SplashPage: View {
 // MARK: - Что умеет
 
 private struct FeaturesPage: View {
-    let female: Bool
     var next: () -> Void
-    @State private var ready = false
 
     private let items: [(String, String, String, Color)] = [
-        ("calendar", "Программы и календарь", "Готовые и свои программы, весь год посещений как на ладони", Color(hex: 0x0A84FF)),
-        ("figure.arms.open", "3D-модель мышц", "Видно, что именно работает в каждой тренировке", Color(hex: 0xFF453A)),
-        ("fork.knife", "Питание и добавки", "Белок, калории, напоминания о креатине и витаминах", Color(hex: 0x30D158)),
-        ("arrow.triangle.2.circlepath", "Синхронизация с компьютером", "Отметил на iPhone — сразу появилось на компьютере", Color(hex: 0xBF5AF2))
+        ("calendar", tr("Программы и календарь", "Programmes and calendar"), tr("Готовые и свои программы, весь год посещений как на ладони", "Browse programs and review your training year."), Color(hex: 0x0A84FF)),
+        ("checklist",tr("Мой день","My day"),tr("Задачи, дневник и медитация","Tasks, journal and meditation"),.mint),
+        ("fork.knife", tr("Питание и добавки", "Nutrition and supplements"), tr("Белок, калории, напоминания о креатине и витаминах", "Protein, calories and reminders for creatine and vitamins"), Color(hex: 0x30D158)),
+        ("arrow.triangle.2.circlepath", tr("Синхронизация с компьютером", "Computer Synchronization"), tr("Отметил на iPhone — сразу появилось на компьютере", "Keep your computer and iPhone in sync."), Color(hex: 0xBF5AF2))
     ]
 
     var body: some View {
@@ -264,20 +262,12 @@ private struct FeaturesPage: View {
                 Ellipse()
                     .fill(RadialGradient(colors: [Color.accentColor.opacity(0.45), Color.accentColor.opacity(0)], center: .center, startRadius: 0, endRadius: 110))
                     .frame(width: 220, height: 40)
-                if ready {
-                    Body3DView(female: female,
-                               primary: BodyMap.set(["Грудь", "Широчайшие", "Квадрицепсы", "Ягодицы"]),
-                               secondary: BodyMap.set(["Плечи", "Руки", "Пресс"]),
-                               rotate: true)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                } else {
-                    ProgressView().frame(maxHeight: .infinity)
-                }
+                Image(systemName:"checklist").font(.system(size:72,weight:.medium)).foregroundStyle(.mint.gradient).appear()
             }
-            .frame(height: 250)
+            .frame(height: 110)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
-            Text("Всё для зала\nв одном месте")
+            Text(tr("Тренировки и дела\nв одном месте","Workouts and tasks\nin one place"))
                 .font(.system(size: 32, weight: .bold))
                 .padding(.top, 8)
                 .appear(0.05)
@@ -304,7 +294,7 @@ private struct FeaturesPage: View {
             .padding(.top, 20)
             Spacer(minLength: 16)
             Button(action: next) {
-                Text("Дальше")
+                Text(tr("Дальше", "Next"))
                     .font(.headline)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -316,12 +306,7 @@ private struct FeaturesPage: View {
         }
         .padding(.horizontal, 22)
         .padding(.bottom, 12)
-        .task {
-            if ready { return }
-            let f = female
-            await Task.detached(priority: .userInitiated) { _ = BodyMeshes.load(female: f) }.value
-            Motion.run(Motion.slow) { ready = true }
-        }
+
     }
 }
 
@@ -333,7 +318,7 @@ private struct DonePage: View {
     var done: () -> Void
     @State private var check = false
 
-    private var title: String { name.isEmpty ? "Всё готово" : "Всё готово, " + name }
+    private var title: String { name.isEmpty ? tr("Всё готово", "It's all set.") : tr("Всё готово, ", "It's all set, ") + name }
 
     var body: some View {
         VStack(spacing: 22) {
@@ -358,7 +343,7 @@ private struct DonePage: View {
                 Text(title)
                     .font(.system(size: 30, weight: .bold))
                     .multilineTextAlignment(.center)
-                Text("Программа «" + program + "» уже на экране «Тренировка». Отмечай упражнения — прогресс и календарь заполнятся сами.")
+                Text(tr("Программа «", "Programme") + program + tr("» уже на экране «Тренировка». Отмечай упражнения — прогресс и календарь заполнятся сами.", "\" It is already on the screen \"Trening.\" Note the exercise — progress and the calendar will be filled in."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -367,7 +352,7 @@ private struct DonePage: View {
             .padding(.horizontal, 10)
             Spacer()
             Button(action: done) {
-                Text("Поехали")
+                Text(tr("Поехали", "Let's go"))
                     .font(.headline)
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)

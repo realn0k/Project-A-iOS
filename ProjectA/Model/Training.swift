@@ -9,14 +9,14 @@ extension DataStore {
         programs.first(where: { $0.id == activeProgramId }) ?? programs.first
     }
 
-    var programName: String { activeProgram?.name ?? "Project A" }
+    var programName: String { activeProgram?.displayTitle ?? "Project A" }
 
     func planDay(_ index: Int) -> PlanDay {
         guard let p = activeProgram, index >= 0, index < p.days.count else { return PlanDay(index: index) }
         return p.days[index]
     }
 
-    func exName(_ id: String) -> String { library[id]?.name ?? id }
+    func exName(_ id: String) -> String { library[id]?.displayTitle ?? id }
 
     func exInfo(_ id: String) -> LibraryExercise? { library[id] }
 
@@ -52,12 +52,12 @@ extension DataStore {
     func sessionTitle(_ d: Date) -> (short: String, focus: String) {
         let idx = actualDay(d)
         let list = sessionExercises(d)
-        if list.isEmpty { return ("Отдых", "Отдых") }
+        if list.isEmpty { return (tr("Отдых","Rest"), tr("Отдых","Rest")) }
         if idx >= 0 && idx <= 6 {
             let p = planDay(idx)
-            if !p.isRest { return (p.short, p.focus) }
+            if !p.isRest { return (localizedContent(p.short), localizedContent(p.focus)) }
         }
-        return ("Своя", "Своя тренировка")
+        return (tr("Своя","Custom"), tr("Своя тренировка","Custom workout"))
     }
 
     func defaultScheme(_ id: String) -> (sets: Int, reps: String) {
@@ -212,8 +212,8 @@ extension DataStore {
     }
 
     func formatWeight(_ w: Double, bodyweight: Bool) -> String {
-        if w <= 0 { return "свой вес" }
-        return (bodyweight ? "+" : "") + Fmt.show(w) + " кг"
+        if w <= 0 { return tr("свой вес","body weight") }
+        return (bodyweight ? "+" : "") + Fmt.show(w) + tr(" кг"," kg")
     }
 
     // MARK: цели: +1–2 повтора или прибавить вес
@@ -275,7 +275,7 @@ extension DataStore {
         let range = DataStore.repRange(ex.reps)
         let lo = range.lo, hi = range.hi
         guard let last = lastWorking(ex.id) else {
-            t.hint = "запиши первый подход — потом подскажу, сколько добавить"
+            t.hint = tr("запиши первый подход — потом подскажу, сколько добавить","Log your first set for a progression target")
             return t
         }
         t.has = true
@@ -286,7 +286,7 @@ extension DataStore {
             t.weight = 0
             t.reps = r + 1
             t.text = "свой вес × \(r + 1)–\(r + 2)"
-            t.hint = "+1–2 повтора или повесь 2,5 кг"
+            t.hint = tr("+1–2 повтора или повесь 2,5 кг","+1–2 reps or add 2.5 kg")
             return t
         }
         if hi > 0 && r >= hi {
@@ -295,14 +295,14 @@ extension DataStore {
             t.weight = ((w + step) * 2).rounded() / 2
             t.reps = lo
             t.text = formatWeight(t.weight, bodyweight: bw) + " × \(lo)"
-            t.hint = "+" + Fmt.show(step) + " кг"
+            t.hint = "+" + Fmt.show(step) + tr(" кг"," kg")
             return t
         }
         if lo > 0 && r < lo - 2 && !noWeight {
             t.weight = max(0, (w * 0.9 / 2.5).rounded() * 2.5)
             t.reps = lo
             t.text = formatWeight(t.weight, bodyweight: bw) + " × \(lo)"
-            t.hint = "вес тяжеловат — сними около 10%"
+            t.hint = tr("вес тяжеловат — сними около 10%","Try reducing the load by about 10%")
             return t
         }
         var rMin = r + 1
@@ -312,7 +312,7 @@ extension DataStore {
         t.weight = w
         t.reps = rMin
         t.text = formatWeight(w, bodyweight: bw) + " × " + (rMin == rMax ? "\(rMin)" : "\(rMin)–\(rMax)")
-        t.hint = rMax - r >= 2 ? "+1–2 повтора" : "+1 повтор"
+        t.hint = rMax - r >= 2 ? tr("+1–2 повтора","+1–2 reps") : tr("+1 повтор","+1 rep")
         return t
     }
 }
