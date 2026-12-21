@@ -285,7 +285,7 @@ extension DataStore {
         if hi > 0 && r >= hi && noWeight {
             t.weight = 0
             t.reps = r + 1
-            t.text = "свой вес × \(r + 1)–\(r + 2)"
+            t.text = tr("свой вес × \(r + 1)–\(r + 2)","body weight × \(r + 1)–\(r + 2)")
             t.hint = tr("+1–2 повтора или повесь 2,5 кг","+1–2 reps or add 2.5 kg")
             return t
         }

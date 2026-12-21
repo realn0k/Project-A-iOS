@@ -79,9 +79,9 @@ final class SyncService: ObservableObject {
             say(tr("Не нашёл. Открой Project A на компьютере (Настройки → iPhone) и проверь, что вы в одной сети.", "I didn't. Open \\A on the computer (Construction \\iPhone) and check that you're on the same network."), error: true)
         } else if list.count == 1 {
             choose(list[0])
-            say("Нашёл: \(list[0].name)")
+            say(tr("Нашёл: \(list[0].name)","Found: \(list[0].name)"))
         } else {
-            say("Нашёл компьютеров: \(list.count). Выбери свой.")
+            say(tr("Нашёл компьютеров: \(list.count). Выбери свой.","Found \(list.count) computers. Choose yours."))
         }
     }
 
@@ -204,7 +204,8 @@ final class SyncService: ObservableObject {
             syncedOnce = true
             if let p = pc?.push { handledPush = p }
             pushOffered = false
-            say("Готово: данные с \(from.isEmpty ? "компьютера" : from) загружены")
+            let source = from.isEmpty ? tr("компьютера","computer") : from
+            say(tr("Готово: данные с \(source) загружены","Imported data from \(source)"))
         } catch {
             say(error.localizedDescription, error: true)
         }
@@ -244,7 +245,7 @@ final class SyncService: ObservableObject {
             try store.makeBundle(device: "iPhone").write(to: url, atomically: true, encoding: .utf8)
             return url
         } catch {
-            say("Не удалось создать файл: \(error.localizedDescription)", error: true)
+            say(tr("Не удалось создать файл: \(error.localizedDescription)","Could not create file: \(error.localizedDescription)"), error: true)
             return nil
         }
     }
@@ -279,10 +280,10 @@ final class SyncService: ObservableObject {
             }
             if let info = info, AppInfo.isNewer(info.version, info.build, than: AppInfo.version, AppInfo.build) {
                 update = info
-                say("Есть новая версия \(info.version)" + (info.build > 0 ? " (сборка \(info.build))" : ""))
+                say(tr("Есть новая версия \(info.version)","Version \(info.version) available") + (info.build > 0 ? tr(" (сборка \(info.build))"," (build \(info.build))") : ""))
             } else {
                 update = nil
-                say(info == nil ? (fromGitHub ? tr("На GitHub нет сборки .ipa", "No IPA build found on GitHub") : tr("На компьютере не выбрано обновление", "No update selected on the computer")) : "У тебя последняя версия \(AppInfo.label)")
+                say(info == nil ? (fromGitHub ? tr("На GitHub нет сборки .ipa", "No IPA build found on GitHub") : tr("На компьютере не выбрано обновление", "No update selected on the computer")) : tr("У тебя последняя версия \(AppInfo.label)","You have the latest version \(AppInfo.label)"))
             }
         } catch {
             say(error.localizedDescription, error: true)
@@ -293,7 +294,7 @@ final class SyncService: ObservableObject {
     func downloadUpdate() async {
         guard let info = update else { return }
         checkingUpdate = true
-        say("Скачиваю \(info.version)…")
+        say(tr("Скачиваю \(info.version)…","Downloading \(info.version)…"))
         do {
             downloaded = try await PCClient.download(info, code: code)
             say(tr("Скачано. Нажми «Установить» и выбери AltStore", "Swing, press \"Set\" and pick \"At St."))

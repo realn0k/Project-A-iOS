@@ -57,7 +57,7 @@ struct TrainingProgram: Identifiable, Hashable {
     var subtitle: String {
         if !description.trimmingCharacters(in: .whitespaces).isEmpty { return description }
         let n = daysPerWeek
-        return tr("\(n) " + Fmt.plural(n, "тренировка", "тренировки", "тренировок") + " в неделю","\(n) workouts per week")
+        return tr("\(n) " + Fmt.plural(n, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")) + tr(" в неделю", " per week"),"\(n) workouts per week")
     }
 
     static func empty(id: String, name: String) -> TrainingProgram {
@@ -157,10 +157,10 @@ enum Names {
 
     static func kindHint(_ k: String) -> String {
         switch k {
-        case "base": return tr("Многосуставное: работает сразу несколько мышц, можно брать большие веса", "Multi-silver: multi-music works, you can take a lot of weight")
-        case "iso": return tr("Односуставное: нагружает одну мышцу — для формы и «добивки»", "Single: loades one muscle for shape and \"sweet\"")
-        case "core": return tr("Пресс и мышцы-стабилизаторы корпуса", "Press and stabilization muscles")
-        case "cardio": return tr("Выносливость, сердце и расход калорий", "Persistence, heart and calorie consumption")
+        case "base": return tr("Многосуставное: работает сразу несколько мышц, можно брать большие веса","Compound exercise involving several muscles, suitable for heavier weights")
+        case "iso": return tr("Односуставное: нагружает одну мышцу — для формы и «добивки»","Single-joint exercise targeting one muscle")
+        case "core": return tr("Пресс и мышцы-стабилизаторы корпуса","Abs and core stabilizers")
+        case "cardio": return tr("Выносливость, сердце и расход калорий","Cardiovascular fitness, endurance and energy expenditure")
         default: return ""
         }
     }
@@ -172,9 +172,9 @@ enum Names {
     static func repsAdvice(_ kind: String) -> String {
         switch kind {
         case "cardio": return tr("20–40 минут в ровном темпе или 10–20 минут интервалами", "20 - 40 minutes at a steady pace or 10 - 20 minutes in intervals")
-        case "core": return tr("12–20 повторений или 30–60 секунд в статике, 2–4 подхода", "12-20 reps or 30-60 seconds static, 2-4 sets")
-        case "iso": return tr("Масса: 8–15 повторений · Рельеф и выносливость: 15–20 · 2–4 подхода", "Mass: 8-15 repeats · Relef and endurance: 15 - 20 · 2 - 4 sets")
-        default: return tr("Сила: 3–6 повторений · Масса: 6–12 · Выносливость: 12–20 · 3–5 подходов", "Force: 3 - 6 repeats · Mass: 6 - 12 · Resistance: 12 - 20 · 3 - 5 sets")
+        case "core": return tr("12–20 повторений или 30–60 секунд в статике, 2–4 подхода","12–20 reps or a 30–60 second hold, 2–4 sets")
+        case "iso": return tr("Масса: 8–15 повторений · Рельеф и выносливость: 15–20 · 2–4 подхода","Size: 8–15 reps · Endurance: 15–20 · 2–4 sets")
+        default: return tr("Сила: 3–6 повторений · Масса: 6–12 · Выносливость: 12–20 · 3–5 подходов","Strength: 3–6 reps · Size: 6–12 · Endurance: 12–20 · 3–5 sets")
         }
     }
 }

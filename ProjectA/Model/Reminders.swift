@@ -44,7 +44,7 @@ enum Reminders {
         if lines.count > 4 {
             let more = lines.count - 3
             lines = Array(lines.prefix(3))
-            lines.append("и ещё \(more) — открой «Тренировку»")
+            lines.append(tr("и ещё \(more) — открой «Тренировку»","and \(more) more · open Workout"))
         }
         return lines.joined(separator: "\n")
     }
@@ -119,7 +119,7 @@ enum Reminders {
                     if left == 0 { continue }
                     let line = s.name + " — " + (plan.times.count == 1
                         ? Supplement.doseText(plan.dose, s.unit) + tr(" сегодня", " Today")
-                        : "ещё \(left) из \(plan.times.count) за сегодня")
+                        : tr("ещё \(left) из \(plan.times.count) за сегодня","\(left) of \(plan.times.count) remaining today"))
                     byTime[s.remindAt, default: []].append(line)
                 } else {
                     for (i, t) in plan.times.enumerated() {

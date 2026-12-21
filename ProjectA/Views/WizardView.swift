@@ -30,7 +30,7 @@ struct WizardView: View {
                         .animation(Motion.spring, value: step)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 18) {
-                            Caption("Шаг \(step + 1) из \(steps)")
+                            Caption(tr("Шаг \(step + 1) из \(steps)","Step \(step + 1) of \(steps)"))
                             stepContent
                         }
                         .padding(20)

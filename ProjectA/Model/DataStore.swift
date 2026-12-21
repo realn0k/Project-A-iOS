@@ -388,7 +388,7 @@ final class DataStore: ObservableObject {
     // Заменить все данные iPhone данными из пакета (с компьютера или из файла)
     @discardableResult
     func applyBundle(_ text: String, mergeDay: Bool = false) throws -> String {
-        guard let parsed = DataStore.parseBundle(text) else { throw SyncError.message("Это не данные Project A") }
+        guard let parsed = DataStore.parseBundle(text) else { throw SyncError.message(tr("Это не данные Project A", "Invalid Project A backup")) }
         for name in DataStore.dataFiles {
             if let lines = parsed.files[name] {
                 let next = name == DayBook.file && mergeDay ? DayBook(book.lines + lines).lines : lines

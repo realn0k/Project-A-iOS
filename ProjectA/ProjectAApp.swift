@@ -267,7 +267,7 @@ struct RootView: View {
             }
             Button(tr("Отмена", "Cancel"), role: .cancel) { sync.pendingFile = nil }
         } message: {
-            Text("Данные на iPhone заменятся данными из файла \(sync.pendingFile?.lastPathComponent ?? "").")
+            Text(tr("Данные на iPhone заменятся данными из файла ","Replace iPhone data with the contents of ") + (sync.pendingFile?.lastPathComponent ?? "") + ".")
         }
     }
 
@@ -301,7 +301,7 @@ struct RootView: View {
             let fresh = Awards.takeNew(store)
             guard !fresh.isEmpty else { return }
             Haptic.success()
-            awardBanner = fresh.count == 1 ? "Новая награда: «\(fresh[0].title)»" : "Новые награды: \(fresh.count) — смотри «Прогресс → Награды»"
+            awardBanner = fresh.count == 1 ? tr("Новая награда: «\(fresh[0].title)»","New award: “\(fresh[0].title)”") : tr("Новые награды: \(fresh.count) — смотри «Прогресс → Награды»","\(fresh.count) new awards · see Progress → Awards")
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             awardBanner = nil
         }

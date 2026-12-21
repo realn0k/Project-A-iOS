@@ -26,9 +26,9 @@ enum Nutr {
     }
 
     static func short(_ n: Int, _ v: Double) -> String {
-        if n == kcal { return Fmt.whole(v) + " ккал" }
-        if n == water { return Fmt.whole(v) + " мл воды" }
-        return Fmt.show(v) + " г " + ["белка", "", "углеводов", "жиров", "клетчатки", "сахара", ""][n]
+        if n == kcal { return Fmt.whole(v) + tr(" ккал", " kcal") }
+        if n == water { return Fmt.whole(v) + tr(" мл воды"," ml water") }
+        return Fmt.show(v) + tr(" г "," g ") + [tr("белка", "protein"), "", tr("углеводов", "carbohydrates"), tr("жиров", "fat"), tr("клетчатки","fiber"), tr("сахара", "sugar"), ""][n]
     }
 }
 
@@ -174,29 +174,29 @@ struct Supplement: Identifiable {
 
     // MARK: тексты
 
-    static func doseText(_ dose: Double, _ unit: String) -> String { Fmt.show2(dose) + " " + unit }
+    static func doseText(_ dose: Double, _ unit: String) -> String { Fmt.show2(dose) + " " + localizedContent(unit) }
 
     static func timesPerDay(_ n: Int) -> String {
-        if n <= 1 { return "1 раз в день" }
-        return "\(n) " + Fmt.plural(n, "раз", "раза", "раз") + " в день"
+        if n <= 1 { return tr("1 раз в день", "Once daily") }
+        return "\(n) " + Fmt.plural(n, tr("раз", "times"), tr("раза", "times"), tr("раз","times")) + tr(" в день", " per day")
     }
 
     var daysText: String {
         switch days {
-        case "training": return "в дни тренировок"
-        case "rest": return "в дни отдыха"
+        case "training": return tr("в дни тренировок", "on workout days")
+        case "rest": return tr("в дни отдыха", "on rest days")
         case "custom":
             let names = (0..<7).filter { weekMask & (1 << $0) != 0 }.map { Days.short[$0] }
-            return names.count == 7 ? "каждый день" : names.joined(separator: ", ")
-        default: return "каждый день"
+            return names.count == 7 ? tr("каждый день", "every day") : names.joined(separator: ", ")
+        default: return tr("каждый день", "every day")
         }
     }
 
     var courseText: String {
-        if courseWeeks <= 0 { return "постоянно" }
-        let on = "\(courseWeeks) " + Fmt.plural(courseWeeks, "неделя", "недели", "недель")
-        if breakWeeks <= 0 { return "курс " + on }
-        return "курс " + on + ", перерыв \(breakWeeks) " + Fmt.plural(breakWeeks, "неделя", "недели", "недель")
+        if courseWeeks <= 0 { return tr("постоянно", "ongoing") }
+        let on = "\(courseWeeks) " + Fmt.plural(courseWeeks, tr("неделя", "week"), tr("недели", "weeks"), tr("недель", "weeks"))
+        if breakWeeks <= 0 { return tr("курс ", "course ") + on }
+        return tr("курс ", "course ") + on + tr(", перерыв \(breakWeeks) ",", break \(breakWeeks) ") + Fmt.plural(breakWeeks, tr("неделя", "week"), tr("недели", "weeks"), tr("недель", "weeks"))
     }
 }
 
@@ -213,8 +213,8 @@ struct SuppPlan {
     var scheduleText: String {
         let n = times.count
         if !anyTime { return Supplement.timesPerDay(n) }
-        if n <= 1 { return "раз в день, в любое время" }
-        return "\(n) " + Fmt.plural(n, "раз", "раза", "раз") + " за день, в любое время"
+        if n <= 1 { return tr("раз в день, в любое время", "times a day, anytime") }
+        return "\(n) " + Fmt.plural(n, tr("раз", "times"), tr("раза", "times"), "раз") + tr(" за день, в любое время", " per day, anytime")
     }
 }
 
@@ -246,66 +246,66 @@ enum SuppCatalog {
 
     static var all: [Supplement] {
         var list: [Supplement] = []
-        var creatine = make("Креатин", "jar", "#0A84FF", 5, "г", "09:00", "all",
-                            "Моногидрат: 3–5 г в день. Время приёма не важно — главное каждый день, в том числе в дни отдыха. Загрузка по желанию: 5–7 дней по 5 г 4 раза в день — мышцы насытятся быстрее.")
+        var creatine = make(tr("Креатин", "Creatine"), "jar", "#0A84FF", 5, "г", "09:00", "all",
+                            tr("Моногидрат: 3–5 г в день. Время приёма не важно — главное каждый день, в том числе в дни отдыха. Загрузка по желанию: 5–7 дней по 5 г 4 раза в день — мышцы насытятся быстрее.", "The time of reception is not important, but it is important every day, including rest days. The load is as good as possible: 5-7 days, 5 g, 4 times a day, the muscles will be more satisfied."))
         creatine.loadDose = 5
         creatine.loadTimes = 4
         creatine.mode = "day"
         list.append(creatine)
 
-        var beta = make("Бета-аланин", "capsule", "#BF5AF2", 1.6, "г", "08:00,14:00,20:00", "all",
-                        "Обычно 4–6 г в день, эффект — после 2–4 недель приёма. Дели на приёмы по 1,6 г: так меньше покалывание кожи (оно безвредно).")
+        var beta = make(tr("Бета-аланин", "Beta-alanine"), "capsule", "#BF5AF2", 1.6, "г", "08:00,14:00,20:00", "all",
+                        tr("Обычно 4–6 г в день, эффект — после 2–4 недель приёма. Дели на приёмы по 1,6 г: так меньше покалывание кожи (оно безвредно).", "Usually 4–6 g daily, with effects after 2–4 weeks. Divide into 1.6 g doses to reduce tingling."))
         beta.courseWeeks = 12
         beta.breakWeeks = 4
         list.append(beta)
 
-        list.append(make("Цитруллин малат", "flask", "#FF375F", 6, "г", "17:00", "training",
-                         "6–8 г за 40–60 минут до тренировки (или 3–4 г чистого L-цитруллина). Поставь время за час до своей тренировки."))
-        list.append(make("Кофеин", "bolt", "#FF9F0A", 200, "мг", "17:00", "training",
-                         "3–6 мг на 1 кг веса примерно за час до тренировки. Не позже чем за 6 часов до сна; учитывай кофе и энергетики."))
-        list.append(make("Предтрен", "bolt", "#FF453A", 1, "порц.", "17:00", "training",
-                         "Почти всегда содержит кофеин — не сочетай с кофе и отдельным кофеином."))
+        list.append(make(tr("Цитруллин малат", "Citrulline malate"), "flask", "#FF375F", 6, "г", "17:00", "training",
+                         tr("6–8 г за 40–60 минут до тренировки (или 3–4 г чистого L-цитруллина). Поставь время за час до своей тренировки.", "6–8 g 40–60 minutes before training (or 3–4 g of pure L-citrulline). Set the reminder an hour before your workout.")))
+        list.append(make(tr("Кофеин", "Caffeine"), "bolt", "#FF9F0A", 200, "мг", "17:00", "training",
+                         tr("3–6 мг на 1 кг веса примерно за час до тренировки. Не позже чем за 6 часов до сна; учитывай кофе и энергетики.", "3–6 mg per kg about an hour before exercise. Avoid within 6 hours of bedtime. Count coffee and energy drinks.")))
+        list.append(make(tr("Предтрен", "Pre-workout"), "bolt", "#FF453A", 1, "порц.", "17:00", "training",
+                         tr("Почти всегда содержит кофеин — не сочетай с кофе и отдельным кофеином.", "Usually contains caffeine. Avoid combining with coffee or additional caffeine.")))
 
-        var whey = make("Протеин", "shaker", "#30D158", 1, "порц.", "11:00", "all",
-                        "1 порция ≈ 30 г порошка ≈ 24 г белка — засчитывается во вкладке «Питание». Поправь цифры по этикетке своей банки.")
+        var whey = make(tr("Протеин", "Protein"), "shaker", "#30D158", 1, "порц.", "11:00", "all",
+                        tr("1 порция ≈ 30 г порошка ≈ 24 г белка — засчитывается во вкладке «Питание». Поправь цифры по этикетке своей банки.", "One serving ≈ 30 g powder ≈ 24 g protein. Counted in Nutrition. Adjust to match the product label."))
         whey.nutr[Nutr.protein] = 24
         whey.nutr[Nutr.kcal] = 120
         whey.nutr[Nutr.carbs] = 3
         whey.nutr[Nutr.fat] = 2
         list.append(whey)
 
-        var casein = make("Казеин", "shaker", "#5E5CE6", 1, "порц.", "22:30", "all",
-                          "Медленный белок, часто пьют перед сном. Засчитывается во вкладке «Питание».")
+        var casein = make(tr("Казеин", "Casein"), "shaker", "#5E5CE6", 1, "порц.", "22:30", "all",
+                          tr("Медленный белок, часто пьют перед сном. Засчитывается во вкладке «Питание».", "Slow-digesting protein often taken before bed. Counted in Nutrition."))
         casein.nutr[Nutr.protein] = 24
         casein.nutr[Nutr.kcal] = 115
         casein.nutr[Nutr.carbs] = 3
         casein.nutr[Nutr.fat] = 1
         list.append(casein)
 
-        var gainer = make("Гейнер", "shaker", "#D99A0B", 1, "порц.", "16:00", "all",
-                          "Состав сильно отличается у разных марок — поправь цифры по этикетке.")
+        var gainer = make(tr("Гейнер", "Mass gainer"), "shaker", "#D99A0B", 1, "порц.", "16:00", "all",
+                          tr("Состав сильно отличается у разных марок — поправь цифры по этикетке.", "Contents vary by brand. Adjust the values to match the label."))
         gainer.nutr[Nutr.protein] = 20
         gainer.nutr[Nutr.kcal] = 380
         gainer.nutr[Nutr.carbs] = 70
         gainer.nutr[Nutr.fat] = 4
         list.append(gainer)
 
-        list.append(make("Витамин D3", "sun", "#E5A50A", 2000, "МЕ", "09:00", "all",
-                         "С едой, где есть жиры. Без назначения врача — не больше 4000 МЕ в день; лучше сдать анализ на 25(OH)D."))
-        list.append(make("Омега-3", "fish", "#32ADE6", 1, "капс.", "09:00,20:00", "all",
-                         "С едой. Смотри на этикетке, сколько EPA + DHA в одной капсуле."))
-        list.append(make("Магний", "moon", "#5E5CE6", 200, "мг", "22:00", "all",
-                         "Часто пьют вечером. Из добавок — не больше 350 мг в день, иначе может расстроиться желудок."))
-        list.append(make("Цинк", "shield", "#30B0C7", 15, "мг", "13:00", "all",
-                         "Не больше 40 мг в день. Лучше не пить одновременно с магнием и кальцием."))
-        list.append(make("Мультивитамины", "pill", "#FF2D55", 1, "таб.", "09:00", "all", "Утром во время еды."))
-        list.append(make("Витамин C", "citrus", "#FF9F0A", 500, "мг", "09:00", "all", ""))
-        list.append(make("Коллаген", "bone", "#C49A6C", 10, "г", "17:00", "all",
-                         "Часто принимают вместе с витамином C за 30–60 минут до тренировки."))
-        list.append(make("Электролиты", "drop", "#64D2FF", 1, "порц.", "17:30", "training",
-                         "Во время долгой или жаркой тренировки."))
+        list.append(make(tr("Витамин D3", "Vitamin D3"), "sun", "#E5A50A", 2000, "МЕ", "09:00", "all",
+                         tr("С едой, где есть жиры. Без назначения врача — не больше 4000 МЕ в день; лучше сдать анализ на 25(OH)D.", "Take with a meal containing fat. Avoid exceeding 4,000 IU per day without medical advice. Consider a 25(OH)D test.")))
+        list.append(make(tr("Омега-3", "Omega-3"), "fish", "#32ADE6", 1, "капс.", "09:00,20:00", "all",
+                         tr("С едой. Смотри на этикетке, сколько EPA + DHA в одной капсуле.", "Take with food. Check the label for EPA + DHA per capsule.")))
+        list.append(make(tr("Магний", "Magnesium"), "moon", "#5E5CE6", 200, "мг", "22:00", "all",
+                         tr("Часто пьют вечером. Из добавок — не больше 350 мг в день, иначе может расстроиться желудок.", "Often taken in the evening. Over 350 mg daily from supplements can upset the stomach.")))
+        list.append(make(tr("Цинк", "Zinc"), "shield", "#30B0C7", 15, "мг", "13:00", "all",
+                         tr("Не больше 40 мг в день. Лучше не пить одновременно с магнием и кальцием.", "No more than 40 mg daily. Take separately from magnesium and calcium.")))
+        list.append(make(tr("Мультивитамины", "Multivitamins"), "pill", "#FF2D55", 1, "таб.", "09:00", "all", tr("Утром во время еды.", "With breakfast.")))
+        list.append(make(tr("Витамин C", "Vitamin C"), "citrus", "#FF9F0A", 500, "мг", "09:00", "all", ""))
+        list.append(make(tr("Коллаген", "Collagen"), "bone", "#C49A6C", 10, "г", "17:00", "all",
+                         tr("Часто принимают вместе с витамином C за 30–60 минут до тренировки.", "Often taken with vitamin C 30–60 minutes before exercise.")))
+        list.append(make(tr("Электролиты", "Electrolytes"), "drop", "#64D2FF", 1, "порц.", "17:30", "training",
+                         tr("Во время долгой или жаркой тренировки.", "During long workouts or exercise in hot weather.")))
         list.append(make("EAA / BCAA", "leaf", "#34C759", 10, "г", "18:00", "training",
-                         "Смысл есть, если в рационе мало белка; при норме белка эффект небольшой."))
+                         tr("Смысл есть, если в рационе мало белка; при норме белка эффект небольшой.", "May help if dietary protein is low. Little benefit when protein intake is adequate.")))
         return list
     }
 }
@@ -524,12 +524,12 @@ extension DataStore {
         p.anyTime = s.mode == "day"
         let d = Days.cal.startOfDay(for: date)
         if !s.active {
-            p.reason = "на паузе"
+            p.reason = tr("на паузе", "paused")
             return p
         }
         let start = Days.date(s.start) ?? d
         if d < start {
-            p.reason = "начнётся " + Days.dateShort(start)
+            p.reason = tr("начнётся ", "starts ") + Days.dateShort(start)
             return p
         }
         let days = Days.between(start, d)
@@ -540,26 +540,26 @@ extension DataStore {
                 let cycle = on + s.breakWeeks * 7
                 let inCycle = days % cycle
                 if inCycle >= on {
-                    p.reason = "перерыв до " + Days.dateShort(Days.add(d, cycle - inCycle))
+                    p.reason = tr("перерыв до ", "break until ") + Days.dateShort(Days.add(d, cycle - inCycle))
                     return p
                 }
                 dayInCourse = inCycle
             } else if days >= on {
-                p.reason = "курс закончился"
+                p.reason = tr("курс закончился", "course completed")
                 return p
             }
-            p.info = "неделя \(dayInCourse / 7 + 1) из \(s.courseWeeks)"
+            p.info = tr("неделя \(dayInCourse / 7 + 1) из \(s.courseWeeks)","week \(dayInCourse / 7 + 1) of \(s.courseWeeks)")
         }
         if s.days == "training" && !isTrainingDay(d) {
-            p.reason = "только в дни тренировок"
+            p.reason = tr("только в дни тренировок", "workout days only")
             return p
         }
         if s.days == "rest" && isTrainingDay(d) {
-            p.reason = "только в дни отдыха"
+            p.reason = tr("только в дни отдыха", "rest days only")
             return p
         }
         if s.days == "custom" && (s.weekMask & (1 << Days.dow(d))) == 0 {
-            p.reason = "не в этот день недели"
+            p.reason = tr("не в этот день недели", "not scheduled for this weekday")
             return p
         }
         p.scheduled = true
@@ -567,7 +567,7 @@ extension DataStore {
             p.loading = true
             p.dose = s.loadDose
             p.times = s.loadTimes == s.times.count ? s.times : DataStore.defaultTimes(s.loadTimes)
-            p.info = "загрузка: день \(dayInCourse + 1) из \(s.loadDays)"
+            p.info = tr("загрузка: день \(dayInCourse + 1) из \(s.loadDays)","loading: day \(dayInCourse + 1) of \(s.loadDays)")
         } else {
             p.dose = s.dose
             p.times = s.times

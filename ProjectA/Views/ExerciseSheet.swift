@@ -65,8 +65,8 @@ struct ExerciseSheet: View {
                             Text(t.text)
                                 .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .foregroundStyle(t.weightUp ? Color.warnOrange : Color.accentColor)
-                            Text(t.weightUp ? "Верх диапазона взят — \(t.hint) и снова с \(t.reps) повторений."
-                                            : "Тот же вес: \(t.hint). Дойдёшь до верха диапазона — добавим вес.")
+                            Text(t.weightUp ? tr("Верх диапазона взят — \(t.hint) и снова с \(t.reps) повторений.","Top of range reached. \(t.hint) and restart at \(t.reps) reps.")
+                                            : tr("Тот же вес: \(t.hint). Дойдёшь до верха диапазона — добавим вес.","Same weight: \(t.hint). Increase the weight at the top of the range."))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }

@@ -246,12 +246,12 @@ struct TodayView: View {
         let done = store.doneCount(date, list)
         let planned = store.planDay(day)
         return VStack(alignment: .leading, spacing: 6) {
-            Caption("День \(day + 1) · \(Days.full[day]) · " + (date == Days.today ? tr("сегодня", "Today") : Days.dateShort(date)))
+            Caption(tr("День \(day + 1) · \(Days.full[day]) · ","Day \(day + 1) · \(Days.full[day]) · ") + (date == Days.today ? tr("сегодня", "Today") : Days.dateShort(date)))
             Text(title.focus)
                 .font(.system(size: 26, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
             if store.isMoved(date) {
-                Text(tr("По плану было: ", "The plan was: ") + (planned.isRest ? tr("отдых", "Rest") : planned.focus.lowercased()) + tr(" · изменено", " Changed"))
+                Text(tr("По плану было: ", "The plan was: ") + (planned.isRest ? tr("отдых", "Rest") : localizedContent(planned.focus).lowercased()) + tr(" · изменено", " Changed"))
                     .font(.footnote)
                     .foregroundStyle(Color.warnOrange)
             }
@@ -306,7 +306,7 @@ struct TodayView: View {
 
     private func progressText(done: Int, total: Int) -> String {
         if date > Days.today { return tr("отметить можно в этот день", "It's a day to celebrate.") }
-        if done >= total { return "✓ всё выполнено" }
+        if done >= total { return tr("✓ всё выполнено", "✓ All done") }
         return String(done) + tr(" из ", " of ") + String(total)
     }
 
@@ -346,7 +346,7 @@ struct TodayView: View {
                     ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
                         HStack(alignment: .top, spacing: 8) {
                             Text("•").foregroundStyle(Color.accentColor)
-                            Text(n).font(.subheadline)
+                            Text(localizedContent(n)).font(.subheadline)
                         }
                     }
                 }
@@ -596,7 +596,7 @@ struct SessionSheet: View {
         for i in 0..<7 {
             let d = store.planDay(i)
             if d.isRest { continue }
-            list.append(Option(id: i, title: "\(Days.short[i]) · \(d.short)", sub: d.focus + (i == dow ? tr(" — по плану", " - as planned") : "")))
+            list.append(Option(id: i, title: "\(Days.short[i]) · \(localizedContent(d.short))", sub: localizedContent(d.focus) + (i == dow ? tr(" — по плану", " - as planned") : "")))
         }
         list.append(Option(id: -2, title: tr("Отдых", "Rest"), sub: tr("не тренировался", "No workout") + (store.planDay(dow).isRest ? tr(" — по плану", " - as planned") : "")))
         return list

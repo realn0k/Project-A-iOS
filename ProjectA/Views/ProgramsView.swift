@@ -140,7 +140,7 @@ struct ProgramRow: View {
         if !program.goal.isEmpty { parts.append(Names.goal(program.goal)) }
         if !program.level.isEmpty { parts.append(Names.level(program.level)) }
         parts.append(Names.place(program.place))
-        parts.append("\(program.daysPerWeek) дн/нед")
+        parts.append(tr("\(program.daysPerWeek) дн/нед","\(program.daysPerWeek) days/week"))
         return parts.joined(separator: " · ")
     }
 }

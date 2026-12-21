@@ -194,7 +194,7 @@ struct SuppCard: View {
 
     private func doseLabel(_ i: Int) -> String {
         if !plan.anyTime { return i < plan.times.count ? plan.times[i] : "" }
-        return plan.times.count == 1 ? tr("Принял", "Taken") : "\(i + 1)-й"
+        return plan.times.count == 1 ? tr("Принял", "Taken") : tr("\(i + 1)-й","No. \(i + 1)")
     }
 }
 
@@ -314,7 +314,7 @@ struct SupplementEditor: View {
                     HStack {
                         TextField(tr("Доза", "Dose"), text: $doseText).keyboardType(.decimalPad)
                         Picker("", selection: $s.unit) {
-                            ForEach(Supplement.units, id: \.self) { Text($0).tag($0) }
+                            ForEach(Supplement.units, id: \.self) { Text(localizedContent($0)).tag($0) }
                         }
                         .labelsHidden()
                     }
@@ -331,7 +331,7 @@ struct SupplementEditor: View {
                     }
                     if s.mode == "time" {
                         ForEach(s.times.indices, id: \.self) { i in
-                            DatePicker("Приём \(i + 1)", selection: timeBinding(i), displayedComponents: .hourAndMinute)
+                            DatePicker(tr("Приём \(i + 1)","Dose \(i + 1)"), selection: timeBinding(i), displayedComponents: .hourAndMinute)
                         }
                     } else {
                         DatePicker(tr("Напомнить, если не отмечено к", "Remind if not marked"), selection: remindAtBinding, displayedComponents: .hourAndMinute)
@@ -395,7 +395,7 @@ struct SupplementEditor: View {
                             Text(tr("Доза на загрузке", "Loading dose"))
                             Spacer()
                             TextField("0", text: $loadDoseText).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 80)
-                            Text(s.unit).foregroundStyle(.secondary)
+                            Text(localizedContent(s.unit)).foregroundStyle(.secondary)
                         }
                         Stepper(value: $s.loadTimes, in: 1...6) {
                             Text(tr("Приёмов в день: \(s.loadTimes)","Doses per day: \(s.loadTimes)"))
@@ -444,7 +444,7 @@ struct SupplementEditor: View {
                 }
             }
             .onAppear(perform: fill)
-            .confirmationDialog("Удалить «\(s.name)»?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .confirmationDialog(tr("Удалить «\(s.name)»?","Delete “\(s.name)”?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(tr("Удалить", "Delete"), role: .destructive) {
                     store.removeSupplement(s.id)
                     dismiss()

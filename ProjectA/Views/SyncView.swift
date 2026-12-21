@@ -248,12 +248,12 @@ struct SyncView: View {
         } header: {
             Text(tr("Данные", "Data"))
         } footer: {
-            Text(store.lastPull.isEmpty ? tr("Ещё не загружали с компьютера.", "They haven't downloaded it from the computer yet.") : "Последняя загрузка с компьютера: \(store.lastPull).")
+            Text(store.lastPull.isEmpty ? tr("Ещё не загружали с компьютера.", "They haven't downloaded it from the computer yet.") : tr("Последняя загрузка с компьютера: \(store.lastPull).","Last download from computer: \(store.lastPull)."))
         }
     }
 
     private var pushSubtitle: String {
-        store.changedFiles.isEmpty ? "iPhone → компьютер · изменений нет" : "iPhone → компьютер · изменено файлов: " + String(store.changedFiles.count)
+        store.changedFiles.isEmpty ? tr("iPhone → компьютер · изменений нет", "iPhone ♪ computer · no change") : tr("iPhone → компьютер · изменено файлов: ", "iPhon ♪ computer · file changed: ") + String(store.changedFiles.count)
     }
 
     private func syncButton(_ title: String, _ sub: String, _ icon: String) -> some View {
@@ -298,7 +298,7 @@ struct SyncView: View {
         } header: {
             Text(tr("Через файл (USB, iTunes, Telegram)", "Through file (USB, iTuII, 5f)"))
         } footer: {
-            Text("USB: на компьютере «Файл для iPhone…», затем в «Устройства Apple» или iTunes → iPhone → Файлы → Project A перетащи файл. Он появится здесь. Обратно — «Создать файл» и «Отправить», а на компьютере «Файл с iPhone…». Без iTunes подойдут Telegram, почта или облако.")
+            Text(tr("USB: на компьютере «Файл для iPhone…», затем в «Устройства Apple» или iTunes → iPhone → Файлы → Project A перетащи файл. Он появится здесь. Обратно — «Создать файл» и «Отправить», а на компьютере «Файл с iPhone…». Без iTunes подойдут Telegram, почта или облако.", "For USB transfer, choose File for iPhone on your PC. Drag the file to iPhone → Files → Project A in Apple Devices or iTunes. To send it back, choose Create file and Share, then File from iPhone on your PC. You can also use Telegram, email or cloud storage."))
         }
     }
 
@@ -339,7 +339,7 @@ struct SyncView: View {
                         refreshFiles()
                     }
                 } label: {
-                    Label(tr("Скачать версию \(up.version)","Download version \(up.version)") + (up.size > 0 ? " · \(up.size / 1_048_576) МБ" : ""), systemImage: "arrow.down.app.fill")
+                    Label(tr("Скачать версию \(up.version)","Download version \(up.version)") + (up.size > 0 ? tr(" · \(up.size / 1_048_576) МБ"," · \(up.size / 1_048_576) MB") : ""), systemImage: "arrow.down.app.fill")
                         .font(.headline)
                 }
                 .disabled(sync.checkingUpdate)
@@ -358,7 +358,7 @@ struct SyncView: View {
         } header: {
             Text(tr("Обновления приложения", "Update of the Annex"))
         } footer: {
-            Text("Обновление ставится поверх, данные сохраняются. «Установить» → AltStore (или в AltStore: Мои приложения → + → Файлы → Project A → Обновления). AltServer на компьютере должен быть запущен. .ipa, скопированные через iTunes в «Файлы» Project A, тоже появятся здесь.")
+            Text(tr("Обновление ставится поверх, данные сохраняются. «Установить» → AltStore (или в AltStore: Мои приложения → + → Файлы → Project A → Обновления). AltServer на компьютере должен быть запущен. .ipa, скопированные через iTunes в «Файлы» Project A, тоже появятся здесь.", "Install the update over the existing app to keep your data. Choose Install → AltStore or open AltStore → My Apps → + → Files → Project A → Updates. Keep AltServer running on your computer. IPA files copied to Project A via iTunes also appear here."))
         }
     }
 

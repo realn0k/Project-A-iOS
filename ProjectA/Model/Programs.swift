@@ -37,7 +37,7 @@ extension DataStore {
     func duplicateProgram(_ id: String) {
         guard var p = program(id) else { return }
         p.id = "my_" + Fmt.newId()
-        p.name = p.name + " (копия)"
+        p.name = p.name + tr(" (копия)", " (copy)")
         programs.append(p)
         savePrograms()
     }
@@ -54,7 +54,7 @@ extension DataStore {
     }
 
     func newEmptyProgram() -> TrainingProgram {
-        var p = TrainingProgram.empty(id: "my_" + Fmt.newId(), name: "Моя программа")
+        var p = TrainingProgram.empty(id: "my_" + Fmt.newId(), name: tr("Моя программа", "My program"))
         p.goal = goal.isEmpty ? "mass" : goal
         p.level = level.isEmpty ? "intermediate" : level
         return p
@@ -203,7 +203,7 @@ enum Generator {
         let name = q.name.trimmingCharacters(in: .whitespaces)
         var result: [TrainingProgram] = []
         for (vi, v) in variants(days, female: q.sex == "f").enumerated() {
-            var p = TrainingProgram.empty(id: "gen_" + Fmt.newId(), name: (name.isEmpty ? "" : name + " · ") + v.0)
+            var p = TrainingProgram.empty(id: "gen_" + Fmt.newId(), name: (name.isEmpty ? "" : name + " · ") + localizedContent(v.0))
             p.goal = q.goal
             p.level = q.level
             p.place = "gym"
@@ -211,7 +211,7 @@ enum Generator {
             for k in 0..<min(v.1.count, sched.count) {
                 fillDay(&p.days[sched[k]], v.1[k], q)
             }
-            p.description = "\(days) " + Fmt.plural(days, "тренировка", "тренировки", "тренировок") + " в неделю · " +
+            p.description = "\(days) " + tr(Fmt.plural(days, "тренировка", "тренировки", "тренировок") + " в неделю · ", days == 1 ? "workout per week · " : "workouts per week · ") +
                 Names.goal(q.goal) + " · " + Names.level(q.level)
             result.append(p)
         }
@@ -340,19 +340,19 @@ struct ProgramScore {
 
 enum Rater {
     static let groupCount = 9
-    static let groups = ["Грудь", "Спина", "Плечи", "Бицепс", "Трицепс", "Квадрицепсы", "Ягодицы и бицепс бедра", "Икры", "Пресс"]
-    private static let groupAcc = ["грудь", "спину", "плечи", "бицепс", "трицепс", "квадрицепсы", "ягодицы и бицепс бедра", "икры", "пресс"]
+    static let groups = [tr("Грудь", "Chest"), tr("Спина", "Back"), tr("Плечи", "Shoulders"), tr("Бицепс", "Biceps"), tr("Трицепс", "Triceps"), tr("Квадрицепсы", "Quads"), tr("Ягодицы и бицепс бедра", "Glutes and hamstrings"), tr("Икры", "Calves"), tr("Пресс", "Abs")]
+    private static let groupAcc = [tr("грудь", "chest"), tr("спину", "back"), tr("плечи", "shoulders"), tr("бицепс", "biceps"), tr("трицепс", "triceps"), tr("квадрицепсы", "quads"), tr("ягодицы и бицепс бедра", "glutes and hamstrings"), tr("икры", "calves"), tr("пресс", "abs")]
     static let major = [true, true, true, false, false, true, true, false, false]
     private static let advice = [
-        "жим лёжа, жим гантелей на наклонной или отжимания на брусьях",
-        "подтягивания или тягу верхнего блока и тягу в наклоне",
-        "жим стоя и махи гантелями в стороны",
-        "сгибания рук со штангой или гантелями",
+        tr("жим лёжа, жим гантелей на наклонной или отжимания на брусьях", "bench press, incline dumbbell press or dips"),
+        tr("подтягивания или тягу верхнего блока и тягу в наклоне", "pull-ups or pulldowns and bent-over rows"),
+        tr("жим стоя и махи гантелями в стороны", "overhead presses and lateral raises"),
+        tr("сгибания рук со штангой или гантелями", "barbell or dumbbell curls"),
         tr("разгибания рук на блоке или французский жим", "triceps pushdowns or lying triceps extensions"),
-        "присед, жим ногами или выпады",
+        tr("присед, жим ногами или выпады", "squats, leg presses or lunges"),
         tr("румынскую тягу, ягодичный мост или сгибания ног", "Romanian deadlifts, glute bridges or leg curls"),
         tr("подъёмы на носки стоя и сидя", "standing and seated calf raises"),
-        "подъём ног в висе, скручивания или планку"
+        tr("подъём ног в висе, скручивания или планку", "hanging leg raises, crunches or planks")
     ]
 
     static func groupOf(_ muscle: String) -> Int {
@@ -518,7 +518,7 @@ enum Rater {
         let volume = 10 * vs / vw
         var majorOk = true
         for g in 0..<groupCount where major[g] && (s.sets[g] < s.lo[g] || s.sets[g] > s.hi[g] * 1.4) { majorOk = false }
-        if majorOk { s.add(1, tr("Объём на крупные мышцы в оптимуме: ", "The big muscles in the optimum: ") + setsNum(majLo) + "–" + setsNum(majHi) + " подходов в неделю.") }
+        if majorOk { s.add(1, tr("Объём на крупные мышцы в оптимуме: ", "The big muscles in the optimum: ") + setsNum(majLo) + "–" + setsNum(majHi) + tr(" подходов в неделю.", " sets per week.")) }
 
         // 2. частота
         var fs = 0.0
@@ -547,15 +547,15 @@ enum Rater {
             let r = push == 0 ? 3 : Double(pull) / Double(push)
             if r < 0.6 {
                 bal -= 3.5
-                s.add(-1, "Жимов \(push) " + setsWord(Double(push)) + ", а тяг только \(pull). Такой перекос сутулит и перегружает плечи — добавь тяги для спины.")
+                s.add(-1, tr("Жимов \(push) ","\(push) pushing ") + setsWord(Double(push)) + tr(", а тяг только \(pull). Такой перекос сутулит и перегружает плечи — добавь тяги для спины.",", but only \(pull) pulling sets. Add rows or pulldowns to balance the workload."))
             } else if r < 0.85 {
                 bal -= 1.5
-                s.add(0, "Жимов немного больше, чем тяг (\(push) против \(pull)). Лучше поровну или с перевесом тяг.")
+                s.add(0, tr("Жимов немного больше, чем тяг (\(push) против \(pull)). Лучше поровну или с перевесом тяг.","Slightly more pushes than pulls (\(push) vs \(pull)). Aim for equal volume or slightly more pulls."))
             } else if r > 2.2 && push < 6 {
                 bal -= 1.5
                 s.add(0, tr("Тяг заметно больше, чем жимов — грудь и трицепс отстают. Добавь жим лёжа или отжимания.", "The tension is markedly greater than the pushes, the chest and the triceps are behind you."))
             } else {
-                s.add(1, "Жимы и тяги сбалансированы: \(push) и \(pull) подходов.")
+                s.add(1, tr("Жимы и тяги сбалансированы: \(push) и \(pull) подходов.","Push and pull volume is balanced: \(push) and \(pull) sets."))
             }
         }
         let quad = s.sets[5], post = s.sets[6], upper = s.sets[0] + s.sets[1] + s.sets[2], legs = quad + post
@@ -582,10 +582,10 @@ enum Rater {
         // 4. базовые движения
         let needKeys = ["squat", "hinge", "hpush", "vpush", "hpull", "vpull"]
         let needNames = [
-            "присед или жим ногами",
+            tr("присед или жим ногами", "squat or leg press"),
             tr("наклон с прямой спиной (румынская или становая тяга, ягодичный мост)", "Slide with straight back (Romanian or rail drive, axle)"),
             tr("горизонтальный жим (жим лёжа, отжимания)", "horizontal cleavage (squeezing, push-ups)"),
-            "жим вверх (жим стоя или сидя)",
+            tr("жим вверх (жим стоя или сидя)", "standing or seated overhead press"),
             tr("горизонтальная тяга (тяга в наклоне, тяга блока к поясу)", "horizontal traction (height, pack to belt)"),
             tr("вертикальная тяга (подтягивания, тяга верхнего блока)", "vertical traction (heighting, upper unit)")
         ]
@@ -602,7 +602,7 @@ enum Rater {
         if !missing.isEmpty {
             s.add(missing.count >= 3 ? -1 : 0, tr("Не хватает ", "Missing ") + (missing.count == 1 ? tr("базового движения", "of the base traffic") : tr("базовых движений", "Basic movements")) + ": " + missing.joined(separator: "; ") + ".")
         } else {
-            s.add(1, tr("Есть все базовые движения: присед, наклон, жимы и тяги.", "There are all the basic moves: the seat, the slope, the push and the thrust."))
+            s.add(1, tr("Есть все базовые движения: присед, наклон, жимы и тяги.", "All major movement patterns are covered — squat, hinge, push and pull."))
         }
         if s.sets[8] < 2 {
             cov -= 0.8
@@ -626,15 +626,15 @@ enum Rater {
         let minutes = Int((Double(s.maxSessionSets) * 2.6 / 5).rounded()) * 5
         if s.maxSessionSets > 32 {
             rec -= 2.5
-            s.add(-1, "Самая длинная тренировка — \(s.maxSessionSets) подходов (≈\(minutes) мин). После 25–30 подходов качество падает — раздели её на два дня.")
+            s.add(-1, tr("Самая длинная тренировка — \(s.maxSessionSets) подходов (≈\(minutes) мин). После 25–30 подходов качество падает — раздели её на два дня.","Longest workout: \(s.maxSessionSets) sets (≈\(minutes) min). Consider splitting it into two days to maintain quality beyond 25–30 sets."))
         } else if s.maxSessionSets > 26 {
             rec -= 1
-            s.add(0, "Самая длинная тренировка — \(s.maxSessionSets) подходов (≈\(minutes) мин): это на грани.")
+            s.add(0, tr("Самая длинная тренировка — \(s.maxSessionSets) подходов (≈\(minutes) мин): это на грани.","Longest workout: \(s.maxSessionSets) sets (≈\(minutes) min). Close to the upper limit."))
         }
         let avg = Double(s.totalSets) / Double(s.days)
         if avg < 8 && goal != "fat" && s.days >= 2 {
             rec -= 1
-            s.add(0, "Тренировки короткие — в среднем \(Int(avg.rounded())) подходов. Можно добавить 1–2 упражнения.")
+            s.add(0, tr("Тренировки короткие — в среднем \(Int(avg.rounded())) подходов. Можно добавить 1–2 упражнения.","Short workouts average \(Int(avg.rounded())) sets. Consider adding 1–2 exercises."))
         }
         if maxEx > 10 {
             rec -= 1
@@ -657,7 +657,7 @@ enum Rater {
             s.add(overlaps >= 3 ? -1 : 0, tr("Одни и те же мышцы два дня подряд: ", "Same muscles two days in a row: ") + overlapText.joined(separator: "; ") + tr(". Мышце нужно около 48 часов на восстановление.", "The muscle needs about 48 hours to recover."))
         }
         if rec >= 9.5 {
-            s.add(1, "Нагрузка и отдых в балансе: \(s.days) " + Fmt.plural(s.days, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")) + " в неделю, до \(s.maxSessionSets) подходов за раз.")
+            s.add(1, tr("Нагрузка и отдых в балансе: \(s.days) ","Balanced training and rest: \(s.days) ") + Fmt.plural(s.days, tr("тренировка", "workout"), tr("тренировки", "workouts"), tr("тренировок", "workouts")) + tr(" в неделю, до \(s.maxSessionSets) подходов за раз."," per week, up to \(s.maxSessionSets) sets per workout."))
         }
         rec = clamp(rec)
 
@@ -670,16 +670,16 @@ enum Rater {
                 s.add(-1, tr("Для силы нужны тяжёлые подходы на 3–6 повторений в базовых упражнениях — сейчас их нет.", "The power needs heavy sets to 3–6 repeats in basic exercises, but they are not now."))
             } else if heavy < 9 {
                 fit -= 2
-                s.add(0, "Тяжёлых подходов (3–6 повторений) всего \(heavy) — для силы лучше от 9 в неделю.")
+                s.add(0, tr("Тяжёлых подходов (3–6 повторений) всего \(heavy) — для силы лучше от 9 в неделю.","Only \(heavy) heavy sets (3–6 reps). Aim for at least 9 per week for strength."))
             } else {
-                s.add(1, "\(heavy) тяжёлых подходов на 3–6 повторений в базе — то, что нужно для силы.")
+                s.add(1, tr("\(heavy) тяжёлых подходов на 3–6 повторений в базе — то, что нужно для силы.","\(heavy) heavy compound sets of 3–6 reps support strength gains."))
             }
         case "fat":
             if cardioDays == 0 {
                 fit -= 3
                 s.add(0, tr("Для похудения добавь кардио 2–3 раза в неделю по 20–30 минут или быструю ходьбу.", "For weight loss, add cardio 2 - 3 times a week for 20 - 30 minutes or walk fast."))
             } else {
-                s.add(1, "Кардио \(cardioDays) " + Fmt.plural(cardioDays, tr("раз", "times"), tr("раза", "times"), tr("раз", "times")) + tr(" в неделю — помогает тратить калории.", " The week helps to spend calories."))
+                s.add(1, tr("Кардио \(cardioDays) ","Cardio \(cardioDays) ") + Fmt.plural(cardioDays, tr("раз", "times"), tr("раза", "times"), tr("раз", "times")) + tr(" в неделю — помогает тратить калории.", " The week helps to spend calories."))
             }
             if counted < 20 {
                 fit -= 2
@@ -692,9 +692,9 @@ enum Rater {
                 fit -= 4
             } else if share < 0.5 {
                 fit -= 3
-                s.add(0, "Для роста мышц лучше, чтобы большинство подходов было на 6–15 повторений (сейчас \(pct)%).")
+                s.add(0, tr("Для роста мышц лучше, чтобы большинство подходов было на 6–15 повторений (сейчас \(pct)%).","For muscle growth, aim for most sets in the 6–15 rep range (currently \(pct)%)."))
             } else {
-                s.add(1, "\(pct)% подходов — на 6–15 повторений: оптимально для роста мышц.")
+                s.add(1, tr("\(pct)% подходов — на 6–15 повторений: оптимально для роста мышц.","\(pct)% of sets are in the 6–15 rep range for muscle growth."))
             }
         default:
             if counted == 0 { fit -= 4 } else { s.add(1, tr("Повторения и объём подходят для формы и тонуса.", "Repeats and volumes are appropriate for shape and tone.")) }

@@ -104,7 +104,7 @@ struct AwardsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Caption("Получено \(items.filter { $0.done }.count) из \(items.count)")
+                    Caption(tr("Получено \(items.filter { $0.done }.count) из \(items.count)","Earned \(items.filter { $0.done }.count) of \(items.count)"))
                     Text(tr("Награды", "Awards")).font(.system(size: 30, weight: .bold))
                 }
                 .appear()
@@ -269,7 +269,7 @@ struct OneRepMaxView: View {
                 }
                 Section(tr("Для рабочих подходов", "For working sets")) {
                     ForEach(0..<8, id: \.self) { i in
-                        LabeledContent("\(pcts[i])% · ~\(repsFor[i]) повт.", value: Fmt.show((rm * Double(pcts[i]) / 100 / 2.5).rounded() * 2.5) + tr(" кг", " kg"))
+                        LabeledContent(tr("\(pcts[i])% · ~\(repsFor[i]) повт.","\(pcts[i])% · ~\(repsFor[i]) reps"), value: Fmt.show((rm * Double(pcts[i]) / 100 / 2.5).rounded() * 2.5) + tr(" кг", " kg"))
                     }
                 }
                 .transition(.blurFade)
@@ -354,6 +354,6 @@ struct PlatesView: View {
     private func summary(_ list: [Int]) -> String {
         var counts: [Int: Int] = [:]
         for i in list { counts[i, default: 0] += 1 }
-        return counts.keys.sorted().map { Fmt.show(sizes[$0]) + " кг × \(counts[$0] ?? 0)" }.joined(separator: ", ")
+        return counts.keys.sorted().map { Fmt.show(sizes[$0]) + tr(" кг × \(counts[$0] ?? 0)"," kg × \(counts[$0] ?? 0)") }.joined(separator: ", ")
     }
 }

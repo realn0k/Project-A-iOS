@@ -675,7 +675,7 @@ struct DataView: View {
     }
 
     private func makeBackup() -> URL? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectA-копия-\(Days.key(Date())).pab")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(tr("ProjectA-копия-\(Days.key(Date())).pab","ProjectA-backup-\(Days.key(Date())).pab"))
         do {
             try store.makeFullBundle(device: "iPhone").write(to: url, atomically: true, encoding: .utf8)
             message = tr("Копия готова — отправь её себе или сохрани в «Файлы»", "Copy ready, send it to yourself or save it in the Files.")

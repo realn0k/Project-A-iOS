@@ -47,7 +47,7 @@ struct ExerciseLibraryView: View {
                                 Haptic.tap()
                                 group = g
                             } label: {
-                                Chip(text: g, selected: group == g)
+                                Chip(text: localizedContent(g), selected: group == g)
                             }
                             .buttonStyle(.plain)
                         }

@@ -455,13 +455,13 @@ struct NutritionSettingsView: View {
                 }
                 if m.ready {
                     LabeledContent(tr("Базовый обмен", "Basal metabolic rate"), value: Fmt.whole(m.bmr) + tr(" ккал", " kcal"))
-                    LabeledContent("× " + String(format: "%.2f", m.factor).replacingOccurrences(of: ".", with: ",") + " с тренировками",
+                    LabeledContent("× " + String(format: "%.2f", m.factor).replacingOccurrences(of: ".", with: ",") + tr(" с тренировками", " with workouts"),
                                    value: Fmt.whole((m.tdee / 10).rounded() * 10) + tr(" ккал", " kcal"))
                     LabeledContent(dietName(m), value: Fmt.whole(m.kcal) + tr(" ккал", " kcal"))
                     HStack(spacing: 8) {
-                        macroTile(tr("Белки", "Protein"), Fmt.whole(m.protein) + tr(" г", " g"), Nutr.protein)
-                        macroTile(tr("Жиры", "Fat"), Fmt.whole(m.fat) + tr(" г", " g"), Nutr.fat)
-                        macroTile(tr("Углеводы", "Carbs"), Fmt.whole(m.carbs) + tr(" г", " g"), Nutr.carbs)
+                        macroTile(tr("Белки", "Protein"), Fmt.whole(m.protein) + tr(" г"," g"), Nutr.protein)
+                        macroTile(tr("Жиры", "Fat"), Fmt.whole(m.fat) + tr(" г"," g"), Nutr.fat)
+                        macroTile(tr("Углеводы", "Carbs"), Fmt.whole(m.carbs) + tr(" г"," g"), Nutr.carbs)
                     }
                     .padding(.vertical, 4)
                 } else {
@@ -479,8 +479,8 @@ struct NutritionSettingsView: View {
 
     private func dietName(_ m: MacroPlan) -> String {
         let pct = Int((abs(m.adjust) * 100).rounded())
-        if m.diet == "cut" { return "Сушка −\(pct)%" }
-        if m.diet == "bulk" { return "Набор +\(pct)%" }
+        if m.diet == "cut" { return tr("Сушка −\(pct)%","Cut −\(pct)%") }
+        if m.diet == "bulk" { return tr("Набор +\(pct)%","Bulk +\(pct)%") }
         return tr("Поддержание", "Maintenance")
     }
 

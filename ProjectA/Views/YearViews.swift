@@ -266,7 +266,7 @@ struct NutritionHistoryCard: View {
                     return min(1, t / goal)
                 }, badge: { m in
                     let hit = daysHit(m, n, goal, limit)
-                    return hit > 0 ? "\(hit) дн" : ""
+                    return hit > 0 ? tr("\(hit) дн","\(hit) days") : ""
                 }, onMonth: { first in
                     let last = Days.add(Days.cal.date(byAdding: .month, value: 1, to: first) ?? first, -1)
                     withAnimation(Motion.smooth) {
@@ -383,7 +383,7 @@ struct SupplementsYearCard: View {
                     let c = store.suppDayCounts(d)
                     if c.total > 0 && c.done >= c.total { full += 1 }
                 }
-                return full > 0 ? "\(full) дн" : ""
+                return full > 0 ? tr("\(full) дн","\(full) days") : ""
             }, onMonth: { first in
                 let last = Days.add(Days.cal.date(byAdding: .month, value: 1, to: first) ?? first, -1)
                 withAnimation(Motion.smooth) { date = min(last, Days.today) }

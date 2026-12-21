@@ -158,7 +158,7 @@ enum PCClient {
         }
         if http.statusCode != 200 {
             let text = String(data: data, encoding: .utf8) ?? ""
-            throw SyncError.message(text.isEmpty ? "Ошибка \(http.statusCode)" : text)
+            throw SyncError.message(text.isEmpty ? tr("Ошибка \(http.statusCode)","Error \(http.statusCode)") : text)
         }
         return data
     }
@@ -223,7 +223,7 @@ enum PCClient {
         let (data, resp) = try await session.data(for: req)
         guard let http = resp as? HTTPURLResponse else { return nil }
         if http.statusCode == 404 { throw SyncError.message(tr("На GitHub пока нет сборок (или репозиторий закрытый)", "No builds found on GitHub, or the repository is private")) }
-        guard http.statusCode == 200 else { throw SyncError.message("GitHub ответил \(http.statusCode)") }
+        guard http.statusCode == 200 else { throw SyncError.message(tr("GitHub ответил \(http.statusCode)","GitHub returned \(http.statusCode)")) }
         let rel = try JSONDecoder().decode(GHRelease.self, from: data)
         guard let asset = rel.assets.first(where: { $0.name.lowercased().hasSuffix(".ipa") }) else { return nil }
         let parsed = parseTag(rel.tag_name)
@@ -258,7 +258,7 @@ enum PCClient {
 
     static func updatesDir() -> URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let dir = docs.appendingPathComponent("Обновления", isDirectory: true)
+        let dir = docs.appendingPathComponent(tr("Обновления", "Updates"), isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

@@ -32,7 +32,7 @@ enum AppIcons {
 
     static var custom: [Choice] {
         available.filter { $0.hasPrefix("AppIcon-Custom") }.sorted().enumerated().map { i, key in
-            Choice(key: key, title: "Своя \(i + 1)")
+            Choice(key: key, title: tr("Своя \(i + 1)","Custom \(i + 1)"))
         }
     }
 
@@ -136,13 +136,13 @@ struct IconPickerView: View {
             } header: {
                 Text(tr("Своя иконка", "My own icon"))
             } footer: {
-                Text("iOS не даёт поставить любую картинку на иконку прямо из приложения: своя иконка встраивается в сборку. Отправь картинку на компьютер — она ляжет в папку «Project A iOS/CustomIcons». Опубликуй изменения в GitHub Desktop, установи новую сборку — и она появится в «Готовых» как «Своя».")
+                Text(tr("iOS не даёт поставить любую картинку на иконку прямо из приложения: своя иконка встраивается в сборку. Отправь картинку на компьютер — она ляжет в папку «Project A iOS/CustomIcons». Опубликуй изменения в GitHub Desktop, установи новую сборку — и она появится в «Готовых» как «Своя».", "iOS requires custom icons to be bundled with the app. Send your image to the computer to save it in Project A iOS/CustomIcons. Push the changes in GitHub Desktop and install the new build. Look for Custom in the icon list."))
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("Своя иконка сразу, без сборки", "My own icon at once, no assembly.")).font(.subheadline.weight(.semibold))
-                    Text("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.")
+                    Text(tr("Быстрые команды → «+» → «Открыть приложение» → Project A → значок «Поделиться» → «На экран Домой» → нажми на иконку и выбери фото. Старую иконку можно убрать в библиотеку приложений.", "Quick commands ♪+ ♪ Open app ♪ ♪ A ♪ ♪ Share ♪ On the screen of the house ♪ press the icon and pick a photo. The old icon can be removed from the application library."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -170,7 +170,7 @@ struct IconPickerView: View {
                 } else {
                     current = c.key
                     Haptic.done()
-                    say("Иконка «\(c.title)» установлена", error: false)
+                    say(tr("Иконка «\(c.title)» установлена","Icon “\(c.title)” applied"), error: false)
                 }
             }
         }
@@ -199,7 +199,7 @@ struct IconPickerView: View {
         }
         customImage = out
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let dir = docs.appendingPathComponent("Иконки", isDirectory: true)
+        let dir = docs.appendingPathComponent(tr("Иконки", "Iconki"), isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("project-a-icon.png")
         if let png = out.pngData() {

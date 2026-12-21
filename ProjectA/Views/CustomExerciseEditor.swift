@@ -83,7 +83,7 @@ struct CustomExerciseEditor: View {
                         }
                     }
                     PhotosPicker(selection: $photo, matching: .images) {
-                        Label(icon.hasPrefix("img:") ? "Другая картинка из галереи" : "Своя картинка из галереи", systemImage: "photo.on.rectangle")
+                        Label(icon.hasPrefix("img:") ? tr("Другая картинка из галереи", "Another image from the gallery") : tr("Своя картинка из галереи", "The artwork of the gallery"), systemImage: "photo.on.rectangle")
                     }
                 } header: {
                     Text(tr("Значок", "Icon"))
@@ -191,7 +191,7 @@ struct CustomExerciseEditor: View {
     private var deleteMessage: String {
         guard let e = existing else { return "" }
         let n = store.customUsage(e.id)
-        return n > 0 ? "Оно уберётся и из программ (\(n)). Записи весов останутся." : tr("Записи весов останутся.", "The balance sheets are still there.")
+        return n > 0 ? tr("Оно уберётся и из программ (\(n)). Записи весов останутся.","Also removes it from \(n) programs. Weight history will be kept.") : tr("Записи весов останутся.", "The balance sheets are still there.")
     }
 
     private func fill() {
@@ -261,7 +261,7 @@ struct FlowChips: View {
                 Button {
                     tap(item)
                 } label: {
-                    Text(item)
+                    Text(localizedContent(item))
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6)

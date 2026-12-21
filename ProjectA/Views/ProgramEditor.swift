@@ -210,7 +210,7 @@ struct DayEditor: View {
                 }
             } footer: {
                 if !day.isRest {
-                    Text(tr("Мышцы: ", "Muscles: ") + store.muscleList(PlanDay(index: day.index, exercises: day.exercises)).joined(separator: ", ") + " · \(day.totalSets) подходов")
+                    Text(tr("Мышцы: ", "Muscles: ") + store.muscleList(PlanDay(index: day.index, exercises: day.exercises)).joined(separator: ", ") + tr(" · \(day.totalSets) подходов"," · \(day.totalSets) sets"))
                 }
             }
 

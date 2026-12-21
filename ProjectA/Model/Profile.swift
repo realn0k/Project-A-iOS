@@ -42,15 +42,15 @@ extension DataStore {
 
     var bmiText: String {
         let b = bmi
-        if b <= 0 { return "Введи вес и рост — посчитаю индекс массы тела." }
+        if b <= 0 { return tr("Введи вес и рост — посчитаю индекс массы тела.", "Enter your weight and height to calculate BMI.") }
         let label: String
         switch b {
-        case ..<18.5: label = "ниже нормы"
-        case ..<25: label = "норма"
-        case ..<30: label = "выше нормы"
-        default: label = "ожирение"
+        case ..<18.5: label = tr("ниже нормы", "Underweight")
+        case ..<25: label = tr("норма", "target")
+        case ..<30: label = tr("выше нормы", "Overweight")
+        default: label = tr("ожирение", "Obesity")
         }
-        return "ИМТ " + Fmt.show(b) + " — " + label
+        return tr("ИМТ ", "BMI ") + Fmt.show(b) + " — " + label
     }
 
     // Сколько белка на 1 кг веса — ориентир по цели, полу и возрасту (как Generator.RecommendPerKg)
