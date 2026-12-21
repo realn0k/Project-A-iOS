@@ -225,7 +225,7 @@ struct ExerciseInfoView: View {
                     }
                 }
             } else {
-                Text(tr("Упражнение не найдено в справочнике.", "The exercise wasn't found in the handbook.")).foregroundStyle(.secondary)
+                Text(tr("Упражнение не найдено в справочнике.", "Exercise not found in the library.")).foregroundStyle(.secondary)
             }
         }
         .themedList()

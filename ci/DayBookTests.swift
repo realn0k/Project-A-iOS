@@ -30,5 +30,29 @@ enum DayBookTests {
         precondition(DayBook(book.lines+remote).lines == merged.lines)
         precondition(DayBook(merged.lines+merged.lines).lines == merged.lines)
         print("DayBook checks passed")
+        let prefs = UserDefaults.standard
+        prefs.set(false, forKey: "english")
+        precondition(localizedContent("капс.") == "капс.")
+        prefs.set(true, forKey: "english")
+        defer { prefs.removeObject(forKey: "english") }
+        precondition(localizedContent("капс.") == "caps")
+        precondition(localizedContent("Мой текст") == "Мой текст")
+        func rows(_ name: String) -> [[String]] {
+            let data = try! String(contentsOfFile: "ProjectA/Resources/\(name).txt", encoding: .utf8)
+            return data.split(whereSeparator: { $0.isNewline }).map { String($0).components(separatedBy: "\t") }
+        }
+        let exercises = rows("library")
+        let programs = rows("catalog").filter { $0.first == "P" }
+        precondition(exercises.count == 137 && programs.count == 41)
+        func checkEnglish(_ raw: String) {
+            let value = localizedContent(raw)
+            precondition(!value.isEmpty && value.range(of: "[А-Яа-яЁё]", options: .regularExpression) == nil, "Missing English text: \(raw)")
+        }
+        for row in exercises {
+            checkEnglish(row[10])
+            row[11].components(separatedBy: "|").forEach(checkEnglish)
+        }
+        for row in programs { checkEnglish(row[3]) }
+        print("English library and program descriptions passed")
     }
 }

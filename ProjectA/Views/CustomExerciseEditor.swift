@@ -131,7 +131,7 @@ struct CustomExerciseEditor: View {
                 }
 
                 Section(tr("Описание", "Description")) {
-                    TextField(tr("Инвентарь (гантели, тренажёр…)", "Inventory (things, gymnasium...)"), text: $equip)
+                    TextField(tr("Инвентарь (гантели, тренажёр…)", "Equipment (dumbbells, machine…)"), text: $equip)
                     TextField(tr("Для чего", "Purpose"), text: $purpose, axis: .vertical)
                         .lineLimit(1...4)
                     TextField(tr("Техника — каждый пункт с новой строки", "Technology — Each Item From the New Line"), text: $tips, axis: .vertical)

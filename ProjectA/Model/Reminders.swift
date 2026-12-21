@@ -34,7 +34,7 @@ enum Reminders {
         }
         if ups.isEmpty && reps.isEmpty {
             return "\(session.count) " + Fmt.plural(session.count, tr("упражнение", "exercise"), tr("упражнения", "exercises"), tr("упражнений", "exercises")) +
-                tr(". Отмечай галочками и записывай вес — буду подсказывать, сколько добавить.", "I'll give you a little bit of ticking and a little weight.")
+                tr(". Отмечай галочками и записывай вес — буду подсказывать, сколько добавить.", ". Check off exercises and log your weights to get suggestions for your next session.")
         }
         var lines = ups
         if let first = reps.first {

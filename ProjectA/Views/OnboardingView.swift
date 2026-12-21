@@ -105,15 +105,15 @@ struct OnboardingView: View {
             .appear()
             Spacer(minLength: 24)
             VStack(spacing: 12) {
-                startButton(tr("Да, помоги подобрать", "Yeah, help me pick up the stuff."), tr("Пара вопросов: цель, опыт, в какие дни ходишь", "A couple of questions: purpose, experience, which days you go"), "wand.and.stars", primary: true) {
+                startButton(tr("Да, помоги подобрать", "Yeah, help me pick up the stuff."), tr("Пара вопросов: цель, опыт, в какие дни ходишь", "Choose your goal, experience level and workout days"), "wand.and.stars", primary: true) {
                     showWizard = true
                 }
                 .appear(0.08)
-                startButton(tr("Выберу сам из каталога", "I'll pick it from the catalog."), String(store.catalog.count) + tr(" готовых программ с оценкой", " programmes with evaluation"), "books.vertical.fill", primary: false) {
+                startButton(tr("Выберу сам из каталога", "Choose from the catalog"), String(store.catalog.count) + tr(" готовых программ с оценкой", " programmes with evaluation"), "books.vertical.fill", primary: false) {
                     showCatalog = true
                 }
                 .appear(0.14)
-                startButton(tr("Соберу сам", "Build my own"), tr("Пустая программа: дни, упражнения и свои упражнения", "An empty program: days, exercises and exercises"), "square.and.pencil", primary: false) {
+                startButton(tr("Соберу сам", "Build my own"), tr("Пустая программа: дни, упражнения и свои упражнения", "Start from scratch with your own days, exercises and sets"), "square.and.pencil", primary: false) {
                     newProgram = store.newEmptyProgram()
                 }
                 .appear(0.17)

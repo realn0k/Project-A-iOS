@@ -150,8 +150,8 @@ struct DayEditor: View {
     var body: some View {
         Form {
             Section {
-                TextField(tr("Коротко (Верх, Ноги…)", "Shortly (Up, Legs...)"), text: $day.short)
-                TextField(tr("Название (Грудь + трицепс…)", "Name (Broken + triceps...)"), text: $day.focus)
+                TextField(tr("Коротко (Верх, Ноги…)", "Short label (Upper body, Legs…)"), text: $day.short)
+                TextField(tr("Название (Грудь + трицепс…)", "Name (Chest + triceps…)"), text: $day.focus)
                 if !day.isRest {
                     Button(role: .destructive) {
                         day.exercises = []

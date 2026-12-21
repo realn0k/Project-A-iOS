@@ -27,7 +27,7 @@ jobs:
 
       - name: Проверка расписания, журнала и совместимости
         run: |
-          swiftc -parse-as-library ProjectA/Model/Models.swift ProjectA/Model/DayBook.swift ci/DayBookTests.swift -o "$RUNNER_TEMP/daybook-tests"
+          swiftc -parse-as-library ProjectA/Model/Models.swift ProjectA/Model/DayBook.swift ProjectA/Model/EnglishContent.swift ci/DayBookTests.swift -o "$RUNNER_TEMP/daybook-tests"
           "$RUNNER_TEMP/daybook-tests"
 
       - name: XcodeGen

@@ -375,7 +375,7 @@ struct AddFoodSheet: View {
 
     private var kcalHint: String {
         let calc = 4 * num(Nutr.protein) + 4 * num(Nutr.carbs) + 9 * num(Nutr.fat)
-        if num(Nutr.kcal) <= 0 && calc > 0 { return "≈ " + Fmt.whole(calc) + tr(" ккал по БЖУ — посчитаю сам, если не укажешь калории.", " If you don't point out the calories, I'll count it myself.") }
+        if num(Nutr.kcal) <= 0 && calc > 0 { return "≈ " + Fmt.whole(calc) + tr(" ккал по БЖУ — посчитаю сам, если не укажешь калории.", " kcal from macros. Leave calories blank to use this estimate.") }
         return tr("Можно заполнить только то, что знаешь.", "You can only fill what you know.")
     }
 
@@ -420,7 +420,7 @@ struct NutritionSettingsView: View {
             } header: {
                 Text(tr("Дневные нормы", "Daily targets"))
             } footer: {
-                Text(tr("Пусто — норма считается сама. Белок считается от веса и цели (меняется в «Профиль»). Для сахара норма — верхняя граница.", "The protein is considered to be empty, the standard is considered to be the same as the weight and purpose (changed in Profile)."))
+                Text(tr("Пусто — норма считается сама. Белок считается от веса и цели (меняется в «Профиль»). Для сахара норма — верхняя граница.", "Leave blank for automatic targets. Protein depends on weight and goal in Profile. The sugar target is an upper limit."))
             }
         }
         .themedList()
@@ -435,7 +435,7 @@ struct NutritionSettingsView: View {
             Toggle(tr("Считать КБЖУ под цель", "Calculate calorie and macro targets"), isOn: Binding(get: { store.autoMacros }, set: { store.setProfile([("autoMacros", $0 ? "1" : "0")]) }))
             if store.autoMacros {
                 Picker(tr("Режим", "Mode"), selection: Binding(get: { store.dietGoal }, set: { store.setProfile([("dietGoal", $0)]) })) {
-                    Text(tr("По цели профиля", "By profile purpose")).tag("auto")
+                    Text(tr("По цели профиля", "Profile goal")).tag("auto")
                     Text(tr("Сушка", "Cut")).tag("cut")
                     Text(tr("Поддержание", "Maintenance")).tag("maintain")
                     Text(tr("Набор", "Bulk")).tag("bulk")
@@ -448,7 +448,7 @@ struct NutritionSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Picker(tr("Активность вне зала", "Activity outside the room"), selection: Binding(get: { store.activity }, set: { store.setProfile([("activity", $0)]) })) {
+                Picker(tr("Активность вне зала", "Activity outside the gym"), selection: Binding(get: { store.activity }, set: { store.setProfile([("activity", $0)]) })) {
                     Text(tr("Сидячая", "Sedentary")).tag("low")
                     Text(tr("Средняя", "Average")).tag("mid")
                     Text(tr("Высокая", "High")).tag("high")
@@ -471,7 +471,7 @@ struct NutritionSettingsView: View {
                 }
             }
         } header: {
-            Text(tr("Калории и БЖУ под цель", "Caloria and BLU for purpose"))
+            Text(tr("Калории и БЖУ под цель", "Calorie and macro targets"))
         } footer: {
             Text(tr("Формула Миффлина — Сан Жеора с учётом активности и тренировок в неделю. Своя норма калорий ниже важнее расчёта.", "The Mifflin formula is San Jeora, with activity and training per week, and the calories are lower than the calories."))
         }

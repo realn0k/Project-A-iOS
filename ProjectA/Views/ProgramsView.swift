@@ -310,7 +310,7 @@ struct CatalogView: View {
             }
             Section {
                 if items.isEmpty {
-                    Text(tr("Ничего не нашлось — смягчи фильтры.", "Nothing was found, so soften the filters.")).foregroundStyle(.secondary)
+                    Text(tr("Ничего не нашлось — смягчи фильтры.", "No matches. Try fewer filters.")).foregroundStyle(.secondary)
                 }
                 ForEach(items) { p in
                     NavigationLink {

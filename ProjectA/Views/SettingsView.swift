@@ -270,7 +270,7 @@ struct ProfileView: View {
 
     private var bmiText: String {
         let h = (Fmt.parse(height) ?? 0) / 100
-        guard w > 0, h > 0 else { return tr("Введи вес и рост — посчитаю индекс массы тела.", "Enter weight and height, I'll calculate the body weight index.") }
+        guard w > 0, h > 0 else { return tr("Введи вес и рост — посчитаю индекс массы тела.", "Enter your weight and height to calculate BMI.") }
         let b = w / (h * h)
         let label = b < 18.5 ? tr("ниже нормы", "below standard") : (b < 25 ? tr("норма", "target") : (b < 30 ? tr("выше нормы", "above") : tr("ожирение", "Obesity")))
         return tr("ИМТ ", "BMI ") + Fmt.show(b) + " — " + label
@@ -640,7 +640,7 @@ struct DataView: View {
             Text(tr("Текущие данные на iPhone будут заменены данными из файла.", "The current iPhone data will be replaced by the file data."))
         }
         .confirmationDialog(tr("Сбросить приложение полностью?", "Drop the app completely?"), isPresented: $confirmWipe, titleVisibility: .visible) {
-            Button(tr("Стереть всё на iPhone", "Wipe everything on iPhone"), role: .destructive) {
+            Button(tr("Стереть всё на iPhone", "Delete all Project A data on this iPhone"), role: .destructive) {
                 Haptic.done()
                 dismiss()
                 AppReset.run(store: store, sync: sync, lock: lock, rest: rest)
@@ -678,7 +678,7 @@ struct DataView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(tr("ProjectA-копия-\(Days.key(Date())).pab","ProjectA-backup-\(Days.key(Date())).pab"))
         do {
             try store.makeFullBundle(device: "iPhone").write(to: url, atomically: true, encoding: .utf8)
-            message = tr("Копия готова — отправь её себе или сохрани в «Файлы»", "Copy ready, send it to yourself or save it in the Files.")
+            message = tr("Копия готова — отправь её себе или сохрани в «Файлы»", "Backup ready. Send it to yourself or save it to Files.")
             return url
         } catch {
             message = tr("Не удалось сохранить: ", "Unable to save: ") + error.localizedDescription

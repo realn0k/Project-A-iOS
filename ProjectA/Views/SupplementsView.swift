@@ -49,7 +49,7 @@ struct SupplementsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Image(systemName: "pills.fill").font(.system(size: 30)).foregroundStyle(Color.accentColor)
                         Text(tr("Добавки и спортпит", "Added and sports")).font(.title3.bold())
-                        Text(tr("Креатин, протеин, витамины — с дозой, временем, курсом и загрузкой. Напомню, когда пора принять, а протеин и гейнер засчитаю в питание.", "Creatine, protein, vitamins, with doses, time, direction and download, I'll remind you when it's time to take it, and I'll count protein and geine."))
+                        Text(tr("Креатин, протеин, витамины — с дозой, временем, курсом и загрузкой. Напомню, когда пора принять, а протеин и гейнер засчитаю в питание.", "Set doses, reminders, course length and loading phases for your supplements. Protein shakes and mass gainers count toward nutrition."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Button {

@@ -195,7 +195,7 @@ struct SyncView: View {
                 .animation(Motion.smooth, value: sync.autoBusy)
             }
         } header: {
-            Text(tr("Автосинхронизация", "Autosynchronization"))
+            Text(tr("Автосинхронизация", "Auto-sync"))
         } footer: {
             Text(SyncModeHelp.text(sync.mode))
         }
@@ -230,7 +230,7 @@ struct SyncView: View {
             Button {
                 confirmPull = true
             } label: {
-                syncButton(tr("Загрузить с компьютера", "Load from computer"), tr("Компьютер → iPhone", "Computer       iPhone"), "arrow.down.circle.fill")
+                syncButton(tr("Загрузить с компьютера", "Load from computer"), tr("Компьютер → iPhone", "PC → iPhone"), "arrow.down.circle.fill")
             }
             .disabled(sync.busy || !sync.paired)
             Button {

@@ -45,14 +45,14 @@ struct FeaturesView: View {
             Section {
                 toggle(tr("Плавные анимации", "Floating animations"), "wand.and.rays", .cyan, $animations)
                 if animations {
-                    toggle(tr("Размытие в движении", "Movement blur"), "camera.filters", .indigo, $motionBlur)
+                    toggle(tr("Размытие в движении", "Motion blur"), "camera.filters", .indigo, $motionBlur)
                 }
                 toggle(tr("Виброотклик", "Haptics"), "iphone.radiowaves.left.and.right", .gray, $haptics)
                 toggle(tr("Свечение фона", "Background Light"), "light.max", .mint, $glow)
             } header: {
                 Text(tr("Ощущения", "Feelings"))
             } footer: {
-                Text(tr("Размытие в движении: экраны и дни проявляются из размытия, карточки у краёв экрана мягко уходят в размытие. Без анимаций всё переключается мгновенно.", "The blur in motion: the screens and days appear from the blur, the cards in the stridents are gently washed out. Without the animations, everything is switched instantly."))
+                Text(tr("Размытие в движении: экраны и дни проявляются из размытия, карточки у краёв экрана мягко уходят в размытие. Без анимаций всё переключается мгновенно.", "Screens and days come into focus during transitions. Cards blur near the edges of the screen. Turn animations off for instant transitions."))
             }
 
             Section {
@@ -63,7 +63,7 @@ struct FeaturesView: View {
                 } label: {
                     HStack(spacing: 12) {
                         icon("arrow.triangle.2.circlepath", .teal)
-                        Text(tr("Автосинхронизация", "Autosynchronization"))
+                        Text(tr("Автосинхронизация", "Auto-sync"))
                     }
                 }
             } header: {
@@ -122,7 +122,7 @@ enum SyncModeHelp {
     static func text(_ mode: String) -> String {
         switch mode {
         case "live":
-            return tr("Сразу: отметил подход или съел что-то — через пару секунд это уже на компьютере, а изменения с компьютера приходят на iPhone, пока приложение открыто.", "And then you notice the set or you eat something -- a couple of seconds later, it's on the computer, and the changes from the computer come on the iPhone while the application is open.")
+            return tr("Сразу: отметил подход или съел что-то — через пару секунд это уже на компьютере, а изменения с компьютера приходят на iPhone, пока приложение открыто.", "Log a set or a meal and it appears on your PC within seconds. Changes from your PC sync while the app is open.")
         case "open":
             return tr("При открытии: обмен данными, когда открываешь и сворачиваешь приложение. Меньше трафика и батареи.", "Open: data exchange when you open and close the app, less traffic and batteries.")
         default:

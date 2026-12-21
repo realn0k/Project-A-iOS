@@ -316,7 +316,7 @@ struct PlatesView: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text(tr("Вес вместе с грифом. Покажу, что повесить на каждую сторону.", "Weight and grift, I'll show you what I'm gonna hang on every side."))
+                Text(tr("Вес вместе с грифом. Покажу, что повесить на каждую сторону.", "Include the bar in the total weight to see which plates to load on each side."))
             }
             if let p = plates {
                 Section(tr("На каждую сторону", "On each side")) {
@@ -334,7 +334,7 @@ struct PlatesView: View {
                     .frame(maxWidth: .infinity, minHeight: 120)
                     .animation(Motion.bouncy, value: p.list)
                     if p.list.isEmpty {
-                        Text(tr("Только гриф — блины не нужны", "Only the fry - no pancakes")).foregroundStyle(.secondary)
+                        Text(tr("Только гриф — блины не нужны", "Empty bar — no plates needed")).foregroundStyle(.secondary)
                     } else {
                         Text(summary(p.list))
                     }

@@ -39,7 +39,7 @@ struct CalendarTab: View {
                 .appear(0.12)
                 Text(yearMode
                      ? tr("Зелёные — дни в зале. Нажми на месяц, чтобы открыть его.", "Green marks gym days. Tap a month to open it.")
-                     : tr("Нажми на день, чтобы отметить или снять тренировку. Смахни влево или вправо — другой месяц.", "Press the day to celebrate or to take off the training, to the left or to the right, another month."))
+                     : tr("Нажми на день, чтобы отметить или снять тренировку. Смахни влево или вправо — другой месяц.", "Tap a day to mark or unmark a workout. Swipe left or right to change months."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)

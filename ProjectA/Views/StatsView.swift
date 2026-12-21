@@ -113,7 +113,7 @@ struct StatsView: View {
                     Caption(tr("Рост силы", "Strength gains"))
                     let list = growth
                     if list.isEmpty {
-                        Text(tr("Отмечай упражнения галочкой и записывай вес × повторы — здесь появится рост по каждому упражнению.", "Note the ticking exercise and record the weight of the replay, and then it will grow for each exercise."))
+                        Text(tr("Отмечай упражнения галочкой и записывай вес × повторы — здесь появится рост по каждому упражнению.", "Check off exercises and log weight × reps to track your progress for each exercise."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
