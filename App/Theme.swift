@@ -163,6 +163,22 @@ struct Card<Content: View>: View {
     }
 }
 
+private struct TabShownKey: EnvironmentKey { static let defaultValue = true }
+
+extension EnvironmentValues {
+    /// False in a visited tab that waits behind the open one.
+    var tabShown: Bool {
+        get { self[TabShownKey.self] }
+        set { self[TabShownKey.self] = newValue }
+    }
+}
+
+/// VoiceOver must not read the tabs behind. From outside a navigation stack it cannot be told so.
+private struct SilentWhenBehind: ViewModifier {
+    @Environment(\.tabShown) private var shown
+    func body(content: Content) -> some View { content.accessibilityHidden(!shown) }
+}
+
 extension View {
     /// Standard page: background, tint and scrolling edge effects.
     func page(_ title: String, tint: Color? = nil, inline: Bool = false) -> some View {
@@ -172,6 +188,7 @@ extension View {
             .navigationBarTitleDisplayMode(inline ? .inline : .automatic)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .modifier(SilentWhenBehind())
     }
 
     /// Sheet look used everywhere.

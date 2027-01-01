@@ -93,10 +93,10 @@ struct FoodHistory: View {
         .frame(height: 160)
     }
 
-    /// A month does not fit a label under every bar.
+    /// A month does not fit a label under every bar, and there is no room for one at the edges.
     private var labels: [String] {
         let every = columns.count > 14 ? 5 : 1
-        return columns.enumerated().filter { ($0.offset + 1) % every == 0 }.map(\.element.label)
+        return columns.enumerated().filter { $0.offset % every == every / 2 }.map(\.element.label)
     }
 
     private var firstMonth: Day { back == 0 ? store.today.monthStart.addingMonths(-11) : Day(year: store.today.year - back, month: 1, day: 1) }

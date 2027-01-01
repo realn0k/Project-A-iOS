@@ -32,9 +32,10 @@ for test in json.load(open('build/raw/manifest.json')):
     for a in test['attachments']:
         name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
         base = os.path.splitext(name)[0]
-        if not re.match(r'(ru|en|li)-\d\d-', base): continue
         source = os.path.join('build/raw', a['exportedFileName'])
         group = re.sub(r'.*test(\w+).*', r'\1', test.get('testIdentifier', ''))
+        if base.startswith('tree-'): shutil.copy(source, f'build/screens/{group}-{base}.txt')
+        if not re.match(r'(ru|en|li)-\d\d-', base): continue
         subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1266', source, '--out', f'build/screens/{group}-{base}.jpg'], stdout=subprocess.DEVNULL)
 PY
 rm -rf build/raw

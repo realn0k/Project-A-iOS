@@ -393,9 +393,9 @@ private struct AlertSection: View {
         .rowBackground()
         .alert(L("Напомнить заранее", "Remind before"), isPresented: $custom) {
             TextField(L("Минут", "Minutes"), value: $amount, format: .number).keyboardType(.numberPad)
-            Button(L("Минут", "Minutes")) { toggle(Int(amount), on: true) }
-            Button(L("Часов", "Hours")) { toggle(Int(amount * 60), on: true) }
-            Button(L("Дней", "Days")) { toggle(Int(amount * 1440), on: true) }
+            Button(L("Минут", "Minutes")) { add(1) }
+            Button(L("Часов", "Hours")) { add(60) }
+            Button(L("Дней", "Days")) { add(1440) }
             Button(L("Отмена", "Cancel"), role: .cancel) {}
         } message: {
             Text(L("Введи число и выбери единицу.", "Type a number and pick a unit."))
@@ -408,6 +408,9 @@ private struct AlertSection: View {
     }
 
     private var choices: [Int] { Array(Set(AlertSection.presets + task.alerts)).sorted() }
+
+    /// The number is cut first: `Int` stops the app on very large ones.
+    private func add(_ unit: Double) { toggle(Int(min(100_000, max(0, amount)) * unit), on: true) }
 
     private func toggle(_ m: Int, on: Bool? = nil) {
         guard (0...60 * 24 * 60).contains(m) else { return }

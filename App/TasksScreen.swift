@@ -392,9 +392,9 @@ struct QuickAddBar: View {
             HStack(spacing: 9) {
                 HStack(spacing: 8) {
                     Image(systemName: "plus").font(.body.weight(.bold)).foregroundStyle(.accent)
-                    TextField(L("Новая задача…", "New task…"), text: $text).focused($focused).submitLabel(.done).onSubmit { add(parsed) }.accessibilityIdentifier("quick")
+                    TextField(L("Новая задача…", "New task…"), text: $text).focused($focused).submitLabel(.done).onSubmit { add(typed) }.accessibilityIdentifier("quick")
                     if !text.isEmpty {
-                        Button { openEditor(parsed) } label: { Image(systemName: "slider.horizontal.3").foregroundStyle(.secondary) }.buttonStyle(.plain).accessibilityLabel(L("Все параметры", "All options"))
+                        Button { openEditor(typed) } label: { Image(systemName: "slider.horizontal.3").foregroundStyle(.secondary) }.buttonStyle(.plain).accessibilityLabel(L("Все параметры", "All options"))
                     }
                 }
                 .padding(.horizontal, 15)
@@ -402,7 +402,7 @@ struct QuickAddBar: View {
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(focused ? Color.accent.opacity(0.7) : .line, lineWidth: focused ? 1.5 : 1))
                 Button {
-                    if text.isEmpty { openEditor(parsed) } else { add(parsed) }
+                    if text.isEmpty { openEditor(typed) } else { add(typed) }
                 } label: {
                     Image(systemName: text.isEmpty ? "square.and.pencil" : "arrow.up").font(.body.weight(.bold)).foregroundStyle(.white).contentTransition(.symbolEffect(.replace))
                         .frame(width: 48, height: 48).background(Color.accent.gradient, in: Circle())
@@ -420,6 +420,9 @@ struct QuickAddBar: View {
         .animation(Motion.snappy, value: focused)
         .animation(Motion.snappy, value: parsed)
     }
+
+    /// Read at the moment of the tap: what is drawn can be a few letters behind fast typing.
+    private var typed: QuickAdd { QuickAdd.parse(text, today: store.today) }
 
     private func hints(_ q: QuickAdd) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {

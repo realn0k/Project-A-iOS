@@ -189,7 +189,7 @@ struct FoodScreen: View {
     @ViewBuilder
     private var fromSupplements: some View {
         let t = store.suppTotals(day)
-        let parts = store.tracked.filter { t[$0.rawValue] > 0 }.map { "\($0.title.lowercased()) \(Fmt.num(t[$0.rawValue], 0)) \($0.unit)" }
+        let parts = store.tracked.filter { t[$0.rawValue] > 0 }.map { "\($0.title.lowercased()) \(Fmt.num(t[$0.rawValue], 0))\u{00A0}\($0.unit)" }
         if !parts.isEmpty {
             Label(L("Из добавок: ", "From supplements: ") + parts.joined(separator: ", "), systemImage: "pills.fill").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
         }
@@ -282,6 +282,7 @@ struct WaterCard: View {
     var goal: Double
     var add: (Double) -> Void
     var more: () -> Void
+    @Environment(\.tabShown) private var shown
     @State private var level = 0.0
     @State private var splash = 0
 
@@ -324,7 +325,7 @@ struct WaterCard: View {
     private var water: some View {
         if Motion.full {
             // Slow waves need few frames.
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: Router.shared.tab != .food && Router.shared.tab != .today)) { time in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !shown)) { time in
                 let t = time.date.timeIntervalSinceReferenceDate
                 ZStack {
                     Wave(level: level, phase: t * 1.3, height: 5).fill(color.opacity(0.14))

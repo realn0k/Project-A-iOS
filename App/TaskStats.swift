@@ -187,10 +187,10 @@ struct TaskStatsView: View {
         }
     }
 
-    /// About six labels under the chart.
+    /// About six labels under the chart, none at the very edge.
     private var labels: [String] {
         let step = max(1, Int((Double(report.buckets.count) / 7).rounded(.up)))
-        return report.buckets.enumerated().filter { $0.offset % step == 0 }.map { "\($0.element.id)" }
+        return report.buckets.enumerated().filter { $0.offset % step == step / 2 }.map { "\($0.element.id)" }
     }
 
     private var habits: some View {

@@ -64,7 +64,7 @@ final class ScreensTests: XCTestCase {
         return false
     }
 
-    /// Scrolls until the element can be tapped.
+    /// Scrolls until the element can be tapped. When it cannot, the whole tree is kept as a text file.
     private func reach(_ e: XCUIElement) -> Bool {
         _ = e.waitForExistence(timeout: 4)
         for _ in 0..<7 {
@@ -72,7 +72,12 @@ final class ScreensTests: XCTestCase {
             scroll()
             usleep(400_000)
         }
-        return e.exists && e.isHittable
+        if e.exists && e.isHittable { return true }
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "tree-\(count)"
+        tree.lifetime = .keepAlways
+        add(tree)
+        return false
     }
 
     // MARK: Pictures
@@ -137,20 +142,34 @@ final class ScreensTests: XCTestCase {
         link("settings")
         covered("settings")
         usleep(1_200_000)
+        let list = app.collectionViews.firstMatch
         var seen = Set<String>()
         for _ in 0..<4 {
-            for row in app.collectionViews.firstMatch.buttons.allElementsBoundByIndex {
-                guard row.exists, row.isHittable, !row.label.isEmpty, seen.insert(row.label).inserted else { continue }
+            for label in labels(in: list) where !seen.contains(label) {
+                let row = list.buttons[label].firstMatch
+                guard row.exists && row.isHittable else { continue }
+                seen.insert(label)
                 row.tap()
                 shot("page", wait: 900_000)
                 let back = app.navigationBars.buttons.firstMatch
                 if back.exists && back.isHittable { back.tap() }
-                usleep(500_000)
+                usleep(400_000)
             }
             scroll()
             usleep(500_000)
         }
         XCTAssertGreaterThan(seen.count, 10, "some settings pages did not open")
+    }
+
+    /// Names of all buttons at once: asking every button takes most of a second each.
+    private func labels(in element: XCUIElement) -> [String] {
+        guard let top = try? element.snapshot() else { return [] }
+        var out: [String] = [], left: [XCUIElementSnapshot] = [top]
+        while let next = left.popLast() {
+            if next.elementType == .button && !next.label.isEmpty { out.append(next.label) }
+            left += next.children.reversed()
+        }
+        return out
     }
 
     func testLight() {
@@ -211,7 +230,10 @@ final class ScreensTests: XCTestCase {
     func testWorkout() {
         launch("train")
         tab("training")
-        let start = button("Начать тренировку")
+        // The first tab has the same button. It stays alive behind this one and must not be found.
+        let starts = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Начать тренировку"))
+        XCTAssertTrue(until(6) { starts.count == 1 }, "a tab behind the open one is still read aloud: \(starts.count)")
+        let start = starts.allElementsBoundByIndex.first { $0.isHittable } ?? starts.firstMatch
         XCTAssertTrue(reach(start))
         start.tap()
         shot("started", wait: 1_200_000)

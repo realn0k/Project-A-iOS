@@ -208,8 +208,8 @@ struct VisitsCard: View {
         }
     }
 
-    /// Every third week gets a label.
-    private var labels: [String] { data.weeks.enumerated().filter { $0.offset % 3 == 2 }.map(\.element.label) }
+    /// Every third week gets a label. At the very edge there is no room for one.
+    private var labels: [String] { data.weeks.enumerated().filter { $0.offset % 3 == 1 }.map(\.element.label) }
 }
 
 struct Sparkline: View {
@@ -317,14 +317,14 @@ struct AwardsRow: View {
                 Button(L("Все: \(got.count) из \(awards.count)", "All: \(got.count) of \(awards.count)")) { Router.shared.sheet = .awards }.font(.caption.weight(.semibold))
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 13) {
+                HStack(spacing: 4) {
                     ForEach(Array(list.prefix(10))) { a in
                         Button { Router.shared.sheet = .awards } label: {
                             VStack(spacing: 6) {
                                 AwardBadge(award: a)
                                 Text(a.title).font(.caption2.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                             }
-                            .frame(width: 76)
+                            .frame(width: 90)
                         }
                         .buttonStyle(.press)
                     }

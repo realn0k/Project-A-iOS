@@ -97,6 +97,7 @@ struct MainView: View {
                 if seen.contains(tab) || tab == router.tab {
                     let on = tab == router.tab
                     screen(tab)
+                        .environment(\.tabShown, on)
                         .frame(maxWidth: 820)
                         .opacity(on ? 1 : 0)
                         .scaleEffect(on || !Motion.full ? 1 : 0.975)

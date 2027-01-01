@@ -204,49 +204,47 @@ struct CheckCircle: View {
     }
 }
 
-/// Eight dots that fly out once per trigger.
+/// Eight dots that fly out once per trigger. Every task has them, so nothing exists until they fly:
+/// long lists scroll without extra work.
 struct Sparks: View {
     var trigger: Int
     var color: Color
     var radius: CGFloat
+    @State private var start: Date?
+
+    private static let length = 0.42
 
     var body: some View {
         ZStack {
-            ForEach(0..<8, id: \.self) { i in
-                let angle = Double(i) * Double.pi / 4
-                let dx = CGFloat(cos(angle)) * radius
-                let dy = CGFloat(sin(angle)) * radius
-                Circle().fill(color).frame(width: 4, height: 4)
-                    .keyframeAnimator(initialValue: Spark(), trigger: trigger) { view, s in
-                        view
-                            .offset(x: dx * CGFloat(s.distance), y: dy * CGFloat(s.distance))
-                            .opacity(s.opacity)
-                            .scaleEffect(s.scale)
-                    } keyframes: { _ in
-                        KeyframeTrack(\.distance) {
-                            CubicKeyframe(0.3, duration: 0.01)
-                            CubicKeyframe(1.15, duration: 0.4)
-                        }
-                        KeyframeTrack(\.opacity) {
-                            LinearKeyframe(1, duration: 0.02)
-                            LinearKeyframe(1, duration: 0.2)
-                            LinearKeyframe(0, duration: 0.2)
-                        }
-                        KeyframeTrack(\.scale) {
-                            LinearKeyframe(1, duration: 0.1)
-                            LinearKeyframe(0.3, duration: 0.32)
-                        }
-                    }
+            if let start {
+                TimelineView(.animation) { time in
+                    let p = min(1, max(0, time.date.timeIntervalSince(start) / Sparks.length))
+                    Canvas { ctx, size in draw(ctx, size, p) }
+                }
+                .frame(width: radius * 2.6, height: radius * 2.6)
             }
+        }
+        .onChange(of: trigger) { _, _ in
+            let now = Date()
+            start = now
+            DispatchQueue.main.asyncAfter(deadline: .now() + Sparks.length + 0.05) { if start == now { start = nil } }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private struct Spark {
-        var distance = 0.0
-        var opacity = 0.0
-        var scale = 1.0
+    /// `p` goes from 0 to 1: fast at first, smaller and paler towards the end.
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize, _ p: Double) {
+        let far = radius * CGFloat(0.3 + 0.85 * (1 - (1 - p) * (1 - p)))
+        let dot = CGFloat(4 * (1 - 0.7 * p))
+        var c = ctx
+        c.opacity = min(1, 2 - 2 * p)
+        for i in 0..<8 {
+            let angle = Double(i) * Double.pi / 4
+            let x = size.width / 2 + CGFloat(cos(angle)) * far
+            let y = size.height / 2 + CGFloat(sin(angle)) * far
+            c.fill(Path(ellipseIn: CGRect(x: x - dot / 2, y: y - dot / 2, width: dot, height: dot)), with: .color(color))
+        }
     }
 }
 
