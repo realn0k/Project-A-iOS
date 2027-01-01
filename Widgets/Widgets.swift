@@ -8,6 +8,7 @@ struct ProjectAWidgets: WidgetBundle {
         WorkoutWidget()
         NutritionWidget()
         YearWidget()
+        MindWidget()
         AddTaskWidget()
         TimerActivity()
     }
@@ -137,9 +138,11 @@ struct WidgetRing: View {
 
 // MARK: Widgets
 
+/// The names of this widget and of the meditation one are from version 1.2: with them the widgets
+/// that are already on a Home Screen stay there after the update.
 struct TasksWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "tasks", provider: Provider()) { entry in
+        StaticConfiguration(kind: "ProjectATasks", provider: Provider()) { entry in
             WidgetFrame(entry: entry) { TasksView(data: $0, plan: $1, minute: entry.minute) }
         }
         .configurationDisplayName("Задачи")
@@ -178,6 +181,17 @@ struct YearWidget: Widget {
         .configurationDisplayName("Календарь тренировок")
         .description("Полгода посещений и серия недель.")
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct MindWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ProjectAMind", provider: Provider()) { entry in
+            WidgetFrame(entry: entry) { data, _ in MindView(data: data, today: entry.day) }
+        }
+        .configurationDisplayName("Медитация")
+        .description("Сколько минут сегодня и последние две недели.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
 

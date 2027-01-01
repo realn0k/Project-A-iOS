@@ -29,13 +29,6 @@ struct ProgressData {
         var id: Int { day.ordinal }
     }
 
-    struct Meal: Identifiable {
-        var day: Day
-        var kcal: Double
-        var protein: Double
-        var id: Int { day.ordinal }
-    }
-
     var weeks: [Week] = []
     var months: [Int] = []
     var month = 0
@@ -48,7 +41,6 @@ struct ProgressData {
     var weights: [Point] = []
     var trend: Double?
     var muscles: [(group: String, sets: Double)] = []
-    var meals: [Meal] = []
     var awards: [Award] = []
 
     init() {}
@@ -89,10 +81,6 @@ struct ProgressData {
         }
         for g in Muscles.groups where g != "Кардио" && g != "Шея" { muscles.append((group: g, sets: load[g] ?? 0)) }
 
-        meals = (0..<14).reversed().map { i in
-            let t = store.totals(today - i)
-            return Meal(day: today - i, kcal: t[Metric.kcal.rawValue], protein: t[Metric.protein.rawValue])
-        }
         awards = Awards.all(store.awardFacts())
     }
 }
@@ -112,7 +100,7 @@ struct ProgressScreen: View {
                     BalanceCard(muscles: data.muscles)
                     WeightCard(points: data.weights, trend: data.trend)
                     bodyLinks
-                    FoodStatsCard(meals: data.meals)
+                    if !store.tracked.isEmpty && !store.food.isEmpty { FoodHistory(end: store.today) { d in router.foodDay = d; Motion.run { router.tab = .food } } }
                     AwardsRow(awards: data.awards)
                     tools
                     Color.clear.frame(height: TabBar.height + 24)
@@ -295,37 +283,6 @@ struct BalanceCard: View {
                     }
                 }
                 Text(L("Подходы на группу мышц. Для роста обычно хватает 10–20 в неделю.", "Sets per muscle group. 10–20 a week are usually enough to grow.")).font(.caption2).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-struct FoodStatsCard: View {
-    var meals: [ProgressData.Meal]
-    @Environment(Store.self) private var store
-    @State private var protein = true
-
-    var body: some View {
-        let days = meals.filter { (protein ? $0.protein : $0.kcal) > 0 }
-        let average = days.isEmpty ? 0 : days.reduce(0) { $0 + (protein ? $1.protein : $1.kcal) } / Double(days.count)
-        let goal = store.goal(protein ? .protein : .kcal)
-        if meals.contains(where: { $0.kcal > 0 || $0.protein > 0 }) {
-            Card {
-                VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle(L("Питание за 2 недели", "Food in 2 weeks"), icon: "fork.knife") {
-                        Text(L("в среднем \(Fmt.whole(average))", "average \(Fmt.whole(average))")).font(.caption).foregroundStyle(.secondary).contentTransition(.numericText())
-                    }
-                    Picker("", selection: $protein.animation(Motion.spring)) { Text(Metric.protein.title).tag(true); Text(Metric.kcal.title).tag(false) }.pickerStyle(.segmented)
-                    Chart {
-                        ForEach(meals) { m in
-                            let v = protein ? m.protein : m.kcal
-                            BarMark(x: .value("d", "\(m.day.dayOfMonth)"), y: .value("v", v), width: .ratio(0.62)).foregroundStyle(goal > 0 && v >= goal ? Color.good.gradient : Color(hex: protein ? Metric.protein.color : Metric.kcal.color).gradient).cornerRadius(4)
-                        }
-                        if goal > 0 { RuleMark(y: .value("goal", goal)).foregroundStyle(Color.secondary.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4])) }
-                    }
-                    .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) }
-                    .frame(height: 150)
-                }
             }
         }
     }

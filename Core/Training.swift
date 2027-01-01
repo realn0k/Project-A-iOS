@@ -51,6 +51,7 @@ struct TrainingProgram: Hashable, Identifiable {
 
     static func goalTitle(_ g: String) -> String {
         switch g {
+        case "": return "—"
         case "mass": return L("Масса", "Muscle")
         case "strength": return L("Сила", "Strength")
         case "fat": return L("Похудение", "Fat loss")
@@ -60,6 +61,7 @@ struct TrainingProgram: Hashable, Identifiable {
 
     static func levelTitle(_ l: String) -> String {
         switch l {
+        case "": return "—"
         case "beginner": return L("Новичок", "Beginner")
         case "advanced": return L("Опытный", "Advanced")
         default: return L("Средний", "Intermediate")
@@ -67,6 +69,14 @@ struct TrainingProgram: Hashable, Identifiable {
     }
 
     static func placeTitle(_ p: String) -> String { p == "home" ? L("Дома", "Home") : L("Зал", "Gym") }
+
+    /// Goal, level and place; what the program does not name is left out.
+    var facts: String {
+        var out: [String] = []
+        if !goal.isEmpty { out.append(TrainingProgram.goalTitle(goal)) }
+        if !level.isEmpty { out.append(TrainingProgram.levelTitle(level)) }
+        return (out + [TrainingProgram.placeTitle(place)]).joined(separator: " · ")
+    }
 
     static func parse(_ lines: [String]) -> [TrainingProgram] {
         var out: [TrainingProgram] = []
@@ -77,8 +87,8 @@ struct TrainingProgram: Hashable, Identifiable {
                 var program = TrainingProgram(name: p[2])
                 program.id = p[1]
                 if p.count > 3 { program.about = p[3] }
-                if p.count > 4, !p[4].isEmpty { program.goal = p[4] }
-                if p.count > 5, !p[5].isEmpty { program.level = p[5] }
+                program.goal = p.count > 4 ? p[4] : ""
+                program.level = p.count > 5 ? p[5] : ""
                 if p.count > 6, !p[6].isEmpty { program.place = p[6] }
                 out.append(program)
             case "D" where p.count >= 4:

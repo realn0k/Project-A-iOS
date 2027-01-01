@@ -94,15 +94,19 @@ struct WorkoutDayView: View {
             ScrollView {
                 VStack(spacing: 13) {
                     if prefs.weekStrip { strip }
-                    WorkoutHeader(day: day, list: list, swap: { sheet = .swap })
-                    if list.isEmpty { rest } else {
-                        if prefs.muscleSummary { MuscleSummary(day: day, list: list) }
-                        if prefs.dayNotes { notes }
-                        ForEach(blocks(list)) { block in
-                            if block.together { group(block, list) } else { ForEach(block.items, id: \.exId) { card($0, list) } }
+                    VStack(spacing: 13) {
+                        WorkoutHeader(day: day, list: list, swap: { sheet = .swap })
+                        if list.isEmpty { rest } else {
+                            if prefs.muscleSummary { MuscleSummary(day: day, list: list) }
+                            if prefs.dayNotes { notes }
+                            ForEach(blocks(list)) { block in
+                                if block.together { group(block, list) } else { ForEach(block.items, id: \.exId) { card($0, list) } }
+                            }
+                            bottom(list)
                         }
-                        bottom(list)
                     }
+                    // The sets of an open card scroll sideways themselves.
+                    .swipeDays($router.trainingDay, on: open == nil)
                     Color.clear.frame(height: TabBar.height + 24)
                 }
                 .padding(.horizontal)
@@ -241,7 +245,7 @@ struct WorkoutDayView: View {
 
     @ViewBuilder
     private var notes: some View {
-        let list = store.actual(day).notes
+        let list = store.actual(day).noteList
         if !list.isEmpty {
             Card(padding: 13) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -298,7 +302,7 @@ struct WorkoutDayView: View {
         for (i, e) in list.enumerated() {
             let sets = (store.sets[day]?[e.exId] ?? []).filter { $0.done && $0.kind != .warm }
             let done = sets.map { $0.weight > 0 ? "\(Fmt.num($0.weight))×\($0.reps)" : "\($0.reps)" }.joined(separator: ", ")
-            out.append("\(i + 1). \(store.library[e.exId]?.title ?? e.exId): \(done.isEmpty ? "\(e.sets) × \(e.reps)" : done)")
+            out.append("\(i + 1). \(store.library[e.exId]?.title ?? e.exId): \(done.isEmpty ? "\(e.sets) × \(e.repsText)" : done)")
         }
         return out.joined(separator: "\n")
     }

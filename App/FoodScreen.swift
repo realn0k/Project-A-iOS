@@ -16,16 +16,20 @@ struct FoodScreen: View {
             ScrollView {
                 VStack(spacing: 14) {
                     WeekStrip(day: $router.foodDay, progress: progress, marked: { !(store.food[$0]?.isEmpty ?? true) })
-                    title
-                    if store.tracked.isEmpty {
-                        EmptyState(icon: "fork.knife", title: L("Ничего не отслеживается", "Nothing is tracked"), text: L("Выбери, что считать: белок, калории, воду…", "Choose what to count: protein, calories, water…"), button: L("Выбрать", "Choose")) { goals = true }
-                    } else {
-                        MacroCard(day: day, totals: totals) { quick = $0 }
-                        if store.tracked.contains(.water) { WaterCard(value: totals[Metric.water.rawValue], goal: store.goal(.water), add: { store.addQuick(.water, $0, day) }, more: { quick = .water }) }
+                    VStack(spacing: 14) {
+                        title
+                        if store.tracked.isEmpty {
+                            EmptyState(icon: "fork.knife", title: L("Ничего не отслеживается", "Nothing is tracked"), text: L("Выбери, что считать: белок, калории, воду…", "Choose what to count: protein, calories, water…"), button: L("Выбрать", "Choose")) { goals = true }
+                        } else {
+                            MacroCard(day: day, totals: totals) { quick = $0 }
+                            if store.tracked.contains(.water) { WaterCard(value: totals[Metric.water.rawValue], goal: store.goal(.water), add: { store.addQuick(.water, $0, day) }, more: { quick = .water }) }
+                        }
+                        if needsProfile { profileHint }
+                        meals(list)
+                        fromSupplements
                     }
-                    if needsProfile { profileHint }
-                    meals(list)
-                    fromSupplements
+                    .swipeDays($router.foodDay)
+                    if !store.tracked.isEmpty && !store.food.isEmpty { FoodHistory(end: day) { d in Motion.run { router.foodDay = d } } }
                     Color.clear.frame(height: TabBar.height + 84)
                 }
                 .padding(.horizontal)
@@ -73,6 +77,13 @@ struct FoodScreen: View {
                         .accessibilityLabel(L("Норма \(n) дней подряд", "Goal reached \(n) days in a row"))
                 }
             }
+            Menu {
+                if !(store.food[day - 1]?.isEmpty ?? true) { Button(L("Повторить вчерашнее", "Copy yesterday"), systemImage: "plus.square.on.square") { Motion.run { store.copyFood(from: day - 1, to: day) } } }
+                if day != store.today { Button(L("К сегодняшнему дню", "Back to today"), systemImage: "arrow.uturn.backward") { Motion.run { router.foodDay = store.today } } }
+                Button(L("Нормы и что считать", "Goals and what to count"), systemImage: "slider.horizontal.3") { goals = true }
+                if !(store.food[day]?.isEmpty ?? true) { Button(L("Очистить день", "Clear the day"), systemImage: "trash", role: .destructive) { Motion.run { store.clearFood(day) } } }
+            } label: { Image(systemName: "ellipsis.circle").font(.title3) }
+                .accessibilityLabel(L("Действия с днём", "Day actions"))
         }
     }
 

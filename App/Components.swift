@@ -369,6 +369,25 @@ struct WeekStrip: View {
     }
 }
 
+/// A sideways swipe goes to the next or the previous day.
+private struct DaySwipe: ViewModifier {
+    @Binding var day: Day
+    var on: Bool
+
+    func body(content: Content) -> some View {
+        content.contentShape(Rectangle()).simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in
+            let x = v.translation.width
+            guard on, abs(x) > 70, abs(x) > abs(v.translation.height) * 1.6 else { return }
+            Haptic.select()
+            Motion.run { day = day + (x < 0 ? 1 : -1) }
+        })
+    }
+}
+
+extension View {
+    func swipeDays(_ day: Binding<Day>, on: Bool = true) -> some View { modifier(DaySwipe(day: day, on: on)) }
+}
+
 /// Squares of a year, one column a week.
 struct HeatMap: View {
     var from: Day

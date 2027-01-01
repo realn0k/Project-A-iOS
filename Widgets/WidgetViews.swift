@@ -363,3 +363,53 @@ struct YearView: View {
         .widgetURL(URL(string: "projectaday://progress"))
     }
 }
+
+// MARK: Meditation
+
+struct MindView: View {
+    var data: Snapshot
+    var today: Day
+    @Environment(\.widgetFamily) private var family
+
+    private static let color = Color(hex: "#66D4CF")
+    private var minutes: Int { Int((Double(data.mind[today.ordinal] ?? 0) / 60).rounded(.up)) }
+
+    var body: some View {
+        content.widgetURL(URL(string: "projectaday://meditation"))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if family == .accessoryCircular {
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: "leaf.fill").font(.caption2)
+                    Text("\(minutes)").font(.headline).monospacedDigit()
+                }
+                .widgetAccentable()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 3) {
+                Label(L("Медитация", "Meditation"), systemImage: "leaf.fill").font(.caption.weight(.bold)).foregroundStyle(MindView.color).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Text(L("\(minutes) мин", "\(minutes) min")).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(minutes > 0 ? L("сегодня", "today") : L("Сегодня ещё не было", "Not today yet")).font(.caption2).foregroundStyle(.secondary)
+                bars(family == .systemSmall ? 7 : 14).padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func bars(_ count: Int) -> some View {
+        let list = (0..<count).reversed().map { Double(data.mind[today.ordinal - $0] ?? 0) }
+        let top = max(60, list.max() ?? 0)
+        return HStack(alignment: .bottom, spacing: 4) {
+            ForEach(Array(list.enumerated()), id: \.offset) { _, s in
+                Capsule().fill(s > 0 ? MindView.color : Color.primary.opacity(0.12)).frame(height: s > 0 ? max(7, 32 * s / top) : 5).frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 32, alignment: .bottom)
+        .widgetAccentable()
+    }
+}

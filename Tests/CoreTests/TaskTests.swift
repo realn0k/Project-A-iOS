@@ -110,12 +110,13 @@ final class TaskBookTests: XCTestCase {
         t.icon = "sf:book.fill"
         book.save(t, replacing: nil, today: today)
         // The computer renames the task, picks another colour and only weekdays.
+        let other = (TaskPalette.legacy(color: t.color) + 1) % 6
         let title = Data("Чтение книги".utf8).base64EncodedString()
         let stamp = StampedRows.now() + 5000
-        book.merge(base: ["T.\(t.id).\(today.key)\t\(stamp)\t31|-|-|0|2|0|\(title)|0"])
+        book.merge(base: ["T.\(t.id).\(today.key)\t\(stamp)\t31|-|-|0|\(other)|0|\(title)|0"])
         let merged = book.version(t.id, on: today)!
         XCTAssertEqual(merged.title, "Чтение книги")
-        XCTAssertEqual(merged.color, TaskPalette.colors[2])
+        XCTAssertEqual(merged.color, TaskPalette.colors[other])
         XCTAssertEqual(merged.icon, "sf:book.fill")
         XCTAssertEqual(merged.rule.mask, 31)
     }

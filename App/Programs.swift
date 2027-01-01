@@ -21,11 +21,11 @@ extension TrainingProgram {
 
     /// Plain text for sharing.
     func text(_ library: [String: LibraryExercise]) -> String {
-        var out = [title, "\(TrainingProgram.goalTitle(goal)) · \(TrainingProgram.levelTitle(level)) · \(TrainingProgram.placeTitle(place))"]
+        var out = [title, facts]
         for d in trainingDays {
             out.append("")
             out.append("\(Names.weekdays[d.index]) — \(d.focusTitle)")
-            for (i, e) in d.exercises.enumerated() { out.append("\(i + 1). \(library[e.exId]?.title ?? e.exId): \(e.sets) × \(e.reps)") }
+            for (i, e) in d.exercises.enumerated() { out.append("\(i + 1). \(library[e.exId]?.title ?? e.exId): \(e.sets) × \(e.repsText)") }
         }
         return out.joined(separator: "\n")
     }
@@ -50,9 +50,25 @@ struct WeekDots: View {
     }
 }
 
+/// Score of a program as a coloured number from 0 to 10.
+struct ScoreBadge: View {
+    var value: Double
+
+    static func color(_ v: Double) -> Color { v >= 7.5 ? .good : v >= 5 ? .warn : .bad }
+
+    var body: some View {
+        let color = ScoreBadge.color(value)
+        Text(Fmt.num(value)).font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(color).padding(.horizontal, 9).padding(.vertical, 5).background(color.opacity(0.15), in: Capsule())
+            .accessibilityLabel(L("Оценка \(Fmt.num(value)) из 10", "Score \(Fmt.num(value)) of 10"))
+    }
+}
+
 struct ProgramCard: View {
     var program: TrainingProgram
     var active = false
+    /// The first choice of the wizard.
+    var best = false
+    @Environment(Store.self) private var store
 
     var body: some View {
         let color = TrainingProgram.goalColor(program.goal)
@@ -62,15 +78,19 @@ struct ProgramCard: View {
                     IconBadge(icon: "sf:" + TrainingProgram.goalIcon(program.goal), color: color, size: 44)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(program.title).font(.headline).multilineTextAlignment(.leading)
-                        Text("\(TrainingProgram.goalTitle(program.goal)) · \(TrainingProgram.levelTitle(program.level)) · \(TrainingProgram.placeTitle(program.place))").font(.caption).foregroundStyle(.secondary)
+                        Text(program.facts).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    if active { Text(L("Активна", "Active")).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.horizontal, 9).padding(.vertical, 5).background(Color.good.gradient, in: Capsule()) }
+                    ScoreBadge(value: store.score(program).score)
                 }
                 WeekDots(program: program)
                 HStack(spacing: 12) {
                     Label(countText(program.daysPerWeek, "день", "дня", "дней", "day", "days") + L(" в неделю", " a week"), systemImage: "calendar").labelStyle(TightLabel())
                     Label(countText(program.weeklySets, "подход", "подхода", "подходов", "set", "sets"), systemImage: "square.stack.3d.up").labelStyle(TightLabel())
+                    Spacer(minLength: 0)
+                    if active || best {
+                        Text(active ? L("Активна", "Active") : L("Советую", "Best fit")).font(.caption2.weight(.bold)).foregroundStyle(.white).padding(.horizontal, 9).padding(.vertical, 4).background(active ? Color.good.gradient : Color.accent.gradient, in: Capsule())
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -84,13 +104,16 @@ struct ProgramsView: View {
     @State private var goal = ""
     @State private var level = ""
     @State private var place = ""
+    @State private var days = 0
     @State private var wizard = false
     @State private var creating = false
 
     var body: some View {
         let active = store.active
         let mine = store.programs.filter { $0.id != active?.id }
-        let found = store.catalog.filter { (goal.isEmpty || $0.goal == goal) && (level.isEmpty || $0.level == level) && (place.isEmpty || $0.place == place) }
+        let found = store.catalog.filter { p in
+            (goal.isEmpty || p.goal == goal) && (level.isEmpty || p.level == level) && (place.isEmpty || p.place == place) && (days == 0 || p.daysPerWeek == days)
+        }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 11) {
                 if let active {
@@ -106,7 +129,7 @@ struct ProgramsView: View {
                     SectionTitle(L("Мои программы", "My programs"), icon: "folder.fill")
                     ForEach(mine) { link($0, active: false) }
                 }
-                SectionTitle(L("Каталог", "Catalog"), icon: "books.vertical.fill") { Text("\(found.count)").font(.caption).foregroundStyle(.secondary) }.padding(.top, 6)
+                SectionTitle(L("Каталог", "Catalog"), icon: "books.vertical.fill") { Text(L("\(found.count) из \(store.catalog.count)", "\(found.count) of \(store.catalog.count)")).font(.caption).foregroundStyle(.secondary) }.padding(.top, 6)
                 filters
                 if found.isEmpty { EmptyState(icon: "magnifyingglass", title: L("Таких программ нет", "No such programs"), text: L("Убери один из фильтров или собери свою.", "Remove a filter or build your own.")) }
                 ForEach(found) { link($0, active: false) }
@@ -114,10 +137,10 @@ struct ProgramsView: View {
             }
             .padding(.horizontal)
             .padding(.top, 6)
-            .animation(Motion.spring, value: goal + level + place)
+            .animation(Motion.spring, value: "\(goal)\(level)\(place)\(days)")
         }
         .sheet(isPresented: $wizard) { ProgramWizard() }
-        .sheet(isPresented: $creating) { ProgramEditor(program: TrainingProgram(name: L("Моя программа", "My program")), isNew: true) }
+        .sheet(isPresented: $creating) { ProgramEditor(program: store.newProgram(), isNew: true) }
     }
 
     private func link(_ p: TrainingProgram, active: Bool) -> some View {
@@ -125,17 +148,22 @@ struct ProgramsView: View {
     }
 
     private var filters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 7) {
+        VStack(spacing: 8) {
+            chips {
                 ForEach(TrainingProgram.goals, id: \.self) { g in Chip(text: TrainingProgram.goalTitle(g), icon: "sf:" + TrainingProgram.goalIcon(g), on: goal == g, color: Color(hex: TrainingProgram.goalColor(g))) { goal = goal == g ? "" : g } }
-                Divider().frame(height: 22)
-                ForEach(["gym", "home"], id: \.self) { p in Chip(text: TrainingProgram.placeTitle(p), on: place == p) { place = place == p ? "" : p } }
                 Divider().frame(height: 22)
                 ForEach(TrainingProgram.levels, id: \.self) { l in Chip(text: TrainingProgram.levelTitle(l), on: level == l) { level = level == l ? "" : l } }
             }
-            .padding(.horizontal)
+            chips {
+                ForEach(["gym", "home"], id: \.self) { p in Chip(text: TrainingProgram.placeTitle(p), on: place == p) { place = place == p ? "" : p } }
+                Divider().frame(height: 22)
+                ForEach(2...6, id: \.self) { n in Chip(text: countText(n, "день", "дня", "дней", "day", "days"), on: days == n) { days = days == n ? 0 : n } }
+            }
         }
-        .padding(.horizontal, -16)
+    }
+
+    private func chips<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 7) { content() }.padding(.horizontal) }.padding(.horizontal, -16)
     }
 }
 
@@ -229,16 +257,16 @@ struct DayCard: View {
                             IconBadge(icon: ex?.iconId ?? "sf:dumbbell.fill", color: ex?.iconColor ?? "", size: 32)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(ex?.title ?? e.exId).font(.subheadline).multilineTextAlignment(.leading)
-                                if !e.note.isEmpty { Text(e.note).font(.caption2).foregroundStyle(.secondary) }
+                                if !e.note.isEmpty { Text(e.noteText).font(.caption2).foregroundStyle(.secondary) }
                             }
                             Spacer()
-                            Text("\(e.sets) × \(e.reps)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+                            Text("\(e.sets) × \(e.repsText)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.press)
                 }
-                ForEach(day.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                ForEach(day.noteList, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
             }
         }
         .sheet(item: $detail) { e in NavigationStack { ExerciseDetail(id: e.id).toolbar { CloseButton() } }.sheetStyle() }
@@ -252,15 +280,15 @@ struct ScoreCard: View {
     @State private var open = false
 
     var body: some View {
-        let s = Rater.rate(program, library: store.library)
-        let color: Color = s.score >= 70 ? .good : s.score >= 50 ? .warn : .bad
+        let s = store.score(program)
+        let color = ScoreBadge.color(s.score)
         Card {
             VStack(alignment: .leading, spacing: 13) {
                 Button { Haptic.select(); Motion.run { open.toggle() } } label: {
                     HStack(spacing: 14) {
                         ZStack {
-                            Ring(value: Double(s.score) / 100, color: color, width: 7)
-                            Rolling(text: "\(s.score)", value: Double(s.score)).font(.title3.weight(.bold))
+                            Ring(value: s.score / 10, color: color, width: 7)
+                            Rolling(text: Fmt.num(s.score), value: s.score).font(.title3.weight(.bold))
                         }
                         .frame(width: 66, height: 66)
                         VStack(alignment: .leading, spacing: 3) {
@@ -278,10 +306,11 @@ struct ScoreCard: View {
                 if open {
                     ForEach(s.parts) { part in
                         VStack(spacing: 4) {
-                            HStack { Text(part.title).font(.caption.weight(.medium)); Spacer(); Text("\(part.points)/\(part.max)").font(.caption).foregroundStyle(.secondary).monospacedDigit() }
-                            Bar(value: Double(part.points) / Double(max(1, part.max)), color: color, height: 6)
+                            HStack { Text(part.title).font(.caption.weight(.medium)); Spacer(); Text(Fmt.num(part.value)).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+                            Bar(value: part.value / 10, color: ScoreBadge.color(part.value), height: 6)
                         }
                     }
+                    if s.penalty > 0 { Text(L("За замечания вычтено \(Fmt.num(s.penalty))", "\(Fmt.num(s.penalty)) taken off for the remarks")).font(.caption).foregroundStyle(.secondary) }
                     if !s.muscles.isEmpty { loads(s.muscles) }
                     ForEach(s.tips) { t in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -298,7 +327,7 @@ struct ScoreCard: View {
     private func loads(_ list: [ProgramScore.MuscleLoad]) -> some View {
         let top = max(1, list.map { max($0.sets, $0.high) }.max() ?? 1)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(L("Подходы в неделю, полоса — рекомендуемый диапазон", "Sets a week, the band is the advised range")).font(.caption2).foregroundStyle(.secondary)
+            Text(L("Подходы и тренировки мышцы в неделю. Полоса — рекомендуемый диапазон", "Sets and sessions of a muscle in a week. The band is the advised range")).font(.caption2).foregroundStyle(.secondary)
             ForEach(list) { m in
                 let ok = m.sets >= m.low && m.sets <= m.high
                 HStack(spacing: 8) {
@@ -312,7 +341,8 @@ struct ScoreCard: View {
                         }
                     }
                     .frame(height: 12)
-                    Text(Fmt.num(m.sets)).font(.caption.weight(.semibold)).monospacedDigit().frame(width: 30, alignment: .trailing)
+                    Text(Fmt.num(m.sets)).font(.caption.weight(.semibold)).monospacedDigit().frame(width: 32, alignment: .trailing)
+                    Text("\(m.times)×").font(.caption2).foregroundStyle(.secondary).monospacedDigit().frame(width: 20, alignment: .trailing)
                 }
             }
         }
@@ -321,17 +351,15 @@ struct ScoreCard: View {
     private func icon(_ m: ProgramScore.Mark) -> String {
         switch m {
         case .good: return "checkmark.circle.fill"
-        case .note: return "info.circle.fill"
-        case .warn: return "exclamationmark.triangle.fill"
-        case .bad: return "xmark.octagon.fill"
+        case .note: return "lightbulb.fill"
+        case .bad: return "exclamationmark.triangle.fill"
         }
     }
 
     private func tint(_ m: ProgramScore.Mark) -> Color {
         switch m {
         case .good: return .good
-        case .note: return .accent
-        case .warn: return .warn
+        case .note: return .warn
         case .bad: return .bad
         }
     }
@@ -356,8 +384,8 @@ struct ProgramEditor: View {
                 }
                 .rowBackground()
                 Section {
-                    Picker(L("Цель", "Goal"), selection: $program.goal) { ForEach(TrainingProgram.goals, id: \.self) { Text(TrainingProgram.goalTitle($0)).tag($0) } }
-                    Picker(L("Уровень", "Level"), selection: $program.level) { ForEach(TrainingProgram.levels, id: \.self) { Text(TrainingProgram.levelTitle($0)).tag($0) } }
+                    Picker(L("Цель", "Goal"), selection: $program.goal) { Text("—").tag(""); ForEach(TrainingProgram.goals, id: \.self) { Text(TrainingProgram.goalTitle($0)).tag($0) } }
+                    Picker(L("Уровень", "Level"), selection: $program.level) { Text("—").tag(""); ForEach(TrainingProgram.levels, id: \.self) { Text(TrainingProgram.levelTitle($0)).tag($0) } }
                     Picker(L("Где", "Where"), selection: $program.place) { Text(TrainingProgram.placeTitle("gym")).tag("gym"); Text(TrainingProgram.placeTitle("home")).tag("home") }
                 }
                 .rowBackground()
@@ -450,7 +478,7 @@ struct PlanDayEditor: View {
     @State private var adding = false
     @State private var notes = ""
 
-    private static let presets = ["3–5", "5", "6–8", "8–10", "8–12", "10–12", "12–15", "15–20", "20", "30–45 с", "60 с", "15–20 мин"]
+    private static let presets = ["3–5", "5", "6–8", "8–10", "8–12", "10–12", "12–15", "15–20", "30–45 с", "30–60 с", "15–20 мин", "20–30 мин"]
 
     var body: some View {
         List {
@@ -527,7 +555,7 @@ struct PlanDayEditor: View {
                 Spacer(minLength: 0)
                 TextField(L("повторы", "reps"), text: e.reps).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).frame(width: 86).padding(.vertical, 7).background(Color.raised, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 Menu {
-                    ForEach(PlanDayEditor.presets, id: \.self) { r in Button(r) { e.wrappedValue.reps = r } }
+                    ForEach(PlanDayEditor.presets, id: \.self) { r in Button(English.reps(r)) { e.wrappedValue.reps = r } }
                 } label: { Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary).frame(width: 24, height: 30) }
             }
             TextField(L("Подсказка к упражнению", "Hint for the exercise"), text: e.note).font(.caption)
@@ -546,6 +574,8 @@ struct ProgramWizard: View {
     @State private var step = 0
     @State private var forward = true
     @State private var q = Questionnaire()
+    /// The answers before the user touched them.
+    @State private var start = Questionnaire()
     @State private var results: [TrainingProgram] = []
     @State private var preview: TrainingProgram?
     @State private var chosen = false
@@ -574,8 +604,9 @@ struct ProgramWizard: View {
             }
             .padding(.top, 8)
             .page(L("Подбор программы", "Program finder"), inline: true)
+            .keyboardDone()
             .toolbar { CloseButton() }
-            .sheet(item: $preview) { p in ProgramEditor(program: p, isNew: true, activate: true) { chosen = true } }
+            .sheet(item: $preview) { p in ProgramEditor(program: p, isNew: true, activate: true) { chosen = true; remember() } }
             .onChange(of: preview == nil) { _, closed in if closed && chosen { dismiss() } }
         }
         .sheetStyle()
@@ -584,13 +615,23 @@ struct ProgramWizard: View {
 
     private func fill() {
         let p = store.profile
+        q.name = p["name"] ?? ""
         q.sex = p["sex"] ?? ""
         if let v = p["age"].flatMap({ Int($0) }) { q.age = v }
         if let v = store.bodyWeight { q.weight = v }
         if let v = p["height"].flatMap(Fmt.double) { q.height = v }
         if let g = p["goal"], TrainingProgram.goals.contains(g) { q.goal = g }
         if let l = p["level"], TrainingProgram.levels.contains(l) { q.level = l }
-        if let x = p["place"], ["gym", "home"].contains(x) { q.place = x }
+        if let x = store.active?.place, !store.programsAreDefault { q.place = x }
+        start = q
+    }
+
+    /// The profile is shared with the computer. Numbers that were not touched are not the user's.
+    private func remember() {
+        for (key, value) in ["name": q.name, "sex": q.sex, "goal": q.goal, "level": q.level] where !value.isEmpty { store.setProfile(key, value) }
+        if q.age != start.age { store.setProfile("age", "\(q.age)") }
+        if q.height != start.height { store.setProfile("height", Fmt.file(q.height)) }
+        if q.weight != start.weight { store.setWeight(q.weight, on: store.today) }
     }
 
     private func go(_ by: Int) {
@@ -643,6 +684,8 @@ struct ProgramWizard: View {
                 }
                 Card {
                     VStack(spacing: 12) {
+                        TextField(L("Имя, если хочешь", "Name, if you like"), text: $q.name).textContentType(.givenName).submitLabel(.done)
+                        Divider()
                         NumberField(title: L("Возраст", "Age"), value: Binding(get: { Double(q.age) }, set: { q.age = Int($0) }), step: 1, range: 10...100, digits: 0)
                         NumberField(title: L("Вес", "Weight"), value: $q.weight, step: 1, range: 25...300, unit: L("кг", "kg"))
                         NumberField(title: L("Рост", "Height"), value: $q.height, step: 1, range: 100...230, unit: L("см", "cm"), digits: 0)
@@ -651,13 +694,7 @@ struct ProgramWizard: View {
             }
         default:
             question(L("Подходящие программы", "Programs for you"), L("Выбери одну — перед сохранением её можно поправить.", "Pick one. You can adjust it before saving.")) {
-                ForEach(results) { p in
-                    let s = Rater.rate(p, library: store.library).score
-                    Button { preview = p } label: {
-                        ProgramCard(program: p).overlay(alignment: .topTrailing) { Text("\(s)").font(.headline.monospacedDigit()).foregroundStyle(s >= 70 ? Color.good : .warn).padding(14) }
-                    }
-                    .buttonStyle(.press)
-                }
+                ForEach(results) { p in Button { preview = p } label: { ProgramCard(program: p, best: p.id == results.first?.id && results.count > 1) }.buttonStyle(.press) }
             }
         }
     }

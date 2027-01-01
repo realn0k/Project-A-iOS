@@ -14,9 +14,10 @@ struct Questionnaire {
     var weekdays: [Int] = [0, 2, 4]
 }
 
-/// Builds programs from movement slots, the same way version 1 did.
+/// Builds programs from movement slots. For a gym the rules are the ones of the Windows program,
+/// so the same answers give the same program there.
 enum Generator {
-    /// A day is a list of slots; `:1` takes the next exercise of the slot, so days differ.
+    /// A day is a list of slots; `:1` starts from the next exercise of the slot, so days differ.
     private static let templates: [String: [String]] = [
         "FB_A": ["squat", "hpush", "vpull", "side", "ham", "core"],
         "FB_B": ["hinge", "vpush", "hpull", "lunge", "triceps", "core:1"],
@@ -56,121 +57,144 @@ enum Generator {
         "h_cardio": ["jumping_jacks", "mountain_climber", "burpees"],
     ]
 
-    /// Gentler exercises for beginners, teenagers and people over 50.
-    private static let gentle: [String: String] = [
-        "squat": "leg_press", "deadlift": "hyperext", "romanian_dl": "db_rdl", "barbell_row": "seated_row", "ohp": "machine_shoulder_press",
-        "bench": "db_press", "pullup": "lat_pulldown", "dips": "chest_press_machine", "hack_squat": "goblet_squat", "bulgarian": "lunges",
-        "leg_raise": "hanging_knee", "burpees": "jumping_jacks", "jump_squat": "bw_squat", "pushup": "pushup", "diamond_pushup": "knee_pushup",
+    /// What a beginner gets first.
+    private static let easy: [String: String] = [
+        "squat": "leg_press", "hinge": "romanian_dl", "hpush": "db_press", "vpush": "db_ohp", "hpull": "seated_row", "vpull": "lat_pulldown",
     ]
+    private static let gentle: [String: String] = ["burpees": "jumping_jacks", "jump_squat": "bw_squat", "diamond_pushup": "knee_pushup", "pushup": "knee_pushup", "leg_raise": "crunch"]
+    private static let compound: Set<String> = ["squat", "hinge", "lunge", "hpush", "incline", "vpush", "hpull", "vpull", "glute"]
 
-    private static func splits(_ q: Questionnaire) -> [(name: String, days: [String])] {
-        let n = min(6, max(2, q.weekdays.count))
-        if q.place == "home" {
-            let cycle = ["HOME_A", "HOME_B", "HOME_C"]
-            return [(L("Всё тело дома", "Full body at home"), (0..<n).map { cycle[$0 % 3] })]
-        }
-        let glutes = q.sex == "f"
-        var out: [(name: String, days: [String])]
+    private struct Split {
+        var name: String
+        var days: [String]
+        init(_ ru: String, _ en: String, _ days: String...) { name = L(ru, en); self.days = days }
+    }
+
+    /// The first one is the best for that many days.
+    private static func splits(_ n: Int, female: Bool) -> [Split] {
         switch n {
         case 2:
-            out = [(L("Всё тело ×2", "Full body ×2"), ["FB_A", "FB_B"]), (L("Верх / Низ", "Upper / Lower"), ["UP_1", "LO_1"])]
-            out.append(glutes ? (L("Ягодицы + всё тело", "Glutes + full body"), ["GLUTE", "FB_A"]) : (L("Всё тело, вариант 2", "Full body, option 2"), ["FB_C", "FB_B"]))
+            return [Split("Всё тело A/B", "Full body A/B", "FB_A", "FB_B"), Split("Верх / Низ", "Upper / Lower", "UP_1", "LO_1"),
+                    female ? Split("Ягодицы + всё тело", "Glutes + full body", "GLUTE", "FB_A") : Split("Всё тело: база", "Full body: basics", "FB_C", "FB_B")]
         case 3:
-            out = [(L("Всё тело ×3", "Full body ×3"), ["FB_A", "FB_B", "FB_C"]), (L("Жимы / Тяги / Ноги", "Push / Pull / Legs"), ["PUSH", "PULL", "LEGS"])]
-            out.append(glutes ? (L("Акцент на ягодицы", "Glute focus"), ["GLUTE", "UP_1", "LEGQ"]) : (L("Верх / Низ / Всё тело", "Upper / Lower / Full"), ["UP_1", "LO_1", "FB_C"]))
+            return [Split("Всё тело A/B/C", "Full body A/B/C", "FB_A", "FB_B", "FB_C"), Split("Push / Pull / Legs", "Push / Pull / Legs", "PUSH", "PULL", "LEGS"),
+                    female ? Split("Ноги ×2 + верх", "Legs ×2 + upper", "GLUTE", "UP_1", "LEGQ") : Split("Верх / Низ / Всё тело", "Upper / Lower / Full body", "UP_1", "LO_1", "FB_C")]
         case 4:
-            out = [(L("Верх / Низ ×2", "Upper / Lower ×2"), ["UP_1", "LO_1", "UP_2", "LO_2"]), (L("Жимы / Тяги / Ноги + Верх", "Push / Pull / Legs + Upper"), ["PUSH", "PULL", "LEGS", "UP_2"])]
-            out.append(glutes ? (L("Акцент на ягодицы", "Glute focus"), ["GLUTE", "UP_1", "LEGQ", "UP_2"]) : (L("Акцент на руки и плечи", "Arms and shoulders focus"), ["PUSH", "PULL", "LEGS", "ARMS_SH"]))
+            return [Split("Верх / Низ", "Upper / Lower", "UP_1", "LO_1", "UP_2", "LO_2"), Split("Push / Pull / Legs + Верх", "Push / Pull / Legs + Upper", "PUSH", "PULL", "LEGS", "UP_2"),
+                    female ? Split("Акцент на ягодицы", "Glute focus", "GLUTE", "UP_1", "LEGQ", "UP_2") : Split("Push / Pull / Legs + Руки", "Push / Pull / Legs + Arms", "PUSH", "PULL", "LEGS", "ARMS_SH")]
         case 5:
-            out = [(L("Верх / Низ + Тяги / Ноги / Жимы", "Upper / Lower + Pull / Legs / Push"), ["UP_1", "LO_1", "PULL", "LEGS", "PUSH"]), (L("Сплит по группам мышц", "Body part split"), ["CHEST", "BACK", "LEGS", "SHOULD", "ARMS"])]
-            out.append(glutes ? (L("Акцент на ягодицы", "Glute focus"), ["GLUTE", "UP_1", "LEGQ", "UP_2", "FB_C"]) : (L("Верх / Низ ×2 + руки", "Upper / Lower ×2 + arms"), ["UP_1", "LO_1", "UP_2", "LO_2", "ARMS_SH"]))
+            return [Split("Верх / Низ + Push / Pull / Legs", "Upper / Lower + Push / Pull / Legs", "UP_1", "LO_1", "PULL", "LEGS", "PUSH"),
+                    Split("Сплит по группам мышц", "Body part split", "CHEST", "BACK", "LEGS", "SHOULD", "ARMS"),
+                    female ? Split("Ягодицы ×2 + верх ×3", "Glutes ×2 + upper ×3", "GLUTE", "UP_1", "LEGQ", "UP_2", "FB_C") : Split("Верх / Низ ×2 + руки", "Upper / Lower ×2 + arms", "UP_1", "LO_1", "UP_2", "LO_2", "ARMS_SH")]
         default:
-            out = [(L("Жимы / Тяги / Ноги ×2", "Push / Pull / Legs ×2"), ["PUSH", "PULL", "LEGS", "PUSH2", "PULL2", "LEGS2"]), (L("Верх / Низ ×3", "Upper / Lower ×3"), ["UP_1", "LO_1", "UP_2", "LO_2", "PUSH2", "LEGS2"])]
-            out.append(glutes ? (L("Акцент на ягодицы", "Glute focus"), ["GLUTE", "UP_1", "LEGQ", "UP_2", "GLUTE", "FB_C"]) : (L("Сплит + всё тело", "Split + full body"), ["CHEST", "BACK", "LEGS", "SHOULD", "ARMS", "FB_C"]))
-        }
-        return out
-    }
-
-    private static func title(_ code: String) -> (short: String, focus: String) {
-        switch code {
-        case "UP_1", "UP_2": return ("Верх", "Верх тела")
-        case "LO_1", "LO_2": return ("Низ", "Низ тела")
-        case "PUSH", "PUSH2": return ("Жимы", "Грудь + плечи + трицепс")
-        case "PULL", "PULL2": return ("Тяги", "Спина + бицепс")
-        case "LEGS", "LEGS2": return ("Ноги", "Ноги")
-        case "CHEST": return ("Грудь", "Грудь")
-        case "BACK": return ("Спина", "Спина")
-        case "SHOULD": return ("Плечи", "Плечи")
-        case "ARMS": return ("Руки", "Руки")
-        case "ARMS_SH": return ("Руки", "Руки + плечи")
-        case "GLUTE": return ("Ягодицы", "Ягодицы + бицепс бедра")
-        case "LEGQ": return ("Ноги", "Ноги, акцент на квадрицепсы")
-        default: return ("Всё тело", "Всё тело")
+            return [Split("Push / Pull / Legs ×2", "Push / Pull / Legs ×2", "PUSH", "PULL", "LEGS", "PUSH2", "PULL2", "LEGS2"), Split("Верх / Низ ×3", "Upper / Lower ×3", "UP_1", "LO_1", "UP_2", "LO_2", "PUSH2", "LEGS2"),
+                    female ? Split("Ягодицы + верх ×2", "Glutes + upper ×2", "GLUTE", "UP_1", "LEGQ", "UP_2", "GLUTE", "FB_C") : Split("Сплит по группам + всё тело", "Body part split + full body", "CHEST", "BACK", "LEGS", "SHOULD", "ARMS", "FB_C")]
         }
     }
 
-    private static func scheme(_ e: LibraryExercise, first: Bool, _ q: Questionnaire) -> (Int, String) {
-        if e.kind == "cardio" { return q.place == "home" ? (3, "30–45 с") : (1, "15–20 мин") }
-        if e.id == "plank" || e.id == "side_plank" || e.id == "wall_sit" || e.id == "hollow_hold" { return (3, "30–45 с") }
-        if e.kind == "core" { return (3, "12–15") }
-        let extra = q.level == "beginner" ? 0 : 1
-        switch (q.goal, e.kind) {
-        case ("strength", "base"): return first ? (4 + extra, q.level == "beginner" ? "5–6" : "3–5") : (3, "6–8")
-        case ("strength", _): return (3, "8–12")
-        case ("fat", "base"): return (3, "10–12")
-        case ("fat", _): return (3, "12–15")
-        case ("tone", "base"): return (3, "10–12")
-        case ("tone", _): return (2 + extra, "12–15")
-        case (_, "base"): return first ? (3 + extra, "6–8") : (3, "8–12")
-        default: return (q.level == "advanced" ? 4 : 3, "10–12")
-        }
-    }
+    /// Day names stay in Russian in the file, as on the computer.
+    private static let names: [String: (short: String, focus: String)] = [
+        "FB_A": ("Тело A", "Всё тело · A"), "FB_B": ("Тело B", "Всё тело · B"), "FB_C": ("Тело C", "Всё тело · C"),
+        "HOME_A": ("Тело A", "Всё тело · A"), "HOME_B": ("Тело B", "Всё тело · B"), "HOME_C": ("Тело C", "Всё тело · C"),
+        "UP_1": ("Верх", "Верх · 1"), "UP_2": ("Верх", "Верх · 2"), "LO_1": ("Низ", "Низ · 1"), "LO_2": ("Низ", "Низ · 2"),
+        "PUSH": ("Push", "Грудь + плечи + трицепс"), "PULL": ("Pull", "Спина + бицепс"), "LEGS": ("Ноги", "Ноги + пресс"),
+        "PUSH2": ("Push", "Плечи + грудь + трицепс"), "PULL2": ("Pull", "Спина + бицепс · 2"), "LEGS2": ("Ноги", "Ноги + ягодицы"),
+        "CHEST": ("Грудь", "Грудь"), "BACK": ("Спина", "Спина"), "SHOULD": ("Плечи", "Плечи"), "ARMS": ("Руки", "Руки"), "ARMS_SH": ("Руки", "Плечи + руки"),
+        "GLUTE": ("Ягодицы", "Ягодицы + бицепс бедра"), "LEGQ": ("Ноги", "Квадрицепсы + ягодицы"),
+    ]
 
     static func make(_ q: Questionnaire, library: [String: LibraryExercise]) -> [TrainingProgram] {
-        let weekdays = q.weekdays.sorted()
-        let careful = q.level == "beginner" || q.age < 17 || q.age >= 50
-        return splits(q).map { split in
-            let who = q.name.trimmingCharacters(in: .whitespaces)
-            var p = TrainingProgram(name: who.isEmpty ? split.name : "\(split.name) · \(who)")
-            p.about = L("Собрана под тебя: \(TrainingProgram.goalTitle(q.goal).lowercased()), \(TrainingProgram.levelTitle(q.level).lowercased())",
-                        "Built for you: \(TrainingProgram.goalTitle(q.goal).lowercased()), \(TrainingProgram.levelTitle(q.level).lowercased())")
+        let weekdays = Array(Set(q.weekdays.filter((0..<7).contains))).sorted()
+        let n = min(6, max(2, weekdays.count)), home = ["HOME_A", "HOME_B", "HOME_C"]
+        var list = splits(n, female: q.sex == "f")
+        if q.place == "home" {
+            list = [Split("Всё тело дома", "Full body at home")]
+            list[0].days = (0..<n).map { home[$0 % 3] }
+        }
+        let who = q.name.trimmingCharacters(in: .whitespaces)
+        return list.map { split in
+            var p = TrainingProgram(name: who.isEmpty ? split.name : "\(who) · \(split.name)")
             p.goal = q.goal
             p.level = q.level
             p.place = q.place
-            for (i, code) in split.days.enumerated() where i < weekdays.count {
-                let t = title(code)
-                var day = PlanDay(index: weekdays[i], short: t.short, focus: t.focus)
-                var used = Set<String>()
-                for slot in templates[code] ?? [] {
-                    let parts = slot.components(separatedBy: ":")
-                    let list = slots[parts[0]] ?? []
-                    let start = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
-                    var picked: String?
-                    for k in 0..<max(1, list.count) where !list.isEmpty {
-                        var id = list[(start + k) % list.count]
-                        if careful, let soft = gentle[id], library[soft] != nil { id = soft }
-                        if !used.contains(id), library[id] != nil { picked = id; break }
-                    }
-                    guard let id = picked, let e = library[id] else { continue }
-                    used.insert(id)
-                    let s = scheme(e, first: day.exercises.isEmpty, q)
-                    day.exercises.append(PlanExercise(exId: id, sets: s.0, reps: s.1))
-                }
-                if q.goal == "fat" && q.place != "home" { day.exercises.append(PlanExercise(exId: "cardio", sets: 1, reps: "15–20 мин")) }
-                day.muscles = muscles(day, library)
-                p.days[weekdays[i]] = day
-            }
+            p.about = [countText(n, "тренировка", "тренировки", "тренировок", "workout", "workouts") + L(" в неделю", " a week"), TrainingProgram.goalTitle(q.goal), TrainingProgram.levelTitle(q.level)].joined(separator: " · ")
+            for (i, code) in zip(weekdays, split.days) { p.days[i] = day(i, code, q, library) }
             return p
         }
-        .map { ($0, Rater.rate($0, library: library).score) }
-        .sorted { $0.1 > $1.1 }
-        .map(\.0)
     }
 
-    /// Main muscles of a day, the most loaded first.
+    private static func day(_ index: Int, _ code: String, _ q: Questionnaire, _ library: [String: LibraryExercise]) -> PlanDay {
+        let name = names[code] ?? ("День", "Тренировка")
+        var d = PlanDay(index: index, short: name.short, focus: name.focus)
+        let slots = templates[code] ?? [], heavy = slots.filter { compound.contains($0.components(separatedBy: ":")[0]) }.count
+        let limit = q.level == "beginner" ? 5 : q.level == "advanced" ? 7 : 6
+        // Strength days leave the work to the big lifts. A day of arms has none, so it keeps the rest.
+        let isolation = q.goal == "strength" && heavy > 1 ? 2 : 99
+        var first = true, small = 0
+        for token in slots where d.exercises.count < (q.place == "home" ? 6 : limit) {
+            let parts = token.components(separatedBy: ":"), slot = parts[0]
+            let big = compound.contains(slot)
+            if !big && slot != "core" && !slot.hasPrefix("h_") && small >= isolation { continue }
+            guard let id = pick(slot, parts.count > 1 ? Int(parts[1]) ?? 0 : 0, q, d, library) else { continue }
+            let s = slot.hasPrefix("h_") ? homeScheme(slot, id, q) : scheme(slot, big, first, q, id)
+            if big { first = false } else if slot != "core" { small += 1 }
+            d.exercises.append(PlanExercise(exId: id, sets: s.0, reps: s.1))
+        }
+        if q.goal == "fat" && q.place != "home" { d.exercises.append(PlanExercise(exId: "cardio", sets: 1, reps: "20–30 мин")) }
+        switch q.goal {
+        case "strength": d.notes = ["Отдых между тяжёлыми подходами 2–4 минуты."]
+        case "fat": d.notes = ["Отдых 45–60 секунд, в конце — кардио."]
+        case "tone": d.notes = ["Отдых между подходами 60–90 секунд."]
+        default: d.notes = ["Отдых между подходами 1,5–2 минуты."]
+        }
+        if q.age >= 45 { d.notes.append("Начинай с 10 минут разминки и лёгких подходов.") }
+        if q.age > 0 && q.age < 18 { d.notes.append("Сначала техника, потом рабочие веса — лучше под присмотром тренера.") }
+        return d
+    }
+
+    private static func pick(_ slot: String, _ variant: Int, _ q: Questionnaire, _ d: PlanDay, _ library: [String: LibraryExercise]) -> String? {
+        guard let list = slots[slot], !list.isEmpty else { return nil }
+        var order = list.indices.map { list[(variant + $0) % list.count] }
+        if q.level == "beginner" {
+            if variant == 0, let e = easy[slot] { order.insert(e, at: 0) }
+            if q.place == "home" { order = order.map { gentle[$0] ?? $0 } }
+        }
+        return order.map { $0 == "deadlift" && (q.age >= 45 || q.level == "beginner") ? "romanian_dl" : $0 }
+            .first { id in library[id] != nil && !d.exercises.contains { $0.exId == id } }
+    }
+
+    private static func scheme(_ slot: String, _ big: Bool, _ first: Bool, _ q: Questionnaire, _ id: String) -> (Int, String) {
+        if slot == "core" { return (3, id == "plank" ? "30–60 с" : q.goal == "fat" ? "15–20" : "12–15") }
+        var sets = 3, reps: String
+        switch q.goal {
+        case "strength":
+            reps = "8–10"
+            if big {
+                sets = first ? 5 : 4
+                reps = q.level == "beginner" ? "5" : first ? "3–5" : "5–6"
+                if q.age >= 45 || q.age > 0 && q.age < 18 { reps = "6–8" }
+            }
+        case "fat", "tone": reps = big ? "10–12" : "12–15"
+        default:
+            if big { sets = 4 }
+            reps = !big ? "10–12" : first ? "6–8" : "8–10"
+        }
+        if q.level == "beginner" { sets = min(sets, 3) }
+        if q.level == "advanced" && big { sets = min(5, sets + 1) }
+        return (sets, reps)
+    }
+
+    private static func homeScheme(_ slot: String, _ id: String, _ q: Questionnaire) -> (Int, String) {
+        let sets = q.level == "advanced" ? 4 : 3
+        if slot == "h_cardio" || id == "wall_sit" { return (sets, "30–45 с") }
+        if slot == "h_push" || slot == "h_pull" && id == "inverted_row" { return (sets, q.level == "beginner" ? "8–12" : "10–15") }
+        return (sets, q.goal == "strength" ? "10–12" : "15–20")
+    }
+
+    /// Main muscles of a day in the order of its exercises.
     static func muscles(_ day: PlanDay, _ library: [String: LibraryExercise]) -> [String] {
-        var sum: [String: Int] = [:]
-        for e in day.exercises { for m in library[e.exId]?.primary ?? [] where m != "Выносливость" { sum[m, default: 0] += e.sets } }
-        return Array(sum.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map(\.key).prefix(6))
+        var out: [String] = []
+        for e in day.exercises { for m in library[e.exId]?.primary ?? [] where m != "Выносливость" && !out.contains(m) { out.append(m) } }
+        return out
     }
 }

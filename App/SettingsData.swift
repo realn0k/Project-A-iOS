@@ -222,8 +222,13 @@ struct UpdatePage: View {
     /// Files copied with iTunes land in the documents folder.
     private func look() {
         // The folder is named in the language that was on at the time.
-        let folders = [Disk.documents] + ["Обновления", "Updates"].map { Disk.documents.appendingPathComponent($0, isDirectory: true) }
-        local = folders.flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }.filter { $0.pathExtension.lowercased() == "ipa" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        var found: [URL] = []
+        for name in ["", "Обновления", "Updates"] {
+            let folder = name.isEmpty ? Disk.documents : Disk.documents.appendingPathComponent(name, isDirectory: true)
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            found += files.filter { $0.pathExtension.lowercased() == "ipa" }
+        }
+        local = found.sorted { $0.lastPathComponent > $1.lastPathComponent }
     }
 
     private func size(_ u: Sync.Update) -> String {

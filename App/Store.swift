@@ -54,6 +54,7 @@ final class Store {
     var changedKeys: Set<String> = []
 
     private init() {
+        English.source = { Store.bundled("english") }
         let d = UserDefaults.standard
         changedFiles = Set(d.stringArray(forKey: "sync.changed") ?? [])
         changedKeys = Set(d.stringArray(forKey: "sync.profileKeys") ?? [])

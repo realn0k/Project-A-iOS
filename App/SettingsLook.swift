@@ -185,11 +185,11 @@ struct AppIconChoice: Identifiable {
         .init(id: "Neon", ru: "Неон", en: "Neon"), .init(id: "Check", ru: "Галочка", en: "Check"), .init(id: "Rings", ru: "Кольца", en: "Rings"),
     ]
 
-    /// The user's own picture, when the build was made with one.
-    static var own: AppIconChoice? {
+    /// The user's own pictures, when the build was made with them.
+    static var own: [AppIconChoice] {
         let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]
         let names = icons?["CFBundleAlternateIcons"] as? [String: Any]
-        return names?[prefix + "Custom"] == nil ? nil : .init(id: "Custom", ru: "Своя", en: "Own")
+        return (1...6).filter { names?[prefix + "Custom\($0)"] != nil }.map { AppIconChoice(id: "Custom\($0)", ru: "Своя \($0)", en: "Own \($0)") }
     }
 }
 
@@ -203,7 +203,7 @@ struct AppIconPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 LazyVGrid(columns: columns, spacing: 18) {
-                    ForEach(AppIconChoice.all + (AppIconChoice.own.map { [$0] } ?? [])) { icon in cell(icon) }
+                    ForEach(AppIconChoice.all + AppIconChoice.own) { icon in cell(icon) }
                 }
                 if !problem.isEmpty { Text(problem).font(.footnote).foregroundStyle(Color.warn) }
                 Text(L("iPhone покажет короткое сообщение о смене иконки, это нормально.", "iPhone shows a short message when the icon changes, that is normal.")).font(.footnote).foregroundStyle(.secondary)
@@ -279,7 +279,7 @@ struct OwnIconPage: View {
                 Button(L("Сохранить или отправить файл", "Save or share the file"), systemImage: "square.and.arrow.up") { if let url = file() { share = ShareItem(url: url) } }.disabled(image == nil)
                 if !note.isEmpty { Text(note).font(.subheadline).foregroundStyle(.secondary) }
             } header: { Text(L("В новой сборке", "In a new build")) } footer: {
-                Text(L("Положи картинку в папку CustomIcons рядом с исходниками и собери приложение заново: она появится в списке как «Своя».", "Put the picture into the CustomIcons folder next to the sources and build again: it appears in the list as “Own”."))
+                Text(L("Загрузи картинку в папку CustomIcons своего репозитория на GitHub, до шести штук. Новая версия соберётся сама, и после обновления картинка появится в списке как «Своя».", "Upload the picture to the CustomIcons folder of your GitHub repository, up to six. A new version is built by itself, and after the update the picture appears in the list as “Own”."))
             }
             .rowBackground()
         }

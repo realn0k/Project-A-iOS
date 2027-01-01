@@ -14,6 +14,16 @@ extension Store {
 
     func program(_ id: String) -> TrainingProgram? { programs.first { $0.id == id } ?? catalog.first { $0.id == id } }
 
+    /// The goal and level of the user stand in when a program does not name them.
+    func score(_ p: TrainingProgram) -> ProgramScore { Rater.rate(p, library: library, goal: profile["goal"] ?? "", level: profile["level"] ?? "") }
+
+    func newProgram() -> TrainingProgram {
+        var p = TrainingProgram(name: L("Моя программа", "My program"))
+        p.goal = profile["goal"] ?? "mass"
+        p.level = profile["level"] ?? "intermediate"
+        return p
+    }
+
     func saveProgram(_ p: TrainingProgram, activate: Bool = false) {
         if programsAreDefault {
             // The starter program becomes a real one only when something else is saved.

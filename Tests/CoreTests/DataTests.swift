@@ -23,7 +23,6 @@ final class TrainingTests: XCTestCase {
         }
         XCTAssertEqual(TrainingProgram.parse(Files.lines("default_program.txt")).first?.daysPerWeek, 5)
         for id in Files.library.keys { XCTAssertNotNil(English.exercises[id], id) }
-        for p in catalog { XCTAssertNotNil(English.programs[p.id], p.id) }
         for e in Files.library.values { XCTAssertNotNil(English.equipment[e.equipment], e.equipment) }
     }
 
@@ -32,16 +31,37 @@ final class TrainingTests: XCTestCase {
         XCTAssertEqual(TrainingProgram.parse(TrainingProgram.lines(all)), all)
     }
 
-    func testEnglishDayTitles() {
+    /// Everything the app itself brings has an English text, generated programs included.
+    func testEnglishTexts() {
+        English.source = { Files.lines("english.txt") }
         Lang.english = true
-        defer { Lang.english = false }
-        for p in TrainingProgram.parse(Files.lines("catalog.txt")) {
-            for day in p.days {
-                for text in [day.shortTitle, day.focusTitle] {
-                    XCTAssertNil(text.range(of: "[а-яА-Я]", options: .regularExpression), text)
+        defer { Lang.english = false; English.source = { [] } }
+        func check(_ texts: [String], _ place: String) {
+            for t in texts { XCTAssertNil(t.range(of: "[а-яА-ЯёЁ]", options: .regularExpression), "\(place): \(t)") }
+        }
+        var programs = TrainingProgram.parse(Files.lines("catalog.txt")) + TrainingProgram.parse(Files.lines("default_program.txt"))
+        for goal in TrainingProgram.goals {
+            for place in ["gym", "home"] {
+                for sex in ["m", "f"] {
+                    for (n, age) in [(2, 16), (3, 30), (4, 50), (5, 30), (6, 30)] {
+                        var q = Questionnaire()
+                        q.goal = goal; q.place = place; q.sex = sex; q.age = age
+                        q.weekdays = Array(0..<n)
+                        programs += Generator.make(q, library: Files.library)
+                    }
                 }
             }
         }
+        for p in programs {
+            check([p.title, p.aboutText, p.facts], p.id)
+            for day in p.days {
+                check([day.shortTitle, day.focusTitle] + day.noteList, p.id)
+                for e in day.exercises { check([e.repsText, e.noteText], "\(p.id) \(e.exId)") }
+            }
+        }
+        for e in Files.library.values { check([e.title, e.equipmentTitle, e.purposeText, e.levelTitle] + e.tipList, e.id) }
+        // The user's own words stay as they are.
+        XCTAssertEqual(English.text("Мой комплекс"), "Мой комплекс")
     }
 
     func testCustomExercise() {
@@ -119,27 +139,46 @@ final class TrainingTests: XCTestCase {
     func testGeneratorAndRater() {
         for n in 2...6 {
             for goal in TrainingProgram.goals {
-                for sex in ["m", "f"] {
-                    for place in ["gym", "home"] {
+                for level in TrainingProgram.levels {
+                    for (sex, place) in [("m", "gym"), ("f", "gym"), ("m", "home")] {
                         var q = Questionnaire()
-                        q.goal = goal; q.sex = sex; q.place = place
+                        q.goal = goal; q.level = level; q.sex = sex; q.place = place
                         q.weekdays = Array([0, 2, 4, 5, 1, 3].prefix(n))
                         let list = Generator.make(q, library: Files.library)
-                        XCTAssertFalse(list.isEmpty)
+                        XCTAssertEqual(list.count, place == "gym" ? 3 : 1)
+                        var best = 0.0
                         for p in list {
                             XCTAssertEqual(p.daysPerWeek, n)
                             for day in p.trainingDays {
-                                XCTAssertGreaterThanOrEqual(day.exercises.count, 4)
+                                XCTAssertGreaterThanOrEqual(day.exercises.count, 4, "\(p.name) \(day.focus)")
                                 XCTAssertEqual(Set(day.exercises.map(\.exId)).count, day.exercises.count)
+                                for e in day.exercises { XCTAssertNotNil(Files.library[e.exId], e.exId) }
                             }
                             let s = Rater.rate(p, library: Files.library)
-                            XCTAssertTrue((20...100).contains(s.score), "\(p.name) \(s.score)")
+                            XCTAssertTrue((0...10).contains(s.score))
+                            best = max(best, s.score)
                         }
+                        // A program for a gym has to be a good one. At home there is no weight to add.
+                        XCTAssertGreaterThanOrEqual(best, place == "gym" ? 6 : 2, "\(n) \(goal) \(level) \(sex) \(place): \(list.map { Rater.rate($0, library: Files.library).score })")
                     }
                 }
             }
         }
-        XCTAssertEqual(Rater.rate(TrainingProgram(name: "x"), library: Files.library).score, 0)
+        let empty = Rater.rate(TrainingProgram(name: "x"), library: Files.library)
+        XCTAssertEqual(empty.score, 0)
+        XCTAssertEqual(empty.tips.count, 1)
+    }
+
+    func testGoalAndLevelMayBeEmpty() {
+        let p = TrainingProgram.parse(["P\tx\tИмя\tТекст\t\t\tgym", "P\ty\tИмя"])
+        XCTAssertEqual(p.map(\.goal), ["", ""])
+        XCTAssertEqual(p.map(\.level), ["", ""])
+        XCTAssertEqual(TrainingProgram.lines(p).first, "P\tx\tИмя\tТекст\t\t\tgym")
+        XCTAssertEqual(p[0].facts, "Зал")
+        XCTAssertEqual(TrainingProgram.goalTitle(""), "—")
+        // The profile of the user decides then.
+        let s = Rater.rate(p[0], library: Files.library, goal: "strength", level: "advanced")
+        XCTAssertEqual([s.goal, s.level], ["strength", "advanced"])
     }
 
     func testVisits() {

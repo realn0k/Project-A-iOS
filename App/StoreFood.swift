@@ -135,6 +135,18 @@ extension Store {
         Haptic.success()
     }
 
+    func clearFood(_ day: Day) {
+        guard let old = food[day], !old.isEmpty else { return }
+        food[day] = nil
+        touch("food.txt")
+        Haptic.tap()
+        Snack.shared.show(L("Записи за день удалены", "Entries of the day deleted"), icon: "trash.fill") { [weak self] in
+            guard let self else { return }
+            food[day] = old + (food[day] ?? [])
+            touch("food.txt")
+        }
+    }
+
     /// Goal of a value on a day; training days can get more calories.
     func goal(_ m: Metric) -> Double { norms.goal(m) }
 

@@ -127,10 +127,14 @@ struct SuppDay: View {
                 if store.supplements.isEmpty {
                     EmptyState(icon: "pills.fill", title: L("Добавок пока нет", "No supplements yet"), text: L("Выбери готовые из каталога или создай свою — напомню вовремя и посчитаю остаток.", "Pick some from the catalog or create your own. You get reminders and the amount left."), button: L("Открыть каталог", "Open the catalog"), action: add)
                 } else {
-                    header(p)
-                    ForEach(slots) { s in slot(s) }
-                    if slots.isEmpty { Text(L("На этот день ничего не запланировано.", "Nothing is planned for this day.")).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 20) }
-                    idle
+                    VStack(spacing: 14) {
+                        header(p)
+                        ForEach(slots) { s in slot(s) }
+                        if slots.isEmpty { Text(L("На этот день ничего не запланировано.", "Nothing is planned for this day.")).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 20) }
+                        idle
+                    }
+                    .swipeDays($day)
+                    SuppYear { d in Motion.run { day = d } }
                 }
                 Color.clear.frame(height: TabBar.height + 24)
             }
@@ -233,6 +237,37 @@ struct SuppDay: View {
             }
             .padding(.top, 4)
         }
+    }
+}
+
+/// A year of all supplements: bright days are complete.
+struct SuppYear: View {
+    var open: (Day) -> Void
+    @Environment(Store.self) private var store
+    @State private var shares: [Int: Double] = [:]
+
+    var body: some View {
+        let full = shares.values.filter { $0 >= 1 }.count
+        Card {
+            VStack(alignment: .leading, spacing: 11) {
+                SectionTitle(L("Год", "Year"), icon: "calendar") {
+                    Text(L("всё принято: \(countText(full, "день", "дня", "дней", "day", "days"))", "all taken: \(countText(full, "день", "дня", "дней", "day", "days"))")).font(.caption).foregroundStyle(.secondary)
+                }
+                HeatMap(from: store.today - 364, to: store.today, color: .good, value: { shares[$0.ordinal] }, tap: open)
+                Text(L("Яркий день — принято всё, бледный — часть. Нажми на день, чтобы открыть его.", "Bright days are complete, pale ones are not. Tap a day to open it.")).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .onChange(of: store.suppTaken, initial: true) { _, _ in count() }
+        .onChange(of: store.supplements) { _, _ in count() }
+    }
+
+    private func count() {
+        var out: [Int: Double] = [:]
+        for d in store.suppTaken.keys where d > store.today - 365 && d <= store.today {
+            let p = store.suppProgress(d)
+            if p.done > 0 { out[d.ordinal] = Double(p.done) / Double(max(1, p.total)) }
+        }
+        shares = out
     }
 }
 

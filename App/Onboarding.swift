@@ -262,7 +262,7 @@ struct Onboarding: View {
         switch e {
         case .wizard: ProgramWizard()
         case .catalog: NavigationStack { ProgramsView().page(L("Программы", "Programs"), inline: true).toolbar { CloseButton() } }.sheetStyle()
-        case .own: ProgramEditor(program: TrainingProgram(name: L("Моя программа", "My program")), isNew: true, activate: true)
+        case .own: ProgramEditor(program: store.newProgram(), isNew: true, activate: true)
         case .computer: NavigationStack { ComputerPage().toolbar { CloseButton() } }.sheetStyle()
         }
     }

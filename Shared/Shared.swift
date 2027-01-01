@@ -69,6 +69,8 @@ struct Snapshot: Codable {
     var visits: [Int] = []
     var weekGoal = 3
     var weekStreak = 0
+    /// Seconds of meditation by day for the last two weeks.
+    var mind: [Int: Int] = [:]
 
     func plan(_ day: Day) -> DayPlan? { days.first { $0.day == day.ordinal } }
 
@@ -100,6 +102,7 @@ struct Snapshot: Codable {
             Value(id: 6, title: L("Вода", "Water"), unit: L("мл", "ml"), icon: "waterbottle.fill", color: "#64D2FF", value: 1500, goal: 2600),
         ]
         s.visits = (0..<120).filter { [0, 2, 4].contains((today - $0).weekday) }.map { today.ordinal - $0 }
+        s.mind = [today.ordinal: 600, today.ordinal - 1: 300, today.ordinal - 3: 900, today.ordinal - 4: 600]
         return s
     }()
 }

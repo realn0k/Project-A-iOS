@@ -41,7 +41,7 @@ struct ExerciseCard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ex?.title ?? e.exId).font(.subheadline.weight(.semibold)).strikethrough(done && !open, color: .secondary).foregroundStyle(done && !open ? .secondary : .primary)
                     HStack(spacing: 6) {
-                        Text("\(e.sets) × \(repsText)").font(.caption.weight(.semibold)).foregroundStyle(tint)
+                        Text("\(e.sets) × \(e.repsText)").font(.caption.weight(.semibold)).foregroundStyle(tint)
                         Text(ex?.muscleText ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if !done { hints }
@@ -67,8 +67,6 @@ struct ExerciseCard: View {
         }
     }
 
-    private var repsText: String { Lang.english ? e.reps.replacingOccurrences(of: "мин", with: "min").replacingOccurrences(of: " с", with: " s") : e.reps }
-
     @ViewBuilder
     private var hints: some View {
         if prefs.targets, let t = store.target(e, day) {
@@ -81,7 +79,7 @@ struct ExerciseCard: View {
         }
         if prefs.lastResult && !open { last }
         if let note = sessionNote { Label(note, systemImage: "note.text").labelStyle(TightLabel()).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
-        if !e.note.isEmpty { Text(e.note).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+        if !e.note.isEmpty { Text(e.noteText).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
     }
 
     private var sessionNote: String? { store.sessions[day]?.notes[e.exId].flatMap { $0.isEmpty ? nil : $0 } }
@@ -326,7 +324,7 @@ struct PlateCalculator: View {
             HStack {
                 Text(L("Гриф", "Bar"))
                 Spacer()
-                ForEach([10.0, 15.0, 20.0], id: \.self) { b in Chip(text: Fmt.num(b), on: prefs.barWeight == b) { prefs.barWeight = b } }
+                ForEach([7.0, 10.0, 15.0, 20.0], id: \.self) { b in Chip(text: Fmt.num(b), on: prefs.barWeight == b) { prefs.barWeight = b } }
             }
             drawing(r.plates).frame(height: 118).animation(Motion.spring, value: r.plates)
             Group {

@@ -176,6 +176,7 @@ enum WidgetBridge {
         s.visits = store.visits.filter { store.today - $0 < 190 }.map(\.ordinal)
         s.weekGoal = max(1, store.active?.daysPerWeek ?? 3)
         s.weekStreak = VisitStats.weekStreak(store.visits, perWeek: s.weekGoal, today: store.today).current
+        for i in 0..<14 { s.mind[store.today.ordinal - i] = store.book.sessions[store.today - i]?.reduce(0, +) }
         s.save()
         // Own pictures on tasks have to be in the shared folder too.
         let icons = s.days.flatMap(\.tasks).map(\.icon).filter { $0.hasPrefix("img:") }
