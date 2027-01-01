@@ -230,7 +230,9 @@ final class ScreensTests: XCTestCase {
         shot("detail", wait: 1_500_000)
         link("tasks")
         XCTAssertTrue(until(8) { task.exists && task.isHittable }, "the link did not close the task")
-        task.swipeRight(velocity: .fast)
+        // A swipe over the whole row ticks the task, a short one only shows the button.
+        let corner = app.coordinate(withNormalizedOffset: .zero), y = task.frame.midY
+        corner.withOffset(CGVector(dx: 70, dy: y)).press(forDuration: 0.02, thenDragTo: corner.withOffset(CGVector(dx: app.frame.width - 12, dy: y)), withVelocity: .fast, thenHoldForDuration: 0.1)
         shot("done", wait: 1_200_000)
         XCTAssertTrue(app.staticTexts["Сделано"].firstMatch.waitForExistence(timeout: 5), "the task was not ticked")
     }
