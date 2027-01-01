@@ -45,6 +45,8 @@ struct ComputerPage: View {
     @State private var asking: Ask?
     @State private var share: ShareItem?
     @State private var picking = false
+    /// Files that were copied with a cable.
+    @State private var copied: [URL] = []
 
     private enum Ask: Int, Identifiable {
         case load, send
@@ -71,6 +73,10 @@ struct ComputerPage: View {
         }
         .page(SettingsPage.computer.title, inline: true)
         .keyboardDone()
+        .onAppear {
+            let all = (try? FileManager.default.contentsOfDirectory(at: Disk.documents, includingPropertiesForKeys: nil)) ?? []
+            copied = all.filter { $0.pathExtension.lowercased() == "pab" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        }
         // Typing a code restarts the exchange only when the user stops.
         .task(id: "\(prefs.pcHost)|\(prefs.pcCode)|\(prefs.syncMode)") {
             try? await Task.sleep(for: .seconds(1.2))
@@ -162,8 +168,9 @@ struct ComputerPage: View {
                 if (try? Data(store.exchangeText(auto: false).utf8).write(to: url, options: .atomic)) != nil { share = ShareItem(url: url) }
             }
             Button(L("Открыть файл с компьютера", "Open a file from the computer"), systemImage: "doc.badge.arrow.down") { picking = true }
+            ForEach(copied, id: \.self) { url in Button(url.lastPathComponent, systemImage: "doc.text") { Router.shared.open(url) } }
         } header: { Text(L("Через файл", "With a file")) } footer: {
-            Text(L("Запасной способ без сети: Telegram, почта, облако или кабель. На компьютере это кнопки «Файл с iPhone…» и «Файл для iPhone…».", "A way without a network: a messenger, mail, a cloud or a cable. On the computer use “File from iPhone…” and “File for iPhone…”."))
+            Text(L("Запасной способ без сети: Telegram, почта, облако или кабель. На компьютере это кнопки «Файл с iPhone…» и «Файл для iPhone…». Файл, который ты положишь в Project A через «Устройства Apple» или iTunes, появится здесь.", "A way without a network: a messenger, mail, a cloud or a cable. On the computer use “File from iPhone…” and “File for iPhone…”. A file put into Project A with Apple Devices or iTunes shows up here."))
         }
         .rowBackground()
     }

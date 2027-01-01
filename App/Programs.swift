@@ -577,6 +577,8 @@ struct ProgramWizard: View {
     /// The answers before the user touched them.
     @State private var start = Questionnaire()
     @State private var results: [TrainingProgram] = []
+    /// The one with the highest rating.
+    @State private var best: String?
     @State private var preview: TrainingProgram?
     @State private var chosen = false
 
@@ -637,8 +639,19 @@ struct ProgramWizard: View {
     private func go(_ by: Int) {
         Haptic.select()
         forward = by > 0
-        if step + by == ProgramWizard.last { results = Generator.make(q, library: store.library) }
+        if step + by == ProgramWizard.last { find() }
         Motion.run { step += by }
+    }
+
+    private func find() {
+        results = Generator.make(q, library: store.library)
+        best = nil
+        guard results.count > 1 else { return }
+        var top = -1.0
+        for p in results {
+            let score = store.score(p).score
+            if score > top { top = score; best = p.id }
+        }
     }
 
     @ViewBuilder
@@ -694,7 +707,7 @@ struct ProgramWizard: View {
             }
         default:
             question(L("Подходящие программы", "Programs for you"), L("Выбери одну — перед сохранением её можно поправить.", "Pick one. You can adjust it before saving.")) {
-                ForEach(results) { p in Button { preview = p } label: { ProgramCard(program: p, best: p.id == results.first?.id && results.count > 1) }.buttonStyle(.press) }
+                ForEach(results) { p in Button { preview = p } label: { ProgramCard(program: p, best: p.id == best) }.buttonStyle(.press) }
             }
         }
     }
