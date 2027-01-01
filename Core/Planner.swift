@@ -337,7 +337,7 @@ struct ReminderPlanner {
         if settings.streak && day - today < 2 {
             let risk = open.filter { $0.repeats && $0.rule.kind != .quota }.compactMap { t -> (TaskItem, Int)? in
                 if day > today && !book.isDone(t, today) && t.falls(on: today) { return nil }
-                let n = book.streak(t.id, today: today).current
+                let n = book.currentStreak(t.id, today: today)
                 return n >= 3 ? (t, n) : nil
             }.sorted { $0.1 > $1.1 }
             if let (t, n) = risk.first {

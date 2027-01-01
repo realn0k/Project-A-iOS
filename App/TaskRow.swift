@@ -167,7 +167,7 @@ struct StreakBadge: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        let n = store.book.streak(task.id, today: store.today).current
+        let n = store.book.currentStreak(task.id, today: store.today)
         if n > 1 {
             HStack(spacing: 2) {
                 Image(systemName: "flame.fill").foregroundStyle(Color.warn.gradient)

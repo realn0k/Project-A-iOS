@@ -83,7 +83,7 @@ private struct TaskReport {
         habits = book.overview().filter { $0.repeats && !book.isEnded($0.id, today: today) }.map { t in
             let v = book.totals(t.id, from: from, to: today, today: today)
             let due = t.rule.kind == .quota ? max(v.done, Int((Double(days) / 7 * Double(t.rule.n)).rounded())) : v.due
-            return Habit(task: t, done: v.done, due: due, streak: book.streak(t.id, today: today).current)
+            return Habit(task: t, done: v.done, due: due, streak: book.currentStreak(t.id, today: today))
         }.filter { $0.due > 0 }.sorted { ($0.share, $0.streak, $1.task.title) > ($1.share, $1.streak, $0.task.title) }
     }
 }

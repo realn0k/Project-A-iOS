@@ -102,7 +102,7 @@ extension Store {
             Party.shared.start()
             Snack.shared.show(L("Все дела на сегодня сделаны!", "Everything is done for today!"), icon: "party.popper.fill")
         } else if t.repeats {
-            let n = book.streak(t.id, today: today).current
+            let n = book.currentStreak(t.id, today: today)
             if [7, 14, 30, 50, 100, 200, 365].contains(n) && t.rule.kind != .quota {
                 Party.shared.start()
                 Snack.shared.show(L("«\(t.title)»: \(n) \(plural(n, "день", "дня", "дней")) подряд!", "“\(t.title)”: \(n) days in a row!"), icon: "flame.fill")

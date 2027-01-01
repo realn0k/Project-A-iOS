@@ -3,6 +3,15 @@ import XCTest
 
 private func d(_ key: String) -> Day { Day(key: key)! }
 
+/// The same numbers on every run.
+private struct Dice: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return state
+    }
+}
+
 final class DayTests: XCTestCase {
     func testKeysAndWeekdays() {
         XCTAssertEqual(d("1970-01-01").ordinal, 0)
@@ -290,6 +299,53 @@ final class TaskBookTests: XCTestCase {
         for (day, count) in [(today - 1, 1), (today, 0), (today + 1, 0), (today + 2, 1), (today + 30, 1)] { XCTAssertEqual(book.tasks(on: day).count, count, day.key) }
         XCTAssertFalse(book.isEnded(t.id, today: today + 3))
         XCTAssertTrue(book.isDone(t, today - 1))
+    }
+
+    /// The quick ways to find the tasks of a day and a streak give the same as going through everything.
+    func testShortcutsAgreeWithFullSearch() {
+        var dice = Dice(state: 7)
+        let rules: [RepeatRule] = [.once, .once, .once, .daily, RepeatRule(.week, mask: 31), RepeatRule(.days, n: 3), RepeatRule(.quota, n: 3), RepeatRule(.month)]
+        var book = TaskBook(), saved: [TaskBook] = []
+        for step in 0..<500 {
+            let day = today - Int.random(in: 0..<60, using: &dice)
+            let known = book.overview().sorted { $0.id < $1.id }.randomElement(using: &dice)
+            switch Int.random(in: 0..<10, using: &dice) {
+            case 0..<5: book.save(TaskItem(title: "t\(step)", on: day, rule: rules.randomElement(using: &dice)!), replacing: nil, today: day)
+            case 5:
+                if let old = known {
+                    var new = old
+                    new.rule = rules.randomElement(using: &dice)!
+                    new.from = max(day, old.from)
+                    new.anchor = new.from
+                    new.until = nil
+                    book.save(new, replacing: old, today: day)
+                }
+            case 6: if let t = known { book.move(t, from: t.repeats ? day : t.from, to: day + 3, today: day) }
+            case 7: if let t = known { if step % 3 == 0 { book.delete(t.id) } else { book.end(t.id, from: day) } }
+            case 8:
+                saved.append(book)
+                if saved.count > 3 { book.revert(to: saved.removeFirst()) }
+            default: book.carryOver(today: day)
+            }
+            for t in book.tasks(on: day) where Bool.random(using: &dice) { book.setDone(t.id, day, true) }
+        }
+        XCTAssertGreaterThan(book.series.count, 100)
+        // A book read from disk again has to agree as well.
+        for book in [book, TaskBook(base: book.base.lines(), plus: book.plus.lines())] {
+            for back in -10..<70 {
+                let day = today - back
+                let slow = book.series.keys.filter { id in
+                    guard let t = book.version(id, on: day), t.falls(on: day) else { return false }
+                    return t.rule.kind != .quota || book.isDone(t, day) || book.doneInWeek(t, before: day) < t.rule.n
+                }
+                let quick = book.tasks(on: day)
+                XCTAssertEqual(quick.map(\.id).sorted(), slow.sorted(), day.key)
+                XCTAssertEqual(book.progress(day).done, quick.filter { book.isDone($0, day) }.count)
+            }
+            for id in book.series.keys {
+                for back in [0, 1, 9, 30] { XCTAssertEqual(book.currentStreak(id, today: today - back), book.streak(id, today: today - back).current, id) }
+            }
+        }
     }
 
     func testMergeKeepsNewest() {

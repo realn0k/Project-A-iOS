@@ -27,6 +27,10 @@ struct TaskBook {
     private(set) var templates: [String: TaskItem] = [:]
     private var doneDays: [Day: Set<String>] = [:]
     private var states: [Day: [String: TaskState]] = [:]
+    /// One-off tasks by their day, and the ids of repeating ones. After a year most tasks are old
+    /// one-off ones, and a day must not look through all of them.
+    private var single: [Day: Set<String>] = [:]
+    private var repeating: Set<String> = []
 
     init(base: [String] = [], plus: [String] = []) {
         self.base = StampedRows(lines: base)
@@ -75,14 +79,22 @@ struct TaskBook {
         return false
     }
 
+    /// Tasks of a day by time, then by priority and name.
     func tasks(on day: Day) -> [TaskItem] {
-        var out: [TaskItem] = []
-        for id in series.keys {
-            guard let item = version(id, on: day), item.falls(on: day) else { continue }
-            if item.rule.kind == .quota, !isDone(item, day), doneInWeek(item, before: day) >= item.rule.n { continue }
-            out.append(item)
+        due(on: day).sorted { a, b in
+            let x = a.time ?? 1440, y = b.time ?? 1440
+            if x != y { return x < y }
+            if a.priority != b.priority { return a.priority > b.priority }
+            return (a.title, a.id) < (b.title, b.id)
         }
-        return out
+    }
+
+    private func due(on day: Day) -> [TaskItem] {
+        repeating.union(single[day] ?? []).compactMap { id in
+            guard let item = version(id, on: day), item.falls(on: day) else { return nil }
+            if item.rule.kind == .quota, !isDone(item, day), doneInWeek(item, before: day) >= item.rule.n { return nil }
+            return item
+        }
     }
 
     /// One-off tasks from the past that were not done and do not move by themselves.
@@ -127,7 +139,7 @@ struct TaskBook {
     /// Done and planned tasks of a day; skipped ones are not counted.
     func progress(_ day: Day) -> (done: Int, total: Int) {
         var done = 0, total = 0
-        for item in tasks(on: day) {
+        for item in due(on: day) {
             if isDone(item, day) { done += 1; total += 1 } else if !state(item.id, day).skip { total += 1 }
         }
         return (done, total)
@@ -169,6 +181,30 @@ struct TaskBook {
             day = day + 1
         }
         return (run, best)
+    }
+
+    /// The same current streak, counted back from today: a long history costs nothing.
+    func currentStreak(_ id: String, today: Day) -> Int {
+        guard let first = firstDay(id), let item = latest(id) else { return 0 }
+        var run = 0
+        if item.rule.kind == .quota {
+            var week = today.weekStart
+            while week >= first.weekStart {
+                if doneInWeek(item, week: week) >= item.rule.n { run += 1 } else if week + 6 < today { return run }
+                week = week - 7
+            }
+            return run
+        }
+        var day = today
+        while day >= first {
+            switch status(id, day) {
+            case .done: run += 1
+            case .open, .partial: if day < today { return run }
+            case .notDue, .skipped: break
+            }
+            day = day - 1
+        }
+        return run
     }
 
     /// Done and planned days between two dates, today counted only when done.
@@ -466,6 +502,7 @@ struct TaskBook {
     private mutating func rebuild() {
         series = [:]; order = [:]; lists = []; journalDays = []; sessions = [:]; moods = [:]
         doneDays = [:]; states = [:]; templates = [:]
+        single = [:]; repeating = []
 
         var baseRows: [String: [(Day, String)]] = [:]
         for (key, row) in base.rows {
@@ -505,7 +542,18 @@ struct TaskBook {
             }
         }
         sortLists()
-        for (id, rows) in baseRows { series[id] = TaskBook.versions(id, rows, extraRows[id] ?? []) }
+        for (id, rows) in baseRows { set(TaskBook.versions(id, rows, extraRows[id] ?? []), for: id) }
+    }
+
+    private mutating func set(_ versions: [Version], for id: String) {
+        for old in series[id] ?? [] { single[old.from]?.remove(id) }
+        repeating.remove(id)
+        series[id] = versions
+        if versions.contains(where: { $0.item?.repeats ?? false }) {
+            repeating.insert(id)
+        } else {
+            for v in versions where v.item != nil { single[v.from, default: []].insert(id) }
+        }
     }
 
     private mutating func rebuildSeries(_ id: String) {
@@ -516,7 +564,7 @@ struct TaskBook {
             }
         }
         let extra = rows(plus, "X.\(id).").filter { $0.1 != "-" }
-        series[id] = TaskBook.versions(id, rows(base, "T.\(id)."), extra)
+        set(TaskBook.versions(id, rows(base, "T.\(id)."), extra), for: id)
     }
 
     private static func versions(_ id: String, _ rows: [(Day, String)], _ extra: [(Day, String)]) -> [Version] {
