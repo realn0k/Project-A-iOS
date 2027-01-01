@@ -97,8 +97,8 @@ final class ScreensTests: XCTestCase {
     }
 
     /// Everything that is on the screen, as a text file next to the pictures.
-    private func keepTree(_ where: XCUIApplication) {
-        let tree = XCTAttachment(string: where.debugDescription)
+    private func keepTree(_ shown: XCUIApplication) {
+        let tree = XCTAttachment(string: shown.debugDescription)
         tree.name = "tree-\(count)"
         tree.lifetime = .keepAlways
         add(tree)

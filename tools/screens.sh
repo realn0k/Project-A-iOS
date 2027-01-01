@@ -1,11 +1,16 @@
 #!/bin/bash
 # Runs the interface tests in a simulator and leaves the pictures in build/screens.
-# ONLY="testTasks testLinks" runs just these.
+# ONLY="testTasks testLinks" runs just these, DEVICE="iPad mini (A17 Pro)" and IOS=18 choose another
+# simulator. Without them it is an iPhone 13 with the newest iOS there is.
 set -o pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 [ -d ProjectA.xcodeproj ] || xcodegen --quiet
-runtime=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform']=='iOS'][-1]['identifier'])")
+runtime=$(xcrun simctl list runtimes -j | python3 -c "
+import json, os, sys
+all = [r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform'] == 'iOS']
+print('iOS:', ', '.join(r['version'] for r in all), file=sys.stderr)
+print([r for r in all if r['version'].startswith(os.environ.get('IOS') or '')][-1]['identifier'])") || exit 1
 id=$(xcrun simctl create Screens "${DEVICE:-iPhone 13}" "$runtime")
 echo "Simulator: ${DEVICE:-iPhone 13}, $runtime"
 # It starts while the app is being built.

@@ -25,6 +25,14 @@ on:
         description: Только эти тесты экранов, например testTasks testLinks
         type: string
         default: ""
+      ios:
+        description: Версия iOS в симуляторе, например 18. Пусто — самая новая
+        type: string
+        default: ""
+      device:
+        description: Устройство в симуляторе
+        type: string
+        default: iPhone 13
 
 concurrency:
   group: build-${{ github.ref }}-${{ github.event_name == 'push' && 'push' || github.run_id }}
@@ -93,6 +101,8 @@ jobs:
         part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks testTimers", "testSync testCards testWidgets"]') }}
     env:
       ONLY: ${{ matrix.part }}
+      IOS: ${{ inputs.ios }}
+      DEVICE: ${{ inputs.device }}
     steps:
       - uses: actions/checkout@v4
       - run: bash tools/xcode.sh
