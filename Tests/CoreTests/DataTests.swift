@@ -269,6 +269,10 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(Fmt.file(-3), "-3")
         XCTAssertEqual(Fmt.num(62.5), "62,5")
         XCTAssertEqual(Fmt.double("1 234,5"), 1234.5)
+        // A finger that stays on a key must not stop the app.
+        for text in ["99999999999999999999", "1e300", "nan", "inf", "-"] { XCTAssertNil(Fmt.double(text), text) }
+        XCTAssertEqual(Fmt.file(1e300), "1000000000000")
+        XCTAssertEqual(Fmt.whole(-1e300).count, Fmt.whole(-1e12).count)
         XCTAssertEqual(countText(21, "задача", "задачи", "задач", "task", "tasks"), "21 задача")
         XCTAssertEqual(countText(12, "задача", "задачи", "задач", "task", "tasks"), "12 задач")
     }

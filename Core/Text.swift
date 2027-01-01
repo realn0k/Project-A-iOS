@@ -23,10 +23,13 @@ func countText(_ n: Int, _ one: String, _ few: String, _ many: String, _ enOne: 
 }
 
 enum Fmt {
+    /// Nothing in the app is that big, and `Int` stops the app on larger numbers.
+    private static let top = 1e12
+
     /// Number for data files: a dot, up to three digits after it, no trailing zeros.
     static func file(_ v: Double) -> String {
         guard v.isFinite else { return "0" }
-        let scaled = (v * 1000).rounded()
+        let scaled = (min(top, max(-top, v)) * 1000).rounded()
         if scaled == 0 { return "0" }
         let whole = Int(abs(scaled)) / 1000, frac = Int(abs(scaled)) % 1000
         var text = "\(whole)"
@@ -49,7 +52,7 @@ enum Fmt {
     /// Whole number with thin groups: 12 500.
     static func whole(_ v: Double) -> String {
         guard v.isFinite else { return "0" }
-        let n = Int(v.rounded())
+        let n = Int(min(top, max(-top, v)).rounded())
         var digits = String(abs(n)), out = ""
         while digits.count > 3 {
             out = "\u{202F}" + digits.suffix(3) + out
@@ -67,7 +70,7 @@ enum Fmt {
             .replacingOccurrences(of: ",", with: ".")
             .replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: "\u{202F}", with: "")
-        guard !t.isEmpty, let v = Double(t), v.isFinite else { return nil }
+        guard !t.isEmpty, let v = Double(t), abs(v) <= top else { return nil }
         return v
     }
 
