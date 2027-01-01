@@ -13,7 +13,9 @@ final class ScreensTests: XCTestCase {
 
     private func launch(_ args: String...) {
         app = XCUIApplication()
-        app.launchArguments = ["-demo"] + args.map { "-" + $0 }
+        let english = args.contains("english")
+        // The texts of iOS itself, such as "Back", follow these two.
+        app.launchArguments = ["-demo", "-AppleLanguages", english ? "(en)" : "(ru)", "-AppleLocale", english ? "en_GB" : "ru_RU"] + args.map { "-" + $0 }
         app.launch()
         _ = app.buttons["tab.today"].waitForExistence(timeout: 20)
     }
@@ -143,7 +145,8 @@ final class ScreensTests: XCTestCase {
         covered("settings")
         usleep(1_200_000)
         let list = app.collectionViews.firstMatch
-        var seen = Set<String>()
+        // The language switch is a button too, it must stay as it is.
+        var seen: Set<String> = ["Русский", "English"]
         for _ in 0..<4 {
             for label in labels(in: list) where !seen.contains(label) {
                 let row = list.buttons[label].firstMatch
@@ -151,14 +154,15 @@ final class ScreensTests: XCTestCase {
                 seen.insert(label)
                 row.tap()
                 shot("page", wait: 900_000)
-                let back = app.navigationBars.buttons.firstMatch
-                if back.exists && back.isHittable { back.tap() }
-                usleep(400_000)
+                // Not every row opens a page, and the bar behind the sheet has buttons too.
+                let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Назад', 'Настройки'}"))
+                back.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+                usleep(500_000)
             }
             scroll()
             usleep(500_000)
         }
-        XCTAssertGreaterThan(seen.count, 10, "some settings pages did not open")
+        XCTAssertGreaterThan(seen.count, 14, "some settings pages did not open")
     }
 
     /// Names of all buttons at once: asking every button takes most of a second each.
