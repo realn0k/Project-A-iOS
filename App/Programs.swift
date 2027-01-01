@@ -66,7 +66,7 @@ struct ScoreBadge: View {
 struct ProgramCard: View {
     var program: TrainingProgram
     var active = false
-    /// The first choice of the wizard.
+    /// The best match of the wizard.
     var best = false
     @Environment(Store.self) private var store
 

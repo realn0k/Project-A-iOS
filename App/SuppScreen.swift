@@ -220,7 +220,7 @@ struct SuppDay: View {
         let list = store.supplements.filter { !store.plan($0, day).scheduled }
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionTitle(L("Сегодня не нужно", "Not today"), icon: "moon.zzz.fill")
+                SectionTitle(day == store.today ? L("Сегодня не нужно", "Not today") : L("В этот день не нужно", "Not on this day"), icon: "moon.zzz.fill")
                 ForEach(list) { s in
                     Button { open(s) } label: {
                         HStack(spacing: 11) {

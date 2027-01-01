@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks", "testSync"]') }}
+        part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks", "testSync testCards"]') }}
     env:
       ONLY: ${{ matrix.part }}
     steps:

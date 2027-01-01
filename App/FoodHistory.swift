@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-/// A followed value by days or by months of a year, with every day of that year below.
+/// A followed value by days or by months, with every day of these months below.
 struct FoodHistory: View {
     enum Period: String, CaseIterable { case week, month, year }
 
@@ -19,7 +19,8 @@ struct FoodHistory: View {
     @Environment(Store.self) private var store
     @State private var period: Period = .week
     @State private var chosen: Metric?
-    @State private var year = Day.today.year
+    /// 0 is the last twelve months, then whole years back.
+    @State private var back = 0
     @State private var columns: [Column] = []
     @State private var values: [Int: Double] = [:]
     @State private var average = 0.0
@@ -46,11 +47,11 @@ struct FoodHistory: View {
                 chart(m, goal)
                 if logged > 0 { Text(summary(m, goal)).font(.caption).foregroundStyle(.secondary) }
                 if period == .year {
-                    HeatMap(from: Day(year: year, month: 1, day: 1), to: min(store.today, Day(year: year, month: 12, day: 31)), color: Color(hex: m.color), value: { shade($0, m, goal) }, tap: open)
+                    HeatMap(from: back == 0 ? store.today - 364 : firstMonth, to: back == 0 ? store.today : firstMonth.addingMonths(12) - 1, color: Color(hex: m.color), value: { shade($0, m, goal) }, tap: open).id(back)
                 }
             }
         }
-        .onChange(of: "\(period.rawValue) \(m.rawValue) \(year) \(end.ordinal) \(goal)", initial: true) { _, _ in count() }
+        .onChange(of: "\(period.rawValue) \(m.rawValue) \(back) \(end.ordinal) \(goal)", initial: true) { _, _ in count() }
         .onChange(of: store.food) { _, _ in count() }
         .onChange(of: store.suppTaken) { _, _ in count() }
     }
@@ -64,16 +65,16 @@ struct FoodHistory: View {
 
     private var years: some View {
         HStack {
-            step("chevron.left", -1, year > 2000, L("Прошлый год", "Previous year"))
+            step("chevron.left", 1, back < 20, L("Прошлый год", "Previous year"))
             Spacer()
-            Text(String(year)).font(.headline).monospacedDigit().contentTransition(.numericText())
+            Text(back == 0 ? L("Последние 12 месяцев", "Last 12 months") : String(store.today.year - back)).font(.subheadline.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
             Spacer()
-            step("chevron.right", 1, year < store.today.year, L("Следующий год", "Next year"))
+            step("chevron.right", -1, back > 0, L("Следующий год", "Next year"))
         }
     }
 
     private func step(_ icon: String, _ by: Int, _ on: Bool, _ label: String) -> some View {
-        Button { Haptic.select(); Motion.run { year += by } } label: { Image(systemName: icon).font(.footnote.weight(.bold)).frame(width: 34, height: 30).background(Color.raised, in: Capsule()) }
+        Button { Haptic.select(); Motion.run { back += by } } label: { Image(systemName: icon).font(.footnote.weight(.bold)).frame(width: 34, height: 30).background(Color.raised, in: Capsule()) }
             .buttonStyle(.press)
             .disabled(!on)
             .opacity(on ? 1 : 0.35)
@@ -97,6 +98,8 @@ struct FoodHistory: View {
         let every = columns.count > 14 ? 5 : 1
         return columns.enumerated().filter { ($0.offset + 1) % every == 0 }.map(\.element.label)
     }
+
+    private var firstMonth: Day { back == 0 ? store.today.monthStart.addingMonths(-11) : Day(year: store.today.year - back, month: 1, day: 1) }
 
     private func good(_ v: Double, _ m: Metric, _ goal: Double) -> Bool { v > 0 && goal > 0 && (m.isLimit ? v <= goal : v >= goal) }
 
@@ -123,14 +126,15 @@ struct FoodHistory: View {
         func total(_ d: Day) -> Double { store.totals(d)[m.rawValue] }
         var out: [Column] = [], seen: [Int: Double] = [:]
         if period == .year {
-            for month in 1...12 {
-                let first = Day(year: year, month: month, day: 1)
+            let start = firstMonth
+            for i in 0..<12 {
+                let first = start.addingMonths(i)
                 var sum = 0.0, n = 0
                 for d in (0..<first.daysInMonth).map({ first + $0 }) where d <= store.today {
                     let v = total(d)
                     if v > 0 { seen[d.ordinal] = v; sum += v; n += 1 }
                 }
-                out.append(Column(id: month, label: Names.monthsShort[month - 1], value: n > 0 ? sum / Double(n) : 0, now: first == store.today.monthStart))
+                out.append(Column(id: first.ordinal, label: Names.monthsShort[first.month - 1], value: n > 0 ? sum / Double(n) : 0, now: first == store.today.monthStart))
             }
         } else {
             let n = period == .week ? 7 : 30

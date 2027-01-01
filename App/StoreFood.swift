@@ -183,6 +183,11 @@ extension Store {
 
     func toggleIntake(_ s: Supplement, _ index: Int, _ day: Day) {
         let was = taken(s, day).contains(index)
+        if !was && day > today {
+            Haptic.warning()
+            Snack.shared.show(L("Этот день ещё не наступил", "This day has not come yet"), icon: "calendar.badge.clock")
+            return
+        }
         setIntake(s.id, index, day, !was)
         was ? Haptic.tap() : Haptic.success()
         if !was {

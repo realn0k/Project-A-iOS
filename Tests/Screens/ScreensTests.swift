@@ -231,6 +231,60 @@ final class ScreensTests: XCTestCase {
         shot("summary", wait: 2_500_000)
     }
 
+    /// Swipes between days, history cards, the rating of a program and the program finder.
+    func testCards() {
+        launch()
+        tab("food")
+        XCTAssertTrue(text("Питание").waitForExistence(timeout: 5))
+        usleep(1_200_000)
+        let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)), right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        right.press(forDuration: 0.02, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0.05)
+        XCTAssertTrue(app.staticTexts["Завтра"].firstMatch.waitForExistence(timeout: 4), "a swipe did not open the next day")
+        left.press(forDuration: 0.02, thenDragTo: right, withVelocity: .fast, thenHoldForDuration: 0.05)
+        XCTAssertTrue(until(4) { !self.app.staticTexts["Завтра"].exists }, "a swipe did not open the previous day")
+        let year = app.buttons["Год"].firstMatch
+        XCTAssertTrue(reach(year))
+        shot("food-week")
+        year.tap()
+        usleep(800_000)
+        scroll()
+        shot("food-year")
+
+        tab("supps")
+        usleep(1_000_000)
+        XCTAssertTrue(reach(text("Яркий день")))
+        shot("supps-year")
+
+        tab("training")
+        segment("programs")
+        let program = button("Фулбади для новичка")
+        XCTAssertTrue(reach(program))
+        shot("catalog")
+        program.tap()
+        let score = button("Оценка программы")
+        XCTAssertTrue(reach(score))
+        score.tap()
+        shot("score", wait: 1_200_000)
+        scroll()
+        shot("score-2")
+        app.navigationBars.buttons.firstMatch.tap()
+        let find = app.buttons["Подобрать мне"].firstMatch
+        for _ in 0..<4 where !(find.exists && find.isHittable) { app.swipeDown(velocity: .fast) }
+        find.tap()
+        covered("finder")
+        for name in ["Дальше", "Дальше", "Дальше", "Подобрать"] {
+            let next = app.buttons[name].firstMatch
+            XCTAssertTrue(next.waitForExistence(timeout: 4), "no button \(name)")
+            next.tap()
+            usleep(900_000)
+        }
+        shot("finder")
+        let best = button("Советую")
+        XCTAssertTrue(best.waitForExistence(timeout: 5), "nothing is recommended")
+        best.tap()
+        shot("finder-program", wait: 1_500_000)
+    }
+
     /// Links of widgets in the running app and at a cold start.
     func testLinks() {
         launch()
