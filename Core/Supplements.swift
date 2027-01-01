@@ -34,19 +34,21 @@ struct Supplement: Hashable, Identifiable {
     /// The first eight are known to the computer.
     static let units = ["г", "мг", "мкг", "МЕ", "капс.", "таб.", "мл", "порц.", "мерн. л.", "кап."]
 
-    static func unitTitle(_ u: String) -> String {
+    /// `n` only matters in English: 1 serving, 2 servings.
+    static func unitTitle(_ u: String, _ n: Double = 0) -> String {
         guard Lang.english else { return u }
+        let one = n == 1
         switch u {
         case "г": return "g"
         case "мг": return "mg"
         case "мкг": return "mcg"
         case "МЕ": return "IU"
         case "мл": return "ml"
-        case "капс.": return "caps"
-        case "таб.": return "tabs"
-        case "порц.": return "servings"
-        case "мерн. л.": return "scoops"
-        case "кап.": return "drops"
+        case "капс.": return one ? "cap" : "caps"
+        case "таб.": return one ? "tab" : "tabs"
+        case "порц.": return one ? "serving" : "servings"
+        case "мерн. л.": return one ? "scoop" : "scoops"
+        case "кап.": return one ? "drop" : "drops"
         default: return u
         }
     }

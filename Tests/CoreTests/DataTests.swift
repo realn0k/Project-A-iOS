@@ -36,6 +36,8 @@ final class TrainingTests: XCTestCase {
         English.source = { Files.lines("english.txt") }
         Lang.english = true
         defer { Lang.english = false; English.source = { [] } }
+        XCTAssertEqual(Supplement.unitTitle("порц.", 1), "serving")
+        XCTAssertEqual(Supplement.unitTitle("порц.", 2), "servings")
         func check(_ texts: [String], _ place: String) {
             for t in texts { XCTAssertNil(t.range(of: "[а-яА-ЯёЁ]", options: .regularExpression), "\(place): \(t)") }
         }

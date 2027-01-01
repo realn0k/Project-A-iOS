@@ -24,7 +24,7 @@ enum SuppIcon {
 
 extension Supplement {
     var iconId: String { SuppIcon.id(icon) }
-    func amount(_ dose: Double) -> String { "\(Fmt.num(dose)) \(Supplement.unitTitle(unit))" }
+    func amount(_ dose: Double) -> String { "\(Fmt.num(dose)) \(Supplement.unitTitle(unit, dose))" }
 
     var schedule: String {
         var parts: [String] = []

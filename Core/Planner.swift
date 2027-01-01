@@ -275,7 +275,7 @@ struct ReminderPlanner {
         var slots: [Int: [(String, String)]] = [:]
         for i in intakes(day) where i.supplement.remind && i.plan.scheduled {
             let s = i.supplement
-            let dose = "\(s.name) \(Fmt.num(i.plan.dose, 2)) \(Supplement.unitTitle(s.unit))"
+            let dose = "\(s.name) \(Fmt.num(i.plan.dose, 2)) \(Supplement.unitTitle(s.unit, i.plan.dose))"
             if s.anyTime {
                 let all = i.plan.times.count, left = (0..<all).filter { !i.taken.contains($0) }
                 guard let next = left.first else { continue }

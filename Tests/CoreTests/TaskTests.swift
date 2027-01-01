@@ -348,6 +348,36 @@ final class TaskBookTests: XCTestCase {
         }
     }
 
+    /// Two years of tasks: a day is found without looking through all of them.
+    func testLongHistoryIsQuick() {
+        let name = Data("Дело".utf8).base64EncodedString()
+        var rows: [String] = []
+        for h in 0..<12 {
+            rows.append("T.h\(h).\((today - 730).key)\t1\t127|-|-|0|0|0|\(name)|0")
+            for back in 1...730 where back != 40 + h { rows.append("D.\((today - back).key).h\(h)\t1\t1") }
+        }
+        for n in 0..<3000 {
+            let day = (today - n % 730).key
+            rows.append("T.o\(n).\(day)\t1\t127|\(day)|-|0|0|0|\(name)|0")
+            rows.append("D.\(day).o\(n)\t1\t1")
+        }
+        let book = TaskBook(base: rows), clock = ContinuousClock()
+        let days = (0..<42).map { today - $0 }
+        var quick = 0, slow = 0, run = 0, full = 0
+        let month = clock.measure { for day in days { quick += book.progress(day).total } }
+        let oldMonth = clock.measure {
+            for day in days { slow += book.series.keys.filter { book.version($0, on: day)?.falls(on: day) ?? false }.count }
+        }
+        let streaks = clock.measure { for h in 0..<12 { run += book.currentStreak("h\(h)", today: today) } }
+        let oldStreaks = clock.measure { for h in 0..<12 { full += book.streak("h\(h)", today: today).current } }
+        print("Speed: six weeks in \(month) instead of \(oldMonth), streaks in \(streaks) instead of \(oldStreaks)")
+        XCTAssertEqual(quick, slow)
+        XCTAssertEqual(run, full)
+        XCTAssertEqual(book.currentStreak("h0", today: today), 39)
+        XCTAssertLessThan(month * 3, oldMonth)
+        XCTAssertLessThan(streaks * 3, oldStreaks)
+    }
+
     func testMergeKeepsNewest() {
         var a = StampedRows(lines: ["k\t10\ta"])
         XCTAssertTrue(a.merge(["k\t9\tb"]).isEmpty)
