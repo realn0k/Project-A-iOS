@@ -16,7 +16,10 @@ enum LiveTimer {
     }
 
     /// Everything asked for so far is done. In the background iOS stops the app right after the answer.
-    static func settled() async { _ = await last?.value }
+    static func settled() async {
+        let task = await MainActor.run { last }
+        _ = await task?.value
+    }
 
     static func start(kind: String, title: String, detail: String, finished: String, icon: String, color: String, start: Date, end: Date) {
         let state = TimerAttributes.ContentState(start: start, end: end, title: title, detail: detail, finished: finished)
@@ -67,6 +70,22 @@ final class RestTimer {
     private(set) var label = ""
     @ObservationIgnored private var task: Task<Void, Never>?
 
+    private struct Saved: Codable {
+        var start: Date
+        var end: Date
+        var label: String
+    }
+
+    /// iOS may close the app during a long rest, then the timer goes on from where it was.
+    private init() {
+        guard let s = Json.decode(Saved.self, UserDefaults.standard.string(forKey: "timer.rest") ?? ""), s.end > Date() else { return }
+        start = s.start
+        end = s.end
+        label = s.label
+    }
+
+    private func save() { UserDefaults.standard.set(end.map { Json.encode(Saved(start: start, end: $0, label: label)) }, forKey: "timer.rest") }
+
     var total: TimeInterval { max(1, (end ?? start).timeIntervalSince(start)) }
 
     func run(_ seconds: Int, label: String = "") {
@@ -89,12 +108,14 @@ final class RestTimer {
     func stop() {
         task?.cancel()
         Motion.run { end = nil }
+        save()
         TimerAlarm.cancel("projecta.rest")
         LiveTimer.stop(kind: "rest")
     }
 
     private func arm() {
         guard let end else { return }
+        save()
         let body = label.isEmpty ? L("Пора на следующий подход", "Time for the next set") : L("Дальше: \(label)", "Next: \(label)")
         TimerAlarm.set("projecta.rest", at: end, title: L("Отдых окончен", "Rest is over"), body: body, category: "REST")
         LiveTimer.start(kind: "rest", title: L("Отдых", "Rest"), detail: label, finished: L("Пора на подход", "Time for a set"), icon: "timer", color: Theme.shared.accentHex, start: start, end: end)
@@ -109,8 +130,11 @@ final class RestTimer {
         }
     }
 
-    /// After a while in the background the timer may be long over.
-    func check() { if let end, end < Date().addingTimeInterval(-3) { stop() } }
+    /// The app is open again. The timer may be long over, or its picture is left on the lock screen.
+    func check() {
+        guard let end else { return LiveTimer.stop(kind: "rest") }
+        if end < Date().addingTimeInterval(-3) { stop() } else if task == nil { arm() }
+    }
 }
 
 /// Focus timer: work and break in turn, time is added to the chosen task.
@@ -233,7 +257,7 @@ final class FocusTimer {
 
     /// Finishes a period that ended while the app was closed.
     func check() {
-        guard let s = state, s.pausedLeft == nil else { return }
+        guard let s = state, s.pausedLeft == nil else { return LiveTimer.stop(kind: "focus") }
         if s.end <= Date() { finish() } else { arm() }
     }
 }
@@ -285,7 +309,7 @@ final class MindTimer {
     }
 
     func check() {
-        guard let end else { return }
+        guard let end else { return LiveTimer.stop(kind: "mind") }
         if end > Date() { return arm() }
         Store.shared.addMeditation(end: end, seconds: seconds)
         if Prefs.shared.meditationBell { Sound.play("bell", force: true) }

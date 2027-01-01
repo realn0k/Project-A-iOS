@@ -50,18 +50,22 @@ enum Haptic {
     }
 }
 
-/// Short sounds inside the app.
+/// Short sounds inside the app. The first time a sound takes a moment to load, so this happens
+/// away from the main thread.
 enum Sound {
     private static var ids: [String: SystemSoundID] = [:]
+    private static let queue = DispatchQueue(label: "projecta.sound", qos: .userInitiated)
 
     static func play(_ name: String, force: Bool = false) {
         guard force || Prefs.shared.sounds else { return }
-        if ids[name] == nil, let url = Bundle.main.url(forResource: name, withExtension: "wav") {
-            var id: SystemSoundID = 0
-            AudioServicesCreateSystemSoundID(url as CFURL, &id)
-            ids[name] = id
+        queue.async {
+            if ids[name] == nil, let url = Bundle.main.url(forResource: name, withExtension: "wav") {
+                var id: SystemSoundID = 0
+                AudioServicesCreateSystemSoundID(url as CFURL, &id)
+                ids[name] = id
+            }
+            if let id = ids[name] { AudioServicesPlaySystemSound(id) }
         }
-        if let id = ids[name] { AudioServicesPlaySystemSound(id) }
     }
 }
 

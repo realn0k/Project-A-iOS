@@ -23,6 +23,7 @@ enum Demo {
         prefs.english = has("english")
         prefs.ownBackground = has("light") ? "light" : ""
         // Every test starts from the same data, whatever the previous one left.
+        for key in ["timer.rest", "focus.state", "mind.end"] { UserDefaults.standard.removeObject(forKey: key) }
         let store = Store.shared
         store.reset(Set(Store.Part.allCases))
         store.markSent()

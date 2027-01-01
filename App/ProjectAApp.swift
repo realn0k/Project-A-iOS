@@ -179,6 +179,7 @@ enum Launch {
                 Notifier.shared.replan()
                 WidgetBridge.update()
                 await Sync.shared.leaving()
+                await LiveTimer.settled()
                 Launch.endBackground()
             }
         @unknown default: break
