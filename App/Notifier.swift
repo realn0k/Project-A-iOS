@@ -168,19 +168,29 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             for r in requests where current[r.identifier] != r.content.userInfo["sig"] as? String { center.add(r) }
         }
         center.setBadgeCount(settings.badge && settings.tasks && store.remindersOn ? left(store.today) : 0)
-        clearDone(store)
+        clearOld(store)
     }
 
-    /// Takes away delivered reminders of tasks that are already done.
-    private func clearDone(_ store: Store) {
-        let book = store.book
+    /// Takes away delivered reminders that are of no use any more: it is done, or its day is over.
+    private func clearOld(_ store: Store) {
+        let book = store.book, taken = store.suppTaken, visits = store.visits, weighed = Set(store.weights.keys), today = store.today
         center.getDeliveredNotifications { [center] list in
             let gone = list.filter { n in
                 let info = n.request.content.userInfo
-                guard let day = (info["day"] as? String).flatMap(Day.init(key:)), let items = info["items"] as? [String], !items.isEmpty else { return false }
-                switch info["kind"] as? String {
-                case "task", "tasks": return items.allSatisfy { id in book.version(id, on: day).map { book.isDone($0, day) } ?? true }
-                default: return false
+                guard let day = (info["day"] as? String).flatMap(Day.init(key:)), let kind = (info["kind"] as? String).flatMap(Reminder.Kind.init(rawValue:)) else { return false }
+                let items = info["items"] as? [String] ?? []
+                switch kind {
+                case .task, .tasks: return items.allSatisfy { id in book.version(id, on: day).map { book.isDone($0, day) || book.state(id, day).skip } ?? true }
+                case .supplement: return items.allSatisfy { slot in
+                    let p = slot.components(separatedBy: ":")
+                    return p.count == 2 && (taken[day]?[p[0]]?.contains(Int(p[1]) ?? -1) ?? false)
+                }
+                case .workout: return day < today || visits.contains(day)
+                case .weigh: return day < today || weighed.contains(day)
+                case .journal: return book.journalDays.contains(day)
+                case .morning, .streak, .nutrition, .water: return day < today
+                case .refresh: return true
+                case .evening, .weekly, .measure: return false
                 }
             }.map(\.request.identifier)
             if !gone.isEmpty { center.removeDeliveredNotifications(withIdentifiers: gone) }
