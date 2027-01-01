@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
       only:
-        description: Один тест экранов, например testTasks
+        description: Только эти тесты экранов, например testTasks testLinks
         type: string
         default: ""
 
@@ -81,13 +81,18 @@ jobs:
           gh release create "v$version-b$BUILD" build/*.ipa --target "$GITHUB_SHA" --latest \
             --title "Project A $version (сборка $BUILD)" --notes-file docs/RELEASE.md
 
+  # Части идут одновременно, каждая на своём Mac.
   screens:
-    name: Экраны
+    name: "Экраны: ${{ matrix.part }}"
     if: inputs.screens
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks", "testSync"]') }}
     env:
-      ONLY: ${{ inputs.only }}
+      ONLY: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - run: bash tools/xcode.sh
@@ -96,6 +101,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: screens
+          name: screens-${{ strategy.job-index }}
           path: build/screens
           retention-days: 5

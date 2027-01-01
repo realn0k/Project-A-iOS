@@ -1,10 +1,36 @@
 import Foundation
 
-/// The seven tracked nutrition values, in the order used by `food.txt` and `goal.<n>`.
+/// The seven tracked nutrition values, in the order used by `food.txt`.
 enum Metric: Int, CaseIterable, Identifiable, Codable {
     case protein = 0, kcal, carbs, fat, fiber, sugar, water
 
     var id: Int { rawValue }
+
+    /// Name used in the profile: `goal.<key>`, `track` and `remindNutrKeys`.
+    var key: String {
+        switch self {
+        case .protein: return "protein"
+        case .kcal: return "kcal"
+        case .carbs: return "carbs"
+        case .fat: return "fat"
+        case .fiber: return "fiber"
+        case .sugar: return "sugar"
+        case .water: return "water"
+        }
+    }
+
+    init?(key: String) {
+        let k = key.trimmingCharacters(in: .whitespaces)
+        guard let m = Metric.allCases.first(where: { $0.key == k }) else { return nil }
+        self = m
+    }
+
+    /// Comma-separated keys, as the profile keeps them.
+    static func list(_ text: String) -> [Metric] {
+        var out: [Metric] = []
+        for part in text.components(separatedBy: ",") { if let m = Metric(key: part), !out.contains(m) { out.append(m) } }
+        return out
+    }
 
     var title: String {
         switch self {
@@ -40,12 +66,12 @@ enum Metric: Int, CaseIterable, Identifiable, Codable {
 
     var color: String {
         switch self {
-        case .protein: return "#0A84FF"
+        case .protein: return "#30D158"
         case .kcal: return "#FF9F0A"
-        case .carbs: return "#30D158"
+        case .carbs: return "#0A84FF"
         case .fat: return "#FFD60A"
-        case .fiber: return "#66D4CF"
-        case .sugar: return "#FF6482"
+        case .fiber: return "#C49A6C"
+        case .sugar: return "#FF375F"
         case .water: return "#64D2FF"
         }
     }
@@ -56,12 +82,12 @@ enum Metric: Int, CaseIterable, Identifiable, Codable {
     var quick: [Double] {
         switch self {
         case .protein: return [10, 20, 30]
-        case .kcal: return [100, 300, 500]
-        case .carbs: return [20, 50, 80]
+        case .kcal: return [100, 250, 500]
+        case .carbs: return [20, 40, 60]
         case .fat: return [5, 10, 20]
         case .fiber: return [3, 5, 10]
         case .sugar: return [5, 10, 20]
-        case .water: return [200, 250, 500]
+        case .water: return [250, 330, 500]
         }
     }
 }
@@ -74,11 +100,8 @@ struct FoodEntry: Hashable, Identifiable {
 
     func value(_ m: Metric) -> Double { values.indices.contains(m.rawValue) ? values[m.rawValue] : 0 }
 
-    /// Calories as given, or counted from protein, fat and carbs.
-    var kcal: Double {
-        let k = value(.kcal)
-        return k > 0 ? k : value(.protein) * 4 + value(.carbs) * 4 + value(.fat) * 9
-    }
+    /// Calories of the protein, fat and carbs, for entries without their own number.
+    var energy: Double { (value(.protein) * 4 + value(.carbs) * 4 + value(.fat) * 9).rounded() }
 
     static func parse(_ lines: [String]) -> [Day: [FoodEntry]] {
         var out: [Day: [FoodEntry]] = [:]
@@ -86,7 +109,6 @@ struct FoodEntry: Hashable, Identifiable {
             let p = line.components(separatedBy: "\t")
             guard p.count >= 11, let day = Day(key: p[0]) else { continue }
             let values = (0..<7).map { max(0, Fmt.double(p[4 + $0]) ?? 0) }
-            guard values.contains(where: { $0 > 0 }) else { continue }
             out[day, default: []].append(FoodEntry(id: p[1], time: p[2], name: p[3], values: values))
         }
         return out
@@ -95,7 +117,7 @@ struct FoodEntry: Hashable, Identifiable {
     static func lines(_ food: [Day: [FoodEntry]]) -> [String] {
         food.keys.sorted().flatMap { day in
             food[day]!.map { e in
-                ([day.key, e.id, e.time, Lines.clean(e.name)] + e.values.map(Fmt.file)).joined(separator: "\t")
+                ([day.key, e.id, Lines.clean(e.time), Lines.clean(e.name)] + e.values.map(Fmt.file)).joined(separator: "\t")
             }
         }
     }
@@ -112,8 +134,8 @@ struct Norms {
     var weight: Double { number("weight") }
     var sex: String { profile["sex"] ?? "" }
     /// Training goal: mass, strength, fat or tone.
-    var aim: String { profile["goal"] ?? "mass" }
-    var autoMacros: Bool { profile["autoMacros"] == "1" }
+    var aim: String { profile["goal"] ?? "" }
+    var autoMacros: Bool { profile["autoMacros"] != "0" }
     var customPerKg: Bool { profile["customPerKg"] == "1" }
 
     static func recommendPerKg(sex: String, age: Int, goal: String) -> Double {
@@ -121,10 +143,11 @@ struct Norms {
         switch goal {
         case "strength": v = 1.7
         case "fat": v = 2.0
-        case "tone": v = 1.6
+        case "tone": v = 1.4
         default: v = 1.8
         }
-        if sex == "f" { v = max(1.6, v - 0.1) }
+        if sex == "f" { v -= 0.1 }
+        if age > 0 && age < 18 { v = min(v, 1.6) }
         if age >= 50 { v += 0.1 }
         if age >= 65 { v += 0.1 }
         return min(2.2, max(1.2, (v * 10).rounded() / 10))
@@ -188,18 +211,20 @@ struct Norms {
     /// The goal in force: the user's own number, or a calculated one. 0 means there is none.
     func goal(_ m: Metric) -> Double {
         if m != .protein {
-            let own = number("goal.\(m.rawValue)")
+            let own = number("goal." + m.key)
             if own > 0 { return own }
         }
         return auto(m)
     }
 
+    /// Without automatic counting only protein has a norm, the rest are the user's own numbers.
     func auto(_ m: Metric) -> Double {
+        guard autoMacros || m == .protein else { return 0 }
         switch m {
         case .protein:
             return weight > 0 ? (weight * perKg).rounded() : 0
         case .kcal:
-            return autoMacros ? plannedKcal : 0
+            return plannedKcal
         case .water:
             return weight > 0 ? (weight * 33 / 50).rounded() * 50 : 0
         case .fat:

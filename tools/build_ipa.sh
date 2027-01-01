@@ -11,7 +11,7 @@ xcodegen --quiet
 rm -rf build/ProjectA.xcarchive build/Payload build/*.ipa
 xcodebuild archive -quiet -project ProjectA.xcodeproj -scheme ProjectA -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/ProjectA.xcarchive -derivedDataPath build/data \
-  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" CODE_SIGNING_ALLOWED=NO
+  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
 mkdir -p build/Payload
 cp -R build/ProjectA.xcarchive/Products/Applications/ProjectA.app build/Payload/
 app=build/Payload/ProjectA.app

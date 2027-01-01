@@ -24,7 +24,7 @@ struct RootView: View {
         .modifier(IncomingFile())
         .alert(L("Компьютер предлагает загрузить данные", "The computer offers its data"), isPresented: $sync.offer) {
             Button(L("Загрузить", "Load")) { Task { await sync.pullNow() } }
-            Button(L("Не сейчас", "Not now"), role: .cancel) {}
+            Button(L("Не сейчас", "Not now"), role: .cancel) { sync.decline() }
         } message: {
             Text(L("Данные на iPhone заменятся, задачи объединятся. Копия сохранится в «Файлах».", "Data on the iPhone will be replaced and tasks merged. A copy is kept in Files."))
         }
@@ -35,7 +35,7 @@ struct RootView: View {
         .tint(.accent)
         .fontDesign(prefs.fontDesign)
         .preferredColorScheme(theme.scheme)
-        .onOpenURL { router.open($0) }
+        .onOpenURL { Launch.open($0) }
         .onAppear { theme.system(dark: scheme == .dark); Launch.opened() }
         .onChange(of: scheme) { _, new in theme.system(dark: new == .dark) }
         .onChange(of: phase) { _, new in Launch.moved(to: new) }
@@ -206,7 +206,10 @@ extension Notification.Name {
 struct SettingsButton: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button { Router.shared.sheet = .settings } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel(L("Настройки", "Settings"))
+            Button { Router.shared.sheet = .settings } label: {
+                Image(systemName: "gearshape.fill").overlay(alignment: .topTrailing) { if Sync.shared.waiting != nil { Circle().fill(Color.bad).frame(width: 8, height: 8).offset(x: 3, y: -2) } }
+            }
+            .accessibilityLabel(L("Настройки", "Settings"))
         }
     }
 }

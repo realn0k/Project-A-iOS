@@ -111,7 +111,7 @@ extension Store {
             let log = logs[day] ?? WorkoutLog(), info = sessions[day] ?? SessionInfo()
             let count = log.done.values.reduce(0, +)
             let kilos = volume(day)
-            var row: [String] = [day.key, Names.weekdays[day.weekday], actual(day).focusTitle, String(log.done.count), String(count)]
+            var row: [String] = [day.key, Names.weekdays[day.weekday], workoutTitle(day), String(log.done.count), String(count)]
             row.append(info.minutes.map { String($0) } ?? "")
             row.append(kilos > 0 ? Fmt.num(kilos) : "")
             row.append(info.feel > 0 ? String(info.feel) : "")
@@ -147,7 +147,7 @@ extension Store {
         var out: [[String]] = [[L("Дата", "Date"), L("Время", "Time"), L("Что", "Food")] + units]
         for day in food.keys.sorted() {
             for e in food[day] ?? [] {
-                let values: [String] = Metric.allCases.map { m in Fmt.num(m == .kcal ? e.kcal : e.value(m)) }
+                let values: [String] = Metric.allCases.map { m in Fmt.num(e.value(m)) }
                 out.append([day.key, e.time, e.name] + values)
             }
         }

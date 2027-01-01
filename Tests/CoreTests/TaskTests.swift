@@ -27,6 +27,11 @@ final class DayTests: XCTestCase {
         XCTAssertTrue(Clock.inside(30, from: 23 * 60, to: 7 * 60))
         XCTAssertFalse(Clock.inside(12 * 60, from: 23 * 60, to: 7 * 60))
     }
+
+    func testClockReadsWhatTheComputerReads() {
+        for (text, value) in ["7:05": 425, " 18.30 ": 1110, "9-15": 555, "18": 1080, "00:00": 0, "23:59": 1439] { XCTAssertEqual(Clock.parse(text), value, text) }
+        for text in ["-", "—", "", "24:00", "12:60", "1:2:3", "123:4", "abc", ":30", "12:"] { XCTAssertNil(Clock.parse(text), text) }
+    }
 }
 
 final class RuleTests: XCTestCase {
@@ -233,11 +238,74 @@ final class TaskBookTests: XCTestCase {
         XCTAssertTrue(book.tasks(on: today + 4).isEmpty)
     }
 
+    func testEditReplacesLaterRows() {
+        var book = TaskBook()
+        let t = habit("Бег", from: today - 10)
+        book.save(t, replacing: nil, today: today - 10)
+        // The computer planned another version for next week.
+        let title = Data("Плавание".utf8).base64EncodedString()
+        book.merge(base: ["T.\(t.id).\((today + 5).key)\t5\t127|-|-|0|0|0|\(title)|0"])
+        XCTAssertEqual(book.version(t.id, on: today + 5)?.title, "Плавание")
+        var edited = t
+        edited.title = "Бег 5 км"
+        edited.from = today
+        let before = book
+        book.save(edited, replacing: t, today: today)
+        XCTAssertEqual(book.version(t.id, on: today - 1)?.title, "Бег")
+        XCTAssertEqual(book.version(t.id, on: today + 5)?.title, "Бег 5 км")
+        book.revert(to: before)
+        XCTAssertEqual(book.version(t.id, on: today)?.title, "Бег")
+        XCTAssertEqual(book.version(t.id, on: today + 5)?.title, "Плавание")
+        // What the computer sees after the undo is the same.
+        let other = TaskBook(base: book.base.lines())
+        XCTAssertEqual(other.version(t.id, on: today)?.title, "Бег")
+        XCTAssertEqual(other.version(t.id, on: today + 5)?.title, "Плавание")
+    }
+
+    func testOneOffMovedBackAndForth() {
+        var book = TaskBook()
+        let t = TaskItem(title: "Забрать посылку", on: today + 3)
+        book.save(t, replacing: nil, today: today)
+        var sooner = t
+        sooner.from = today - 1
+        book.save(sooner, replacing: t, today: today - 1)
+        XCTAssertEqual(book.carryOver(today: today), 1)
+        XCTAssertEqual(book.tasks(on: today).map(\.title), ["Забрать посылку"])
+        for day in [today - 1, today + 1, today + 3] { XCTAssertTrue(book.tasks(on: day).isEmpty, day.key) }
+        let other = TaskBook(base: book.base.lines())
+        XCTAssertEqual(other.tasks(on: today).count, 1)
+        XCTAssertTrue(other.tasks(on: today + 3).isEmpty)
+    }
+
+    func testEndAndRestore() {
+        var book = TaskBook()
+        let t = habit("Дыхание", from: today - 20)
+        book.save(t, replacing: nil, today: today - 20)
+        book.setDone(t.id, today - 1, true)
+        book.end(t.id, from: today)
+        XCTAssertTrue(book.tasks(on: today).isEmpty)
+        XCTAssertEqual(book.tasks(on: today - 1).count, 1)
+        book.restore(t.id, on: today + 2)
+        for (day, count) in [(today - 1, 1), (today, 0), (today + 1, 0), (today + 2, 1), (today + 30, 1)] { XCTAssertEqual(book.tasks(on: day).count, count, day.key) }
+        XCTAssertFalse(book.isEnded(t.id, today: today + 3))
+        XCTAssertTrue(book.isDone(t, today - 1))
+    }
+
     func testMergeKeepsNewest() {
         var a = StampedRows(lines: ["k\t10\ta"])
         XCTAssertTrue(a.merge(["k\t9\tb"]).isEmpty)
-        XCTAssertEqual(a.merge(["k\t11\tc", "bad", "x\t0\ty"]), ["k"])
+        XCTAssertEqual(a.merge(["k\t11\tc", "bad", "x\t0\ty"]), ["k", "x"])
         XCTAssertEqual(a["k"], "c")
+        a.put("k", "d", now: 5)
+        XCTAssertEqual(a.rows["k"]?.stamp, 12)
+    }
+
+    func testIcons() {
+        for (title, icon) in ["Зарядка": "figure.arms.open", "Купить молоко": "cart.fill", "Зарядить телефон": "battery.100.bolt", "Записаться к врачу": "stethoscope",
+                              "Позвонить маме": "phone.fill", "Вынести мусор": "trash.fill", "Почитать 20 страниц": "book.fill", "Gym with Bob": "dumbbell.fill", "Полить цветы": "leaf.fill",
+                              "Помыть посуду": "bubbles.and.sparkles.fill", "День рождения Лены": "birthday.cake.fill", "Бег 5 км": "figure.run"] { XCTAssertEqual(TaskIcons.guess(title).first, icon, title) }
+        XCTAssertTrue(TaskIcons.guess("Абракадабра").isEmpty)
+        XCTAssertTrue(TaskIcons.guess("").isEmpty)
     }
 }
 

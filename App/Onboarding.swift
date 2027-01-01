@@ -220,7 +220,7 @@ struct Onboarding: View {
             }
             .staggered(3)
             if chosen.contains(.food) {
-                Card { Toggle(L("Считать калории и БЖУ за меня", "Count calories and macros for me"), isOn: store.profileFlag("autoMacros")) }.staggered(4)
+                Card { Toggle(L("Считать калории и БЖУ за меня", "Count calories and macros for me"), isOn: store.profileFlag("autoMacros", true)) }.staggered(4)
             }
         }
         .keyboardDone()
@@ -276,7 +276,7 @@ struct Onboarding: View {
                     if chosen.contains(.tasks) { Toggle(isOn: $prefs.reminders.tasks) { NavRow(title: L("Задачи по времени", "Tasks with a time"), icon: "checklist", color: "#0A84FF") } }
                     Toggle(isOn: $prefs.reminders.morning) { NavRow(title: L("План на день", "Morning plan"), icon: "sunrise.fill", color: "#FF9F0A", note: L("В 8:00", "At 8:00")) }
                     if chosen.contains(.tasks) { Toggle(isOn: $prefs.reminders.evening) { NavRow(title: L("Итоги дня", "Day review"), icon: "moon.stars.fill", color: "#5E5CE6", note: L("В 21:00", "At 21:00")) } }
-                    if chosen.contains(.training) { Toggle(isOn: store.profileFlag("remindWorkout")) { NavRow(title: L("Тренировка", "Workout"), icon: "dumbbell.fill", color: "#FF453A", note: L("В 18:00 в дни тренировок", "At 18:00 on workout days")) } }
+                    if chosen.contains(.training) { Toggle(isOn: store.profileFlag("remindWorkout", true)) { NavRow(title: L("Тренировка", "Workout"), icon: "dumbbell.fill", color: "#FF453A", note: L("В \(Clock.text(store.workoutTime)) в дни тренировок", "At \(Clock.text(store.workoutTime)) on workout days")) } }
                     if chosen.contains(.food) { Toggle(isOn: $prefs.reminders.water) { NavRow(title: L("Вода", "Water"), icon: "drop.fill", color: "#64D2FF", note: L("Каждые 2 часа, пока норма не выпита", "Every 2 hours until the goal is reached")) } }
                 }
             }

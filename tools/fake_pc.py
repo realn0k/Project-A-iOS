@@ -9,7 +9,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-CODE = "4821"
+CODE = "482153"
 FILES = ["visits.txt", "protein.txt", "strength.txt", "weight.txt", "settings.txt", "profile.txt", "programs.txt", "food.txt",
          "supplements.txt", "supp_log.txt", "workouts.txt", "custom_exercises.txt", "daily.txt"]
 
@@ -100,10 +100,10 @@ class Handler(BaseHTTPRequestHandler):
             self.answer(200, "ok")
         elif self.path == "/test/last":
             self.answer(200, pc.last)
-        elif not self.allowed():
-            pass
         elif self.path == "/pa/hello":
             self.answer(200, f"PROJECTA 1\nname=TEST-PC\napp=5.5\nchanged=\npush=0\nupdate=\nbuild=\nstamp={pc.stamp}\nauto=1\n")
+        elif not self.allowed():
+            pass
         elif self.path == "/pa/data":
             self.answer(200, pc.backup())
         else:

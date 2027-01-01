@@ -5,17 +5,14 @@ extension Store {
 
     /// Values the user follows, in their order.
     var tracked: [Metric] {
-        guard let raw = profile["track"] else { return [.protein, .kcal, .water] }
-        return raw.components(separatedBy: ",").compactMap { Int($0) }.compactMap(Metric.init(rawValue:))
+        profile["track"].map(Metric.list) ?? [.protein, .kcal, .carbs, .fat]
     }
 
-    func setTracked(_ list: [Metric]) { setProfile("track", list.isEmpty ? "-" : list.map { "\($0.rawValue)" }.joined(separator: ",")) }
+    func setTracked(_ list: [Metric]) { setProfile("track", list.isEmpty ? "-" : list.map(\.key).joined(separator: ",")) }
 
     func foodTotals(_ day: Day) -> [Double] {
         var sum = Array(repeating: 0.0, count: 7)
-        for e in food[day] ?? [] {
-            for i in 0..<7 { sum[i] += i == 1 ? e.kcal : (e.values.indices.contains(i) ? e.values[i] : 0) }
-        }
+        for e in food[day] ?? [] { for m in Metric.allCases { sum[m.rawValue] += e.value(m) } }
         return sum
     }
 
@@ -58,7 +55,8 @@ extension Store {
     func addQuick(_ m: Metric, _ amount: Double, _ day: Day) {
         var v = Array(repeating: 0.0, count: 7)
         v[m.rawValue] = amount
-        addFood(FoodEntry(time: Clock.text(Clock.minutes(of: Date())), name: "", values: v), day)
+        // The time now says nothing about another day.
+        addFood(FoodEntry(time: day == today ? Clock.text(Clock.minutes(of: Date())) : "—", name: "", values: v), day)
     }
 
     func addFood(_ item: FoodItem, grams: Double, _ day: Day, time: String? = nil) {

@@ -164,7 +164,7 @@ enum WidgetBridge {
                     Snapshot.Item(id: t.id, title: t.title, icon: t.icon, color: t.color, time: t.time, done: store.book.isDone(t, day), fraction: store.book.fraction(t, day),
                                   priority: t.priority.rawValue, auto: t.isAuto, goal: t.goal, count: store.book.state(t.id, day).count)
                 },
-                workout: exercises.isEmpty ? nil : store.actual(day).focusTitle, exercises: exercises.prefix(6).compactMap { store.library[$0.exId]?.title },
+                workout: exercises.isEmpty ? nil : store.workoutTitle(day), exercises: exercises.prefix(6).compactMap { store.library[$0.exId]?.title },
                 workoutDone: work.done, workoutTotal: work.total, suppDone: supp.done, suppTotal: supp.total)
         }
         let totals = store.totals(store.today)

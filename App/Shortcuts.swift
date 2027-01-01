@@ -101,7 +101,7 @@ struct TodayIntent: AppIntent {
             parts.append(L("Ближайшее: ", "Next: ") + (next.time.map { Clock.text($0) + ", " } ?? "") + next.title + ".")
         }
         if !store.exercises(day).isEmpty {
-            parts.append(store.visits.contains(day) ? L("Тренировка отмечена.", "The workout is logged.") : L("Тренировка: ", "Workout: ") + store.actual(day).focusTitle + ".")
+            parts.append(store.visits.contains(day) ? L("Тренировка отмечена.", "The workout is logged.") : L("Тренировка: ", "Workout: ") + store.workoutTitle(day) + ".")
         }
         return .result(dialog: IntentDialog(stringLiteral: parts.joined(separator: " ")))
     }

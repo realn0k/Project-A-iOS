@@ -20,7 +20,7 @@ struct StampedRows: Equatable {
     /// Writes a value with a stamp that is always newer than the previous one.
     mutating func put(_ key: String, _ value: String, now: Int64 = StampedRows.now()) {
         let old = rows[key]?.stamp ?? 0
-        rows[key] = Row(stamp: max(now, old + 1), value: value)
+        rows[key] = Row(stamp: max(now, old == .max ? old : old + 1), value: value)
     }
 
     /// Adds lines from another copy. Returns the keys that changed.
@@ -29,7 +29,7 @@ struct StampedRows: Equatable {
         var changed = Set<String>()
         for line in lines {
             let p = line.components(separatedBy: "\t")
-            guard p.count == 3, let stamp = Int64(p[1]), stamp > 0 else { continue }
+            guard p.count == 3, let stamp = Int64(p[1]) else { continue }
             if let old = rows[p[0]] {
                 if old.stamp > stamp { continue }
                 if old.stamp == stamp && old.value >= p[2] { continue }

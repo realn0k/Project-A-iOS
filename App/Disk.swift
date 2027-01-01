@@ -71,6 +71,13 @@ final class Disk {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
+
+    /// Downloaded .ipa files, the same folder as in version 1.
+    static var updates: URL {
+        let url = documents.appendingPathComponent(L("Обновления", "Updates"), isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
 }
 
 enum AppInfo {

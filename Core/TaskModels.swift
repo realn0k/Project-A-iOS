@@ -252,13 +252,12 @@ struct TaskExtra: Codable, Equatable {
 /// Colours and icons shared with the Windows program: it knows only these 8 colours and
 /// 40 glyphs by number, so every richer choice maps to the closest of them.
 enum TaskPalette {
-    static let colors = ["#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F", "#FF453A", "#FF9F0A", "#30D158", "#64D2FF"]
+    static let colors = ["#50D5AC", "#64ACFF", "#F7B955", "#FF797D", "#C69AFF", "#FF86C2", "#55D4EC", "#C6DD74"]
 
     /// Wider set offered in the editor.
-    static let extended = [
+    static let extended = colors + [
         "#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F", "#FF453A", "#FF9F0A", "#30D158", "#64D2FF",
-        "#FFD60A", "#66D4CF", "#AC8E68", "#8E8E93", "#FF6482", "#7D7AFF", "#4CD964", "#FF7A45",
-        "#00C7BE", "#D16BA5", "#A3E635", "#F472B6", "#38BDF8", "#FACC15", "#FB7185", "#94A3B8",
+        "#FFD60A", "#66D4CF", "#AC8E68", "#8E8E93", "#7D7AFF", "#FF7A45", "#A3E635", "#94A3B8",
     ]
 
     static let glyphs = "✓ ★ ♥ ☀ ☾ ☕ ♫ ✎ ✈ ⚡ ⚑ ✿ ♦ ☁ ☂ ♟ ⚽ ⌂ ✉ ✦ ♻ ☘ ◎ ▲ ♡ ✚ ♬ ♞ ☎ ✧ ☺ ☯ ♠ ◆ ✂ ✍ ⚙ ✪ ☑ ⚓"

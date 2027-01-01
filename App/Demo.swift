@@ -5,7 +5,7 @@ import SwiftUI
 /// part of release builds.
 @MainActor
 enum Demo {
-    static func has(_ name: String) -> Bool { CommandLine.arguments.contains("-" + name) }
+    nonisolated static func has(_ name: String) -> Bool { CommandLine.arguments.contains("-" + name) }
 
     static func start() {
         guard has("demo") else { return }
@@ -15,7 +15,7 @@ enum Demo {
         // `-pc` talks to tools/fake_pc.py.
         prefs.syncMode = has("pc") ? "live" : "off"
         prefs.pcHost = has("pc") ? "127.0.0.1" : ""
-        prefs.pcCode = has("pc") ? "4821" : ""
+        prefs.pcCode = has("pc") ? "482153" : ""
         prefs.syncOnce = false
         prefs.pcStamp = ""
         prefs.awardsReady = false
@@ -31,11 +31,13 @@ enum Demo {
         workouts(store)
         food(store)
         tasks(store)
+        // The workout test needs something to train, whatever the day.
+        if has("train"), store.planned(store.today).isRest { store.swapDay(store.today, to: store.active?.trainingDays.first?.index) }
         store.outside()
     }
 
     private static func profile(_ store: Store) {
-        for (key, value) in ["sex": "m", "age": "27", "height": "181", "weight": "78", "goal": "mass", "activity": "mid", "autoMacros": "1", "track": "0,1,2,3,6"] { store.setProfile(key, value) }
+        for (key, value) in ["sex": "m", "age": "27", "height": "181", "weight": "78", "goal": "mass", "activity": "mid", "autoMacros": "1", "track": "protein,kcal,carbs,fat,water"] { store.setProfile(key, value) }
         let today = store.today
         for back in stride(from: 90, through: 0, by: -3) { store.weights[today - back] = 75.2 + Double(90 - back) * 0.03 + Double(back * 7 % 5) * 0.12 }
         for (i, back) in [84, 56, 28, 2].enumerated() {

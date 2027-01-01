@@ -235,25 +235,31 @@ struct TaskBook {
         if item.rule.kind == .once { item.until = item.from; item.anchor = item.from }
         if let old {
             let cut = min(item.from, max(today, old.from))
-            for v in series[old.id] ?? [] where v.from >= cut && v.from != item.from { erase(old.id, v.from) }
+            for day in rowDays(old.id) where day >= cut && day < item.from { erase(old.id, day) }
             if old.rule.kind == .once && old.from != item.from { erase(old.id, old.from) }
             if cut < item.from && old.from < cut { base.put("T.\(old.id).\(cut.key)", "-") }
         }
-        base.put("T.\(item.id).\(item.from.key)", TaskBook.encode(item))
+        let value = TaskBook.encode(item)
+        // Later rows would bring old content back, or end the task, on their day.
+        for day in rowDays(item.id) where day > item.from {
+            base.put("T.\(item.id).\(day.key)", item.repeats ? value : "-")
+            dropExtra(item.id, day)
+        }
+        base.put("T.\(item.id).\(item.from.key)", value)
         plus.put("X.\(item.id).\(item.from.key)", Json.encode(TaskExtra(item)))
         rebuildSeries(item.id)
     }
 
     /// Stops a task from `day` on. Earlier days keep their marks.
     mutating func end(_ id: String, from day: Day) {
-        for v in series[id] ?? [] where v.from >= day { erase(id, v.from) }
+        for d in rowDays(id) where d >= day { erase(id, d) }
         base.put("T.\(id).\(day.key)", "-")
         rebuildSeries(id)
     }
 
     /// Removes a task together with its history.
     mutating func delete(_ id: String) {
-        for v in series[id] ?? [] { erase(id, v.from) }
+        for d in rowDays(id) { erase(id, d) }
         rebuildSeries(id)
     }
 
@@ -262,7 +268,6 @@ struct TaskBook {
         guard var item = latest(id) else { return }
         item.from = day
         if item.rule.kind == .once { item.until = day; item.anchor = day } else { item.until = nil }
-        for v in series[id] ?? [] where v.from >= day { erase(id, v.from) }
         save(item, replacing: nil, today: day)
     }
 
@@ -415,18 +420,36 @@ struct TaskBook {
     /// Undo: brings every row back to what it was in `old`, with fresh stamps so that the
     /// computer sees the change too.
     mutating func revert(to old: TaskBook) {
-        for (key, row) in base.rows where old.base[key] != row.value {
-            base.put(key, old.base[key] ?? (key.hasPrefix("D.") ? "0" : "-"))
-        }
+        for (key, row) in base.rows where old.base[key] != row.value { base.put(key, old.base[key] ?? old.missing(key)) }
         for (key, row) in plus.rows where old.plus[key] != row.value { plus.put(key, old.plus[key] ?? "-") }
         rebuild()
     }
 
     // MARK: Internals
 
+    /// Every day that has a row for the task, live or not.
+    private func rowDays(_ id: String) -> [Day] {
+        let prefix = "T.\(id)."
+        return base.rows.keys.compactMap { $0.hasPrefix(prefix) ? Day(key: String($0.dropFirst(prefix.count))) : nil }
+    }
+
+    /// The value that stands for a row this book does not have. For a task it is the schedule in
+    /// force on that day, because "-" would end it there.
+    private func missing(_ key: String) -> String {
+        if key.hasPrefix("D.") { return "0" }
+        let p = key.components(separatedBy: ".")
+        guard p.count == 3, p[0] == "T", let day = Day(key: p[2]), let before = rowDays(p[1]).filter({ $0 < day }).max(),
+              let value = base["T.\(p[1]).\(before.key)"], let t = BaseTask(value), t.until.map({ $0 >= day }) ?? true else { return "-" }
+        return value
+    }
+
     private mutating func erase(_ id: String, _ day: Day) {
         base.put("T.\(id).\(day.key)", "-")
-        if plus["X.\(id).\(day.key)"] != nil { plus.put("X.\(id).\(day.key)", "-") }
+        dropExtra(id, day)
+    }
+
+    private mutating func dropExtra(_ id: String, _ day: Day) {
+        if (plus["X.\(id).\(day.key)"] ?? "-") != "-" { plus.put("X.\(id).\(day.key)", "-") }
     }
 
     private mutating func put(_ state: TaskState, _ id: String, _ day: Day) {
@@ -503,12 +526,24 @@ struct TaskBook {
         var out: [Version] = []
         for (day, value) in rows.sorted(by: { $0.0 < $1.0 }) {
             guard let base = BaseTask(value) else {
-                // An end mark matters only after a live version.
-                if out.last?.item != nil { out.append(Version(from: day, item: nil)) }
+                // An end mark matters only after a live repeating version.
+                if var last = out.last?.item, last.repeats {
+                    if last.until.map({ $0 >= day }) ?? true { last.until = day - 1 }
+                    out[out.count - 1].item = last
+                    out.append(Version(from: day, item: nil))
+                }
                 continue
             }
             let match = extras.last { $0.0 <= day }?.1
-            out.append(Version(from: day, item: base.item(id: id, from: day, extra: match)))
+            let item = base.item(id: id, from: day, extra: match)
+            // The same schedule once more changes nothing.
+            if let last = out.last?.item, last.repeats {
+                var same = item
+                same.from = last.from
+                if same.rule.kind == .week && same.rule.n == 1 { same.anchor = last.anchor }
+                if same == last { continue }
+            }
+            out.append(Version(from: day, item: item))
         }
         return out
     }

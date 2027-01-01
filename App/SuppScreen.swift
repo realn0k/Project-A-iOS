@@ -5,10 +5,14 @@ enum SuppIcon {
     static let map: [String: String] = [
         "capsule": "pill.fill", "pill": "pills.fill", "jar": "cylinder.fill", "shaker": "waterbottle.fill", "drop": "drop.fill", "fish": "fish.fill",
         "sun": "sun.max.fill", "bolt": "bolt.fill", "leaf": "leaf.fill", "heart": "heart.fill", "moon": "moon.fill", "shield": "shield.fill",
-        "bone": "figure.stand", "citrus": "carrot.fill", "flask": "testtube.2", "star": "star.fill", "dumbbell": "dumbbell.fill", "glass": "mug.fill",
+        "bone": "figure.stand", "citrus": "carrot.fill", "flask": "flask.fill", "star": "star.fill", "dumbbell": "dumbbell.fill", "glass": "mug.fill",
     ]
 
-    static func id(_ icon: String) -> String { map[icon].map { "sf:" + $0 } ?? icon }
+    /// A name from a newer version of the computer app becomes a star.
+    static func id(_ icon: String) -> String {
+        if let symbol = map[icon] { return "sf:" + symbol }
+        return icon.contains(":") || icon.unicodeScalars.contains { $0.value > 127 } ? icon : "sf:star.fill"
+    }
 
     /// Keeps the shared name when the symbol has one, so the computer shows the same picture.
     static func shared(_ id: String) -> String {
@@ -27,10 +31,11 @@ extension Supplement {
         switch days {
         case "training": parts.append(L("в дни тренировок", "training days"))
         case "rest": parts.append(L("в дни отдыха", "rest days"))
-        case "week": parts.append(Names.mask(mask))
+        case "custom": parts.append(Names.mask(mask))
         default: parts.append(L("каждый день", "every day"))
         }
-        parts.append(anyTime ? L("в любое время", "any time") : times.joined(separator: ", "))
+        let often = times.count > 1 ? countText(times.count, "раз", "раза", "раз", "time", "times") + L(" в любое время", " at any time") : L("в любое время", "any time")
+        parts.append(anyTime ? often : times.joined(separator: ", "))
         return parts.joined(separator: ", ")
     }
 }
@@ -188,6 +193,7 @@ struct SuppDay: View {
                 Text(s.name).font(.subheadline.weight(.semibold)).strikethrough(on, color: .secondary).foregroundStyle(on ? .secondary : .primary)
                 HStack(spacing: 6) {
                     Text(s.amount(i.plan.dose)).font(.caption.weight(.semibold)).foregroundStyle(i.plan.loading ? Color.warn : .secondary)
+                    if s.anyTime && i.plan.times.count > 1 { Text(L("приём \(i.index + 1) из \(i.plan.times.count)", "intake \(i.index + 1) of \(i.plan.times.count)")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                     if !i.plan.info.isEmpty { Text(i.plan.info).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
@@ -413,7 +419,7 @@ struct SuppDetail: View {
 
     private func tiles(_ s: Supplement) -> some View {
         let a = adherence(s, 30), long = adherence(s, 365)
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+        return Tiles {
             StatTile(title: L("За 30 дней", "In 30 days"), value: a.total == 0 ? "—" : "\(a.done * 100 / a.total)%", icon: "chart.pie.fill", color: Color(hex: s.color), note: a.total == 0 ? "" : L("\(a.done) из \(a.total) приёмов", "\(a.done) of \(a.total) intakes"))
             StatTile(title: L("Дней без пропуска", "Days without a miss"), value: "\(long.streak)", icon: "flame.fill", color: .warn)
         }
@@ -485,7 +491,7 @@ struct SuppEditor: View {
             .page(isNew ? L("Новая добавка", "New supplement") : L("Добавка", "Supplement"), tint: Color(hex: item.color), inline: true)
             .toolbar {
                 CloseButton()
-                ToolbarItem(placement: .confirmationAction) { Button(L("Сохранить", "Save")) { save() }.disabled(item.name.trimmingCharacters(in: .whitespaces).isEmpty || item.days == "week" && item.mask == 0) }
+                ToolbarItem(placement: .confirmationAction) { Button(L("Сохранить", "Save")) { save() }.disabled(item.name.trimmingCharacters(in: .whitespaces).isEmpty || item.days == "custom" && item.mask == 0) }
             }
             .keyboardDone()
             .animation(Motion.spring, value: item.mode)
@@ -524,6 +530,7 @@ struct SuppEditor: View {
             }
             .pickerStyle(.segmented)
             if item.anyTime {
+                Stepper(value: Binding(get: { item.times.count }, set: { item.times = Supplement.defaultTimes($0) }), in: 1...6) { row(L("Раз в день", "Times a day"), "\(item.times.count)") }
                 Toggle(L("Напомнить, если не отмечено", "Remind when not ticked"), isOn: $item.remind)
                 if item.remind { TimeField(title: L("Время напоминания", "Reminder time"), minutes: time($item.remindAt, 1200)) }
             } else {
@@ -558,12 +565,12 @@ struct SuppEditor: View {
     private var days: some View {
         Section(L("Дни", "Days")) {
             Picker(L("Принимать", "Take"), selection: $item.days) {
-                Text(L("Каждый день", "Every day")).tag("daily")
+                Text(L("Каждый день", "Every day")).tag("all")
                 Text(L("В дни тренировок", "Training days")).tag("training")
                 Text(L("В дни отдыха", "Rest days")).tag("rest")
-                Text(L("По дням недели", "On weekdays")).tag("week")
+                Text(L("По дням недели", "On weekdays")).tag("custom")
             }
-            if item.days == "week" { WeekdayPicker(mask: $item.mask, color: Color(hex: item.color)) }
+            if item.days == "custom" { WeekdayPicker(mask: $item.mask, color: Color(hex: item.color)) }
             DatePicker(L("Начало", "Start"), selection: $item.start.date, displayedComponents: .date)
         }
         .rowBackground()
@@ -580,13 +587,16 @@ struct SuppEditor: View {
             if loading {
                 Stepper(value: $item.loadDays, in: 1...30) { row(L("Дней", "Days"), "\(item.loadDays)") }
                 NumberField(title: L("Доза за приём", "Dose per intake"), value: $item.loadDose, step: item.dose >= 10 ? 5 : 1, range: 0...100000, unit: Supplement.unitTitle(item.unit), digits: 2)
-                if !item.anyTime { Stepper(value: $item.loadTimes, in: 1...6) { row(L("Приёмов в день", "Intakes a day"), "\(item.loadTimes)") } }
+                Stepper(value: $item.loadTimes, in: 1...6) { row(L("Приёмов в день", "Intakes a day"), "\(item.loadTimes)") }
             }
         } header: { Text(L("Курс", "Course")) }
         .rowBackground()
         .onChange(of: course) { _, on in if on { if item.courseWeeks == 0 { item.courseWeeks = 8; item.breakWeeks = 4 } } }
         .onChange(of: loading) { _, on in
-            if on && item.loadDays == 0 { item.loadDays = 7; item.loadDose = item.dose; item.loadTimes = 4 }
+            guard on else { return }
+            if item.loadDays == 0 { item.loadDays = 7 }
+            if item.loadDose <= 0 { item.loadDose = item.dose }
+            if item.loadTimes == 0 { item.loadTimes = 4 }
         }
     }
 
@@ -612,7 +622,7 @@ struct SuppEditor: View {
         var s = item
         s.name = s.name.trimmingCharacters(in: .whitespaces)
         if !course { s.courseWeeks = 0; s.breakWeeks = 0 }
-        if !loading { s.loadDays = 0; s.loadDose = 0; s.loadTimes = 0 }
+        if !loading { s.loadDays = 0 }
         if !food { s.nutr = Array(repeating: 0, count: 7) }
         s.times = Array(Set(s.times)).sorted()
         if s.times.isEmpty { s.times = ["09:00"] }

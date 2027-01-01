@@ -28,6 +28,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        if let url = options.urlContexts.first?.url { Launch.open(url) }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        if let url = contexts.first?.url { Launch.open(url) }
+    }
+
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         Launch.run(shortcutItem.type)
         completionHandler(true)
@@ -39,6 +47,9 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
 enum Launch {
     static let refreshId = "com.alikhan.projecta.refresh"
     static var shortcut: String?
+    private static var link: URL?
+    private static var lastLink: (url: URL, at: Date)?
+    private static var ready = false
     /// Version 1 was updated: its owner sees what is new.
     private static var news = false
     /// After a reset nothing may be saved or planned again from memory.
@@ -90,10 +101,23 @@ enum Launch {
         WidgetBridge.update()
     }
 
+    /// Link of a widget, a shortcut or a file. At a cold start it waits for the first screen,
+    /// because a sheet asked for earlier never comes.
+    static func open(_ url: URL) {
+        // The scene and SwiftUI both report the same tap.
+        if let last = lastLink, last.url == url, Date().timeIntervalSince(last.at) < 1.5 { return }
+        lastLink = (url, Date())
+        if ready { Router.shared.open(url) } else { link = url }
+    }
+
     /// The first screen is on.
     static func opened() {
         if UIApplication.shared.applicationState == .active { moved(to: .active) }
-        if let s = shortcut { shortcut = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { run(s) } } else if news {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            ready = true
+            if let url = link { link = nil; Router.shared.open(url) }
+        }
+        if let s = shortcut { shortcut = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { run(s) } } else if news && link == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if Router.shared.sheet == nil { Router.shared.sheet = .news } }
         }
         news = false
@@ -140,11 +164,11 @@ enum Launch {
             Store.shared.checkAwards()
             Store.shared.outside()
             Sync.shared.start()
+            Task { await Sync.shared.dailyCheck() }
         case .inactive:
             if lock.enabled { lock.covered = true }
         case .background:
             lock.went(background: true)
-            Sync.shared.stop()
             schedule()
             // The time to finish saving and sending after the app is closed.
             endBackground()

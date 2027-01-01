@@ -107,6 +107,7 @@ extension Backup.Content {
 
 /// `key=value` files: profile and settings.
 enum Profile {
+    /// Later lines win. An empty value means that the key was cleared.
     static func parse(_ lines: [String]) -> [String: String] {
         var out: [String: String] = [:]
         for line in lines {
@@ -117,8 +118,9 @@ enum Profile {
         return out
     }
 
-    static func lines(_ profile: [String: String]) -> [String] {
-        profile.keys.sorted().map { "\($0)=\(Lines.clean(profile[$0]!))" }
+    /// Cleared keys are written as `key=`, otherwise the computer would keep the old value.
+    static func lines(_ profile: [String: String], cleared: Set<String> = []) -> [String] {
+        Set(profile.keys).union(cleared).sorted().map { "\($0)=\(Lines.clean(profile[$0] ?? ""))" }
     }
 }
 

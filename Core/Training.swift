@@ -126,7 +126,7 @@ struct LibraryExercise: Hashable, Identifiable {
     var level = 1
     var purpose = ""
     var tips: [String] = []
-    /// `sym:<name>:<#colour>` for the user's own exercises.
+    /// `sym:<name>:<#colour>` or `img:<PNG in base64>` for the user's own exercises.
     var icon = ""
 
     var isCustom: Bool { id.hasPrefix("my_") }
@@ -147,7 +147,9 @@ struct LibraryExercise: Hashable, Identifiable {
                 if p.count > 9 { e.tips = Lines.parts(p[9]) }
                 if p.count > 10 { e.icon = p[10] }
                 if p.count > 11 { e.level = min(3, max(1, Int(p[11]) ?? 1)) }
-                e.pattern = e.kind == "base" ? "hpush" : e.kind
+                if e.group.isEmpty { e.group = "Руки" }
+                if p.count < 7 || p[6].isEmpty { e.kind = "base" }
+                e.pattern = "custom"
             } else {
                 if p.count > 8, !p[8].isEmpty { e.pattern = p[8] }
                 if p.count > 9 { e.level = min(3, max(1, Int(p[9]) ?? 1)) }
@@ -177,14 +179,15 @@ struct LibraryExercise: Hashable, Identifiable {
 
 /// One day in the training log, shared with the computer.
 struct WorkoutLog: Hashable {
-    /// Which day of the program was trained; -1 is the day of the week itself.
+    /// Which day of the program was trained: -1 is the day of the week itself, -2 is rest.
     var day: Int = -1
+    static let rest = -2
     /// Exercise id to number of sets done.
     var done: [String: Int] = [:]
     var extra: [String] = []
     var removed: [String] = []
 
-    var isEmpty: Bool { day < 0 && done.isEmpty && extra.isEmpty && removed.isEmpty }
+    var isEmpty: Bool { day == -1 && done.isEmpty && extra.isEmpty && removed.isEmpty }
 
     static func parse(_ lines: [String]) -> [Day: WorkoutLog] {
         var out: [Day: WorkoutLog] = [:]
@@ -192,11 +195,10 @@ struct WorkoutLog: Hashable {
             let p = line.components(separatedBy: "\t")
             guard p.count >= 4, let day = Day(key: p[0]) else { continue }
             var log = WorkoutLog()
-            log.day = Int(p[1]) ?? -1
+            if let n = Int(p[1]), (-2...6).contains(n) { log.day = n }
             for pair in p[2].components(separatedBy: ",") {
-                guard let i = pair.lastIndex(of: ":") else { continue }
-                let id = String(pair[..<i])
-                if !id.isEmpty { log.done[id] = max(1, Int(pair[pair.index(after: i)...]) ?? 1) }
+                let parts = pair.components(separatedBy: ":")
+                if !parts[0].isEmpty { log.done[parts[0]] = max(1, parts.count > 1 ? Int(parts[1]) ?? 3 : 3) }
             }
             log.extra = unique(p[3])
             if p.count > 4 { log.removed = unique(p[4]) }
@@ -333,7 +335,7 @@ enum Strength {
     static func weight(max: Double, reps: Int) -> Double { max / (1 + Double(reps) / 30) }
 
     private static func isTime(_ t: String) -> Bool {
-        t.contains("сек") || t.contains("мин") || t.hasSuffix(" с") || t.contains("sec") || t.contains("min")
+        t.contains("сек") || t.contains("мин") || t.hasSuffix(" с") || t.hasSuffix(" с.") || t.contains("sec") || t.contains("min")
     }
 
     /// "30–45 с" → 30 seconds, "15–20 мин" → 15 minutes. nil when the plan counts reps.
@@ -343,57 +345,61 @@ enum Strength {
         return (n, t.contains("мин") || t.contains("min"))
     }
 
-    /// "8–10" → (8, 10). Times such as "30–45 с" have no rep range.
+    /// "8–10" → (8, 10), "до отказа" → (0, 0). Times such as "30–45 с" have no rep range.
     static func repRange(_ text: String) -> (lo: Int, hi: Int)? {
         let t = text.lowercased()
         if isTime(t) { return nil }
+        if t.contains("отказ") || t.contains("failure") { return (0, 0) }
         let nums = t.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap { Int($0) }
-        guard let first = nums.first, first > 0, first <= 100 else { return nil }
-        let last = nums.count > 1 && nums[1] >= first ? nums[1] : first
-        return (first, last)
+        guard let first = nums.first, first > 0, first <= 1000 else { return nil }
+        let second = nums.count > 1 && nums[1] > 0 ? nums[1] : first
+        return (min(first, second), max(first, second))
     }
 
+    /// How much weight to add at once, the same rule as on the computer.
     static func step(_ e: LibraryExercise?) -> Double {
         guard let e else { return 2.5 }
-        let bar = e.equipment.contains("Штанга")
-        switch e.pattern {
-        case "squat", "hinge": return bar || e.equipment.contains("Тренажёр") ? 5 : 2
-        case "hpush", "vpush", "hpull", "vpull": return e.equipment.hasPrefix("Гантел") ? 2 : 2.5
-        default: return e.equipment.contains("Гантел") ? 1 : 2.5
-        }
+        let gear = e.equipment.lowercased(), machine = gear.contains("тренажёр")
+        guard e.kind == "base" else { return machine || gear.contains("блок") ? 2.5 : 1 }
+        if e.pattern == "squat" || e.pattern == "hinge", machine || gear.contains("штанга") { return 5 }
+        return gear.hasPrefix("гантел") ? 2 : 2.5
     }
 
     struct Target: Hashable {
         enum Mood { case start, up, reps, down }
         var mood: Mood
         var text: String
+        var hint = ""
         var weight: Double?
         var reps: Int?
     }
 
-    /// What to aim for next time, from the last working set and the planned rep range.
+    /// What to aim for next time, from the last working set and the planned rep range. The rules
+    /// are the ones of the Windows program, so both show the same target.
     static func target(last: StrengthRecord?, plan: PlanExercise, exercise: LibraryExercise?) -> Target? {
-        guard let range = repRange(plan.reps), exercise?.kind != "cardio" else { return nil }
+        guard let (lo, hi) = repRange(plan.reps), exercise?.kind != "cardio", exercise?.group != "Кардио" else { return nil }
         guard let last else {
             return Target(mood: .start, text: L("запиши первый подход — дальше подскажу", "log the first set, then I will suggest the next one"))
         }
-        let step = Strength.step(exercise)
-        if last.weight <= 0 || exercise?.bodyweight == true {
-            if last.reps >= range.hi && exercise?.bodyweight == true {
-                let next = max(0, last.weight) + 2.5
-                return Target(mood: .up, text: L("+1–2 повтора или повесь \(Fmt.num(next)) кг", "+1–2 reps or add \(Fmt.num(next)) kg"), weight: next, reps: range.lo)
+        let w = last.weight, r = last.reps, hung = exercise?.bodyweight ?? false
+        if hi > 0 && r >= hi {
+            guard w > 0 else {
+                return Target(mood: .reps, text: "\(load(0)) × \(r + 1)–\(r + 2)", hint: L("+1–2 повтора или повесь 2,5 кг", "+1–2 reps or add 2.5 kg"), weight: 0, reps: r + 1)
             }
-            return Target(mood: .reps, text: L("\(last.reps + 1)–\(last.reps + 2) повт.", "\(last.reps + 1)–\(last.reps + 2) reps"), weight: last.weight, reps: last.reps + 1)
+            let step = Strength.step(exercise), next = ((w + step) * 2).rounded() / 2
+            return Target(mood: .up, text: "\(load(next, hung: hung)) × \(lo)", hint: L("+\(Fmt.num(step)) кг", "+\(Fmt.num(step)) kg"), weight: next, reps: lo)
         }
-        if last.reps >= range.hi {
-            let next = last.weight + step
-            return Target(mood: .up, text: L("\(Fmt.num(next)) кг × \(range.lo)", "\(Fmt.num(next)) kg × \(range.lo)"), weight: next, reps: range.lo)
+        if r < lo - 2 && w > 0 {
+            let next = (w * 0.9 / 2.5).rounded() * 2.5
+            return Target(mood: .down, text: "\(load(next, hung: hung)) × \(lo)", hint: L("вес тяжеловат, сними около 10 %", "too heavy, take off about 10%"), weight: next, reps: lo)
         }
-        if last.reps < range.lo - 2 {
-            let next = max(step, ((last.weight * 0.9) / step).rounded() * step)
-            return Target(mood: .down, text: L("тяжело: \(Fmt.num(next)) кг × \(range.lo)", "too heavy: \(Fmt.num(next)) kg × \(range.lo)"), weight: next, reps: range.lo)
-        }
-        return Target(mood: .reps, text: "\(Fmt.num(last.weight)) \(L("кг", "kg")) × \(last.reps + 1)", weight: last.weight, reps: last.reps + 1)
+        let from = max(r + 1, lo), to = max(from, hi > 0 ? min(hi, r + 2) : r + 2)
+        return Target(mood: .reps, text: "\(load(w, hung: hung)) × \(from == to ? "\(from)" : "\(from)–\(to)")", hint: to - r >= 2 ? L("+1–2 повтора", "+1–2 reps") : L("+1 повтор", "+1 rep"), weight: w, reps: from)
+    }
+
+    /// "60 кг", "+10 кг" on top of body weight, or "свой вес".
+    static func load(_ weight: Double, hung: Bool = false) -> String {
+        weight > 0 ? "\(hung ? "+" : "")\(Fmt.num(weight)) \(L("кг", "kg"))" : L("свой вес", "body weight")
     }
 
     /// Warm-up sets before a working weight.

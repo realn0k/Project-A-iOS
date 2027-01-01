@@ -1,10 +1,13 @@
 import XCTest
 
 /// Walks through the app in a simulator with sample data, keeps a picture of every screen and
-/// checks the main task actions. Run it with the «Screens» scheme.
+/// checks the main actions. tools/screens.sh runs it; on GitHub its parts go at the same time.
 final class ScreensTests: XCTestCase {
     private var app: XCUIApplication!
+    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     private var count = 0
+    /// Whether the system asks before it opens a link. Found out with the first one.
+    private var asks: Bool?
 
     override func setUp() { continueAfterFailure = true }
 
@@ -26,7 +29,24 @@ final class ScreensTests: XCTestCase {
 
     private func tab(_ id: String) { app.buttons["tab." + id].tap() }
     private func segment(_ id: String) { app.buttons["seg." + id].firstMatch.tap() }
-    private func link(_ path: String) { app.open(URL(string: "projectaday://" + path)!) }
+
+    /// Opens a link the way a widget does. The app keeps running.
+    private func link(_ path: String) {
+        XCUIDevice.shared.system.open(URL(string: "projectaday://" + path)!)
+        guard asks != false else { return }
+        let open = home.buttons["Open"].firstMatch
+        asks = open.waitForExistence(timeout: asks == nil ? 4 : 2)
+        if asks == true { open.tap() }
+    }
+
+    /// A sheet lies over the tab bar.
+    private func covered(_ what: String) {
+        let bar = app.buttons["tab.today"]
+        XCTAssertTrue(until(8) { !(bar.exists && bar.isHittable) }, "nothing opened: \(what)")
+    }
+
+    private func button(_ part: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
+    private func text(_ part: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
 
     private func scroll(_ times: Int = 1) {
         for _ in 0..<times {
@@ -34,6 +54,28 @@ final class ScreensTests: XCTestCase {
             from.press(forDuration: 0.02, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.05)
         }
     }
+
+    private func until(_ seconds: Double, _ ready: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if ready() { return true }
+            usleep(400_000)
+        }
+        return false
+    }
+
+    /// Scrolls until the element can be tapped.
+    private func reach(_ e: XCUIElement) -> Bool {
+        _ = e.waitForExistence(timeout: 4)
+        for _ in 0..<7 {
+            if e.exists && e.isHittable { return true }
+            scroll()
+            usleep(400_000)
+        }
+        return e.exists && e.isHittable
+    }
+
+    // MARK: Pictures
 
     func testTour() {
         launch()
@@ -78,37 +120,65 @@ final class ScreensTests: XCTestCase {
 
     func testSheets() {
         launch()
-        link("new")
-        shot("editor", wait: 2_000_000)
-        scroll()
-        shot("editor-2")
-        for name in ["templates", "journal", "meditation", "focus", "review", "eat", "weight", "measures", "awards", "settings"] {
+        for name in ["new", "templates", "journal", "meditation", "focus", "review", "eat", "weight", "measures", "awards", "settings"] {
             link(name)
-            shot(name, wait: 2_000_000)
+            covered(name)
+            shot(name, wait: 1_500_000)
+            if ["new", "settings", "awards"].contains(name) {
+                scroll()
+                shot(name + "-2")
+            }
         }
-        scroll()
-        shot("settings-2")
-        // Every settings page once.
+    }
+
+    /// Every settings page once.
+    func testSettings() {
+        launch()
         link("settings")
-        usleep(1_500_000)
+        covered("settings")
+        usleep(1_200_000)
         var seen = Set<String>()
         for _ in 0..<4 {
             for row in app.collectionViews.firstMatch.buttons.allElementsBoundByIndex {
-                let title = row.label
-                guard !title.isEmpty, !seen.contains(title), row.isHittable else { continue }
-                seen.insert(title)
+                guard row.exists, row.isHittable, !row.label.isEmpty, seen.insert(row.label).inserted else { continue }
                 row.tap()
+                shot("page", wait: 900_000)
                 let back = app.navigationBars.buttons.firstMatch
-                shot("set-\(seen.count)", wait: 900_000)
                 if back.exists && back.isHittable { back.tap() }
                 usleep(500_000)
             }
             scroll()
             usleep(500_000)
         }
+        XCTAssertGreaterThan(seen.count, 10, "some settings pages did not open")
     }
 
-    /// Adds a task by a phrase, ticks it, opens it and removes it.
+    func testLight() {
+        launch("light")
+        shot("today", wait: 2_500_000)
+        for t in ["tasks", "training", "progress"] {
+            tab(t)
+            shot(t, wait: 1_500_000)
+        }
+    }
+
+    func testEnglish() {
+        launch("english")
+        shot("today", wait: 2_500_000)
+        for t in ["tasks", "training", "food", "supps", "progress"] {
+            tab(t)
+            shot(t, wait: 1_500_000)
+        }
+    }
+
+    func testWelcome() {
+        launch("empty", "welcome")
+        shot("welcome", wait: 2_500_000)
+    }
+
+    // MARK: Actions
+
+    /// Adds tasks by a phrase, opens one and ticks it.
     func testTasks() {
         launch("empty")
         tab("tasks")
@@ -124,15 +194,55 @@ final class ScreensTests: XCTestCase {
         shot("added")
         field.typeText("Зарядка каждый день в 7:30\n")
         XCTAssertTrue(app.staticTexts["Зарядка"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(text("07:30").exists, "the time of the second task is wrong")
         app.swipeDown()
         shot("two")
         task.tap()
+        covered("task")
         shot("detail", wait: 1_500_000)
         link("tasks")
-        usleep(1_200_000)
+        XCTAssertTrue(until(8) { task.exists && task.isHittable }, "the link did not close the task")
         task.swipeRight(velocity: .fast)
         shot("done", wait: 1_200_000)
         XCTAssertTrue(app.staticTexts["Сделано"].firstMatch.waitForExistence(timeout: 5), "the task was not ticked")
+    }
+
+    /// Starts a workout, ticks a set and ends it.
+    func testWorkout() {
+        launch("train")
+        tab("training")
+        let start = button("Начать тренировку")
+        XCTAssertTrue(reach(start))
+        start.tap()
+        shot("started", wait: 1_200_000)
+        scroll()
+        let sets = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ × .*'")).firstMatch
+        XCTAssertTrue(reach(sets))
+        sets.tap()
+        shot("sets", wait: 1_500_000)
+        let tick = button("Отметить подход 1")
+        XCTAssertTrue(reach(tick))
+        tick.tap()
+        shot("rest", wait: 1_500_000)
+        let finish = button("Завершить тренировку")
+        XCTAssertTrue(reach(finish))
+        finish.tap()
+        covered("workout summary")
+        shot("summary", wait: 2_500_000)
+    }
+
+    /// Links of widgets in the running app and at a cold start.
+    func testLinks() {
+        launch()
+        link("training")
+        XCTAssertTrue(app.buttons["seg.calendar"].waitForExistence(timeout: 8), "a link did not open the tab")
+        link("weight")
+        covered("weight")
+        app.terminate()
+        link("eat")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        XCTAssertTrue(app.navigationBars["Добавить еду"].waitForExistence(timeout: 10), "a link did not work at a cold start")
+        shot("cold", wait: 1_000_000)
     }
 
     /// Exchange with a stand-in for the Windows program: tools/screens.sh starts tools/fake_pc.py.
@@ -140,11 +250,12 @@ final class ScreensTests: XCTestCase {
         guard computer("reset") != nil else { throw XCTSkip("tools/fake_pc.py is not running") }
         launch("empty", "pc")
         link("settings")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Компьютер'")).firstMatch
+        covered("settings")
+        let row = button("Компьютер")
         XCTAssertTrue(reach(row))
         row.tap()
         shot("computer", wait: 3_000_000)
-        let load = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Загрузить с компьютера'")).firstMatch
+        let load = button("Загрузить с компьютера")
         XCTAssertTrue(reach(load))
         load.tap()
         let yes = app.buttons["Загрузить"].firstMatch
@@ -157,6 +268,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Позвонить в банк"].firstMatch.waitForExistence(timeout: 10), "the task of the computer did not arrive")
         // From the phone to the computer.
         let field = app.textFields["quick"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("Вынести мусор\n")
         let title = Data("Вынести мусор".utf8).base64EncodedString()
@@ -178,50 +290,5 @@ final class ScreensTests: XCTestCase {
         }.resume()
         wait(for: [done], timeout: 15)
         return box.text
-    }
-
-    private func until(_ seconds: Double, _ ready: () -> Bool) -> Bool {
-        let end = Date().addingTimeInterval(seconds)
-        while Date() < end {
-            if ready() { return true }
-            usleep(700_000)
-        }
-        return false
-    }
-
-    /// Scrolls until the element can be tapped.
-    private func reach(_ e: XCUIElement) -> Bool {
-        _ = e.waitForExistence(timeout: 4)
-        for _ in 0..<5 {
-            if e.exists && e.isHittable { return true }
-            scroll()
-            usleep(400_000)
-        }
-        return e.exists && e.isHittable
-    }
-
-    func testLight() {
-        launch("light")
-        shot("today", wait: 2_500_000)
-        tab("tasks")
-        shot("tasks", wait: 1_500_000)
-        tab("training")
-        shot("training", wait: 1_500_000)
-        tab("progress")
-        shot("progress", wait: 1_500_000)
-    }
-
-    func testEnglish() {
-        launch("english")
-        shot("today", wait: 2_500_000)
-        for t in ["tasks", "training", "food", "supps", "progress"] {
-            tab(t)
-            shot(t, wait: 1_500_000)
-        }
-    }
-
-    func testWelcome() {
-        launch("empty", "welcome")
-        shot("welcome", wait: 2_500_000)
     }
 }

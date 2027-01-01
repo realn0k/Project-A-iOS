@@ -58,12 +58,26 @@ final class TrainingTests: XCTestCase {
         XCTAssertEqual(back?.tips, e.tips)
         XCTAssertEqual(back?.level, 3)
         XCTAssertEqual(back?.purpose, "Зачем")
+        XCTAssertEqual(back?.pattern, "custom")
+        // A short row of the computer, and a picture instead of a symbol.
+        let short = LibraryExercise.parse(["my_2\tТяга\t\tБицепс\t\t1", "bench\tЧужое\tГрудь\t\t\t0"], custom: true)
+        XCTAssertEqual(short.count, 1)
+        XCTAssertEqual(short.first?.group, "Руки")
+        XCTAssertEqual(short.first?.kind, "base")
+        e.icon = "img:iVBORw0KGgo="
+        XCTAssertEqual(LibraryExercise.parse([e.customLine], custom: true).first?.icon, "img:iVBORw0KGgo=")
     }
 
     func testWorkoutLog() {
         let logs = WorkoutLog.parse(["2026-05-13\t2\tbench:4,squat:3\tplank\tcrunch,neck", "2026-05-14\t-1\t\t\t"])
         XCTAssertEqual(logs[d("2026-05-13")]?.done, ["bench": 4, "squat": 3])
         XCTAssertEqual(WorkoutLog.lines(logs), ["2026-05-13\t2\tbench:4,squat:3\tplank\tcrunch,neck"])
+        // A day swapped for rest, and a tick without the number of sets.
+        let more = WorkoutLog.parse(["2026-05-15\t-2\t\t\t", "2026-05-16\t9\tbench\t\t"])
+        XCTAssertEqual(more[d("2026-05-15")]?.day, WorkoutLog.rest)
+        XCTAssertEqual(more[d("2026-05-16")]?.day, -1)
+        XCTAssertEqual(more[d("2026-05-16")]?.done, ["bench": 3])
+        XCTAssertEqual(WorkoutLog.lines(more), ["2026-05-15\t-2\t\t\t", "2026-05-16\t-1\tbench:3\t\t"])
     }
 
     func testStrength() {
@@ -80,6 +94,12 @@ final class TrainingTests: XCTestCase {
         XCTAssertEqual(Strength.target(last: mid, plan: plan, exercise: bench)?.reps, 8)
         let low = StrengthRecord(exId: "bench", day: d("2026-05-01"), isMax: false, weight: 60, reps: 3)
         XCTAssertEqual(Strength.target(last: low, plan: plan, exercise: bench)?.mood, .down)
+        XCTAssertEqual(Strength.repRange("до отказа")?.hi, 0)
+        XCTAssertEqual(Strength.step(Files.library["squat"]), 5)
+        XCTAssertEqual(Strength.step(Files.library["bench"]), 2.5)
+        let free = StrengthRecord(exId: "pullup", day: d("2026-05-01"), isMax: false, weight: 0, reps: 9)
+        XCTAssertEqual(Strength.target(last: free, plan: PlanExercise(exId: "pullup", sets: 3, reps: "до отказа"), exercise: Files.library["pullup"])?.text, "свой вес × 10–11")
+        XCTAssertNil(Strength.target(last: free, plan: PlanExercise(exId: "plank", sets: 3, reps: "30–45 с"), exercise: Files.library["plank"]))
         let r = Strength.plates(total: 102.5, bar: 20, available: [25, 20, 15, 10, 5, 2.5, 1.25])
         XCTAssertEqual(r.plates, [25, 15, 1.25])
         XCTAssertEqual(r.missing, 0)
@@ -125,18 +145,19 @@ final class TrainingTests: XCTestCase {
     func testVisits() {
         let today = d("2026-05-13")
         let visits: Set<Day> = [today, today - 2, today - 7, today - 8, today - 9, today - 14, today - 15]
-        XCTAssertEqual(VisitStats.weekStreak(visits, perWeek: 2, today: today).current, 2)
-        XCTAssertEqual(VisitStats.byWeek(visits, weeks: 3, today: today).map(\.count), [1, 3, 2])
-        XCTAssertEqual(VisitStats.byMonth(visits, year: 2026)[4], 6)
+        XCTAssertEqual(VisitStats.weekStreak(visits, perWeek: 2, today: today).current, 3)
+        XCTAssertEqual(VisitStats.byWeek(visits, weeks: 3, today: today).map(\.count), [2, 3, 2])
+        XCTAssertEqual(VisitStats.byMonth(visits, year: 2026)[4], 5)
     }
 }
 
 final class FoodTests: XCTestCase {
     func testFoodLines() {
         let line = "2026-05-13\tabc\t08:30\tТворог\t18\t79\t1.8\t0.2\t0\t0\t0"
-        let food = FoodEntry.parse([line, "2026-05-13\tx\t08:30\tПусто\t0\t0\t0\t0\t0\t0\t0", "bad"])
-        XCTAssertEqual(food[d("2026-05-13")]?.count, 1)
-        XCTAssertEqual(FoodEntry.lines(food), [line])
+        let zero = "2026-05-13\tx\t—\tВода без газа\t0\t0\t0\t0\t0\t0\t0"
+        let food = FoodEntry.parse([line, zero, "bad"])
+        XCTAssertEqual(food[d("2026-05-13")]?.count, 2)
+        XCTAssertEqual(FoodEntry.lines(food), [line, zero])
         let foods = FoodItem.parse(Files.lines("foods.txt"))
         XCTAssertGreaterThan(foods.count, 200)
         XCTAssertEqual(foods.first { $0.name == "Банан" }?.portion(200)[1], 178)
@@ -149,7 +170,7 @@ final class FoodTests: XCTestCase {
         XCTAssertEqual(n.goal(.water), 2650)
         XCTAssertEqual(n.goal(.kcal), 2820)
         XCTAssertGreaterThan(n.goal(.carbs), 200)
-        n.profile["goal.1"] = "2000"
+        n.profile["goal.kcal"] = "2000"
         XCTAssertEqual(n.goal(.kcal), 2000)
         XCTAssertEqual(n.goal(.sugar), 50)
         XCTAssertEqual(Norms(profile: [:], trainingDays: nil).goal(.protein), 0)
@@ -273,6 +294,15 @@ final class PlannerTests: XCTestCase {
         XCTAssertEqual(plan.filter { $0.id.hasPrefix("n|") && $0.day == today }.count, 4)
         XCTAssertFalse(plan.contains { $0.title.contains("Зарядка") || $0.body.contains("Зарядка") })
         XCTAssertTrue(planner(book) { $0.enabled = false }.plan().isEmpty)
+    }
+
+    func testImportantComeAgain() {
+        var book = TaskBook()
+        var t = timed("Врач", 700)
+        t.priority = .high
+        book.save(t, replacing: nil, today: today)
+        XCTAssertEqual(planner(book).plan().filter { $0.kind == .task }.map { Clock.minutes(of: $0.at) }, [700, 730])
+        XCTAssertEqual(planner(book) { $0.again = false }.plan().filter { $0.kind == .task }.count, 1)
     }
 
     func testSettingsSurviveNewKeys() {

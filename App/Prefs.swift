@@ -16,9 +16,15 @@ final class Prefs {
 
     // Tabs
     var tabs: [String] = Prefs.d.stringArray(forKey: "tabs.v2") ?? Prefs.firstTabs { didSet { set(tabs, "tabs.v2") } }
-    var startTab = Prefs.text("startTab.v2", "today") { didSet { set(startTab, "startTab.v2") } }
+    var startTab = Prefs.text("startTab.v2", Prefs.oldStart) { didSet { set(startTab, "startTab.v2") } }
     var lastTab = Prefs.text("lastTab.v2", "today") { didSet { set(lastTab, "lastTab.v2") } }
     var tabLabels = Prefs.bool("ui.tabLabels", true) { didSet { set(tabLabels, "ui.tabLabels") } }
+
+    /// Version 1 kept a number.
+    private static var oldStart: String {
+        guard let n = d.object(forKey: "startTab") as? Int else { return "today" }
+        return [0: "training", 1: "food", 2: "supps", 5: "tasks"][n] ?? "today"
+    }
 
     /// Tabs hidden in version 1 stay hidden.
     private static var firstTabs: [String] {
@@ -48,7 +54,7 @@ final class Prefs {
     var lastResult = Prefs.bool("ui.last", true) { didSet { set(lastResult, "ui.last") } }
     var dayNotes = Prefs.bool("ui.notes", true) { didSet { set(dayNotes, "ui.notes") } }
     var restAuto = Prefs.bool("rest.auto", true) { didSet { set(restAuto, "rest.auto") } }
-    var restSeconds = Prefs.int("rest.seconds", 120) { didSet { set(restSeconds, "rest.seconds") } }
+    var restSeconds = Prefs.int("rest.seconds", 90) { didSet { set(restSeconds, "rest.seconds") } }
     var restIso = Prefs.int("rest.iso", 0) { didSet { set(restIso, "rest.iso") } }
     var askLog = Prefs.bool("askLog", true) { didSet { set(askLog, "askLog") } }
     var askEffort = Prefs.bool("ui.effort", false) { didSet { set(askEffort, "ui.effort") } }
@@ -87,8 +93,14 @@ final class Prefs {
     private static func loadReminders() -> ReminderSettings {
         if let saved = Json.decode(ReminderSettings.self, text("reminders.v2", "")) { return saved }
         var s = ReminderSettings()
-        s.quiet = bool("quietHours", true)
         s.hideTitles = bool("privateTasks", false)
+        // Version 1 had three ready periods, and dropped what fell into them.
+        if let hours = [1: (22, 8), 2: (23, 7), 3: (21, 9)][int("quietHours", 0)] {
+            s.quiet = true
+            s.quietFrom = hours.0 * 60
+            s.quietTo = hours.1 * 60
+            s.quietMode = .skip
+        }
         return s
     }
 
@@ -98,10 +110,14 @@ final class Prefs {
     var syncMode = Prefs.text("sync.mode", "live") { didSet { set(syncMode, "sync.mode") } }
     var syncOnce = Prefs.bool("sync.once", false) { didSet { set(syncOnce, "sync.once") } }
     var pcStamp = Prefs.text("sync.pcStamp", "") { didSet { set(pcStamp, "sync.pcStamp") } }
-    var handledPush = Prefs.text("pc.handledPush", "") { didSet { set(handledPush, "pc.handledPush") } }
+    var handledPush = Prefs.text("pc.handledPush", "0") { didSet { set(handledPush, "pc.handledPush") } }
     var lastPull = Prefs.text("sync.lastPull", "") { didSet { set(lastPull, "sync.lastPull") } }
     var shareJournal = Prefs.bool("shareJournal", false) { didSet { set(shareJournal, "shareJournal") } }
-    var githubRepo = Prefs.text("gh.repo", "") { didSet { set(githubRepo, "gh.repo") } }
+    var githubRepo = Prefs.text("gh.repo", "realn0k/Project-A-iOS") { didSet { set(githubRepo, "gh.repo") } }
+    var checkUpdates = Prefs.bool("updates.daily", true) { didSet { set(checkUpdates, "updates.daily") } }
+    var checkedDay = Prefs.text("updates.day", "") { didSet { set(checkedDay, "updates.day") } }
+    /// Tag of a newer version, such as 2.0.1-b14.
+    var newVersion = Prefs.text("updates.found", "") { didSet { set(newVersion, "updates.found") } }
 
     // Flags
     var welcomed = Prefs.bool("onboard.checked", false) { didSet { set(welcomed, "onboard.checked") } }

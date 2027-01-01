@@ -1,5 +1,6 @@
 #!/bin/bash
-# Runs the interface test in a simulator and leaves the pictures in build/screens.
+# Runs the interface tests in a simulator and leaves the pictures in build/screens.
+# ONLY="testTasks testLinks" runs just these.
 set -o pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
@@ -7,13 +8,22 @@ mkdir -p build
 runtime=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform']=='iOS'][-1]['identifier'])")
 id=$(xcrun simctl create Screens "${DEVICE:-iPhone 13}" "$runtime")
 echo "Simulator: ${DEVICE:-iPhone 13}, $runtime"
+# It starts while the app is being built.
+xcrun simctl boot "$id" &
+only=()
+for t in $ONLY; do only+=("-only-testing:Screens/ScreensTests/$t"); done
 rm -rf build/screens.xcresult build/screens
 # Plays the part of the Windows program in testSync.
 python3 tools/fake_pc.py > build/fake_pc.log 2>&1 &
 trap "kill $!" EXIT
 xcodebuild test -quiet -project ProjectA.xcodeproj -scheme Screens -destination "id=$id" -derivedDataPath build/sim \
-  -resultBundlePath build/screens.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${ONLY:+-only-testing:Screens/ScreensTests/$ONLY}
+  -resultBundlePath build/screens.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO "${only[@]}"
 code=$?
+xcrun xcresulttool get test-results summary --path build/screens.xcresult | python3 -c "
+import json, sys
+r = json.load(sys.stdin)
+print('Passed:', r.get('passedTests'), ' failed:', r.get('failedTests'), ' skipped:', r.get('skippedTests'))
+for f in r.get('testFailures', []): print('FAILED', f.get('testName'), '-', f.get('failureText'))"
 xcrun xcresulttool export attachments --path build/screens.xcresult --output-path build/raw
 python3 - <<'PY'
 import json, os, re, shutil, subprocess

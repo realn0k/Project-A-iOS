@@ -165,7 +165,7 @@ struct SettingsView: View {
         HStack(spacing: 14) {
             Image(systemName: "person.fill").font(.title2).foregroundStyle(.white).frame(width: 54, height: 54).background(Color.accent.gradient, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
-                Text(SettingsPage.profile.title).font(.headline)
+                Text(store.profile["name"].flatMap { $0.isEmpty ? nil : $0 } ?? SettingsPage.profile.title).font(.headline)
                 Text(facts).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
         }
@@ -186,7 +186,7 @@ struct SettingsView: View {
         switch p {
         case .reminders:
             if notifier.allowed == false { return L("Выключены в настройках iPhone", "Off in iPhone settings") }
-            if !prefs.reminders.enabled { return L("Выключены", "Off") }
+            if !store.remindersOn { return L("Выключены", "Off") }
             let n = notifier.planned.filter { $0.kind != .refresh }.count
             return n == 0 ? "" : L("Запланировано: \(n)", "Scheduled: \(n)")
         case .look:
@@ -194,6 +194,7 @@ struct SettingsView: View {
             return "\(BackgroundChoice.find(theme.backgroundId).title) · \(accent.lowercased())"
         case .lock: return lock.enabled ? L("Включён", "On") : L("Выключен", "Off")
         case .computer: return sync.ready ? sync.status : L("Не подключён", "Not connected")
+        case .updates: return sync.waiting.map { L("Есть версия \($0)", "Version \($0) is out") } ?? ""
         default: return ""
         }
     }
@@ -236,8 +237,8 @@ struct ReminderPage: View {
         List {
             access
             Section {
-                Toggle(isOn: $prefs.reminders.enabled) { NavRow(title: L("Присылать напоминания", "Send reminders"), icon: "bell.fill", color: "#FF453A") }
-                if prefs.reminders.enabled {
+                Toggle(isOn: store.profileFlag("remind", true)) { NavRow(title: L("Присылать напоминания", "Send reminders"), icon: "bell.fill", color: "#FF453A") }
+                if store.remindersOn {
                     NavigationLink { PlannedPage() } label: { NavRow(title: L("Что запланировано", "What is scheduled"), icon: "list.bullet", color: "#0A84FF", note: planned) }
                     Button {
                         notifier.test()
@@ -247,7 +248,7 @@ struct ReminderPage: View {
                 }
             }
             .rowBackground()
-            if prefs.reminders.enabled {
+            if store.remindersOn {
                 TaskReminders(r: $prefs.reminders)
                 DayReminders(r: $prefs.reminders)
                 WorkoutReminders(r: $prefs.reminders)
@@ -259,6 +260,7 @@ struct ReminderPage: View {
         }
         .page(SettingsPage.reminders.title, inline: true)
         .animation(Motion.spring, value: prefs.reminders)
+        .animation(Motion.spring, value: store.profile)
         .onAppear { notifier.refreshStatus() }
         .onChange(of: prefs.reminders) { old, new in
             if old.snooze != new.snooze { notifier.registerCategories() }
@@ -316,6 +318,7 @@ private struct TaskReminders: View {
                 TimedToggle(title: L("Задачи без времени", "Tasks without a time"), icon: "circle.dotted", color: "#8E8E93", on: Binding(get: { r.untimed != nil }, set: { r.untimed = $0 ? 12 * 60 : nil }),
                             time: Binding(get: { r.untimed ?? 720 }, set: { r.untimed = $0 }))
                 Picker(L("Кнопка «Отложить»", "Snooze button"), selection: $r.snooze) { ForEach([5, 10, 15, 20, 30, 45, 60], id: \.self) { Text(Fmt.duration(minutes: $0)).tag($0) } }
+                Toggle(L("Важные — ещё раз через 30 минут", "Important ones again after 30 minutes"), isOn: $r.again)
                 Toggle(L("Скрывать названия задач", "Hide task titles"), isOn: $r.hideTitles)
             }
         } header: { Text(L("Задачи", "Tasks")) } footer: {
@@ -346,9 +349,9 @@ private struct WorkoutReminders: View {
 
     var body: some View {
         Section {
-            TimedToggle(title: L("Тренировка", "Workout"), icon: "dumbbell.fill", color: "#FF453A", note: L("В день тренировки: что делать и где прибавить вес", "On workout days: what to do and where to add weight"), on: store.profileFlag("remindWorkout"),
-                        time: Binding(get: { Clock.parse(store.profile["workoutTime"] ?? "") ?? 18 * 60 }, set: { store.setProfile("workoutTime", Clock.text($0)) }))
-            if store.profile["remindWorkout"] == "1" {
+            TimedToggle(title: L("Тренировка", "Workout"), icon: "dumbbell.fill", color: "#FF453A", note: L("В день тренировки: что делать и где прибавить вес", "On workout days: what to do and where to add weight"), on: store.profileFlag("remindWorkout", true),
+                        time: Binding(get: { store.workoutTime }, set: { store.setProfile("workoutTime", Clock.text($0)) }))
+            if store.flag("remindWorkout", true) {
                 Picker(L("Предупредить заранее", "Warn in advance"), selection: $r.workoutBefore) {
                     Text(L("Нет", "No")).tag(0)
                     ForEach([15, 30, 45, 60, 90, 120], id: \.self) { Text(L("За \(Fmt.duration(minutes: $0))", "\(Fmt.duration(minutes: $0)) before")).tag($0) }
@@ -364,13 +367,11 @@ private struct FoodReminders: View {
     @Binding var r: ReminderSettings
     @Environment(Store.self) private var store
 
-    private var times: [Int] { (store.profile["remindNutrTimes"] ?? "20:00").components(separatedBy: ",").compactMap(Clock.parse) }
-    private var keys: [Int] { (store.profile["remindNutrKeys"] ?? "0").components(separatedBy: ",").compactMap { Int($0) } }
-
     var body: some View {
+        let times = store.foodTimes, keys = store.foodKeys
         Section {
-            Toggle(isOn: store.profileFlag("remindNutr")) { NavRow(title: L("Добрать норму", "Reach the goals"), icon: "fork.knife", color: "#FF9F0A", note: L("Если к этому времени чего-то не хватает", "When something is missing by that time")) }
-            if store.profile["remindNutr"] == "1" {
+            Toggle(isOn: store.profileFlag("remindNutr", true)) { NavRow(title: L("Добрать норму", "Reach the goals"), icon: "fork.knife", color: "#FF9F0A", note: L("Если к этому времени чего-то не хватает", "When something is missing by that time")) }
+            if store.flag("remindNutr", true) {
                 ForEach(Array(times.enumerated()), id: \.offset) { i, m in
                     TimeField(title: L("Проверка \(i + 1)", "Check \(i + 1)"), minutes: Binding(get: { m }, set: { new in
                         var list = times
@@ -385,10 +386,10 @@ private struct FoodReminders: View {
                 }
                 if times.count < 5 { Button(L("Добавить время", "Add a time"), systemImage: "plus") { save(times + [min(23 * 60, (times.last ?? 720) + 120)]) } }
                 Flow(spacing: 7) {
-                    ForEach(Metric.allCases.filter { !$0.isLimit }) { m in
-                        Chip(text: m.title, icon: "sf:" + m.icon, on: keys.contains(m.rawValue), color: Color(hex: m.color)) {
-                            let list = keys.contains(m.rawValue) ? keys.filter { $0 != m.rawValue } : keys + [m.rawValue]
-                            store.setProfile("remindNutrKeys", list.isEmpty ? "-" : list.map(String.init).joined(separator: ","))
+                    ForEach(store.tracked.filter { !$0.isLimit }) { m in
+                        Chip(text: m.title, icon: "sf:" + m.icon, on: keys.contains(m), color: Color(hex: m.color)) {
+                            let list = keys.contains(m) ? keys.filter { $0 != m } : keys + [m]
+                            store.setProfile("remindNutrKeys", list.isEmpty ? "-" : list.map(\.key).joined(separator: ","))
                         }
                     }
                 }
@@ -405,7 +406,7 @@ private struct FoodReminders: View {
         .rowBackground()
     }
 
-    private func save(_ list: [Int]) { store.setProfile("remindNutrTimes", list.isEmpty ? "-" : list.map(Clock.text).joined(separator: ",")) }
+    private func save(_ list: [Int]) { store.setProfile("remindNutrTimes", list.isEmpty ? "-" : Set(list).sorted().map(Clock.text).joined(separator: ",")) }
 }
 
 private struct BodyReminders: View {

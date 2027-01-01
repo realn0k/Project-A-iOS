@@ -129,7 +129,7 @@ struct ComputerPage: View {
                 .foregroundStyle(.primary)
             }
             LabeledContent(L("Адрес", "Address")) { TextField("192.168.0.10", text: $prefs.pcHost).keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never).multilineTextAlignment(.trailing) }
-            LabeledContent(L("Код", "Code")) { TextField(L("с компьютера", "from the computer"), text: $prefs.pcCode).autocorrectionDisabled().textInputAutocapitalization(.never).multilineTextAlignment(.trailing) }
+            LabeledContent(L("Код", "Code")) { TextField(L("6 цифр", "6 digits"), text: $prefs.pcCode).keyboardType(.numberPad).multilineTextAlignment(.trailing).monospacedDigit() }
         } header: { Text(L("Подключение", "Connection")) } footer: {
             Text(L("На компьютере: Project A → Настройки → iPhone. Там адрес и код. Подойдёт общая сеть Wi-Fi или режим модема iPhone.", "On the computer: Project A → Settings → iPhone shows the address and the code. One Wi-Fi network or the iPhone hotspot will do."))
         }
@@ -158,7 +158,7 @@ struct ComputerPage: View {
     private var files: some View {
         Section {
             Button(L("Создать файл для компьютера", "Make a file for the computer"), systemImage: "doc.badge.arrow.up") {
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectA-iPhone.pab")
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectA-iPhone-\(store.today.key).pab")
                 if (try? Data(store.exchangeText(auto: false).utf8).write(to: url, options: .atomic)) != nil { share = ShareItem(url: url) }
             }
             Button(L("Открыть файл с компьютера", "Open a file from the computer"), systemImage: "doc.badge.arrow.down") { picking = true }
@@ -175,7 +175,6 @@ struct UpdatePage: View {
     @Environment(Prefs.self) private var prefs
     @State private var note = ""
     @State private var fresh: Sync.Update?
-    @State private var onComputer: String?
     @State private var busy = false
     @State private var share: ShareItem?
     @State private var local: [URL] = []
@@ -187,17 +186,20 @@ struct UpdatePage: View {
                 LabeledContent(L("Установлена версия", "Installed version"), value: "\(AppInfo.version) (\(AppInfo.build))")
                 if !note.isEmpty { Text(note).font(.subheadline).foregroundStyle(.secondary) }
                 if busy { ProgressView() }
+                if let fresh {
+                    if let url = fresh.url { Button(L("Установить \(fresh.title)", "Install \(fresh.title)"), systemImage: "arrow.down.app.fill") { install(url) }.disabled(busy) }
+                    Button(L("Скачать файл", "Download the file") + size(fresh), systemImage: "arrow.down.circle") { download(fresh) }.disabled(busy)
+                }
             } footer: { Text(L("Новая версия ставится поверх старой, данные остаются.", "A new version installs over the old one and keeps the data.")) }
             .rowBackground()
             Section {
                 LabeledContent(L("Репозиторий", "Repository")) { TextField(L("имя/репозиторий", "name/repository"), text: $prefs.githubRepo).autocorrectionDisabled().textInputAutocapitalization(.never).multilineTextAlignment(.trailing) }
                 Button(L("Проверить на GitHub", "Check GitHub"), systemImage: "arrow.clockwise") { github() }.disabled(busy || prefs.githubRepo.isEmpty)
-                if let fresh { Button(L("Установить \(fresh.version)", "Install \(fresh.version)"), systemImage: "arrow.down.circle.fill") { install(fresh.url) } }
+                Toggle(L("Проверять раз в день", "Check once a day"), isOn: $prefs.checkUpdates)
             } header: { Text("GitHub") } footer: { Text(L("Работает только с открытым репозиторием. Установка идёт через AltStore.", "Works with a public repository only. AltStore does the installation.")) }
             .rowBackground()
             Section(L("Компьютер", "Computer")) {
                 Button(L("Проверить на компьютере", "Check the computer"), systemImage: "desktopcomputer") { computer() }.disabled(busy || !Sync.shared.ready)
-                if let onComputer { Button(L("Загрузить \(onComputer)", "Download \(onComputer)"), systemImage: "arrow.down.circle.fill") { download() }.disabled(busy) }
             }
             .rowBackground()
             if !local.isEmpty {
@@ -219,24 +221,26 @@ struct UpdatePage: View {
 
     /// Files copied with iTunes land in the documents folder.
     private func look() {
-        let folders = [Disk.documents, Disk.documents.appendingPathComponent("Updates", isDirectory: true)]
+        // The folder is named in the language that was on at the time.
+        let folders = [Disk.documents] + ["Обновления", "Updates"].map { Disk.documents.appendingPathComponent($0, isDirectory: true) }
         local = folders.flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }.filter { $0.pathExtension.lowercased() == "ipa" }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
+    private func size(_ u: Sync.Update) -> String {
+        u.size > 0 ? " · " + ByteCountFormatter.string(fromByteCount: Int64(u.size), countStyle: .file) : ""
     }
 
     private func github() {
         busy = true
         note = L("Спрашиваю GitHub…", "Asking GitHub…")
         Task { @MainActor in
-            let result = await Sync.shared.checkGitHub()
-            busy = false
-            switch result {
-            case .success(let u):
-                fresh = AppInfo.isNewer(u.version) ? u : nil
-                note = fresh == nil ? L("Это последняя версия.", "This is the latest version.") : L("Есть новая версия \(u.version).", "Version \(u.version) is available.")
+            switch await Sync.shared.checkGitHub() {
+            case .success(let u): show(u)
             case .failure(let error):
                 fresh = nil
-                if case .http(404)? = error as? Sync.Failure { note = L("На GitHub нет сборок, или репозиторий закрытый.", "No builds on GitHub, or the repository is private.") } else { note = error.localizedDescription }
+                if case Sync.Failure.http(404, _) = error { note = L("На GitHub нет сборок, или репозиторий закрытый.", "No builds on GitHub, or the repository is private.") } else { note = error.localizedDescription }
             }
+            busy = false
         }
     }
 
@@ -244,24 +248,29 @@ struct UpdatePage: View {
         busy = true
         note = L("Спрашиваю компьютер…", "Asking the computer…")
         Task { @MainActor in
-            let result = await Sync.shared.checkComputer()
-            busy = false
-            switch result {
-            case .success(let version):
-                onComputer = version
-                note = version == nil ? L("На компьютере не выбрано обновление.", "No update is chosen on the computer.") : L("На компьютере лежит \(version ?? "").", "The computer has \(version ?? "").")
+            switch await Sync.shared.checkComputer() {
+            case .success(let u):
+                fresh = nil
+                if let u { show(u) } else { note = L("На компьютере не выбрано обновление.", "No update is chosen on the computer.") }
             case .failure(let error): note = error.localizedDescription
             }
+            busy = false
         }
     }
 
-    private func download() {
+    private func show(_ u: Sync.Update) {
+        fresh = u.isNewer ? u : nil
+        note = u.isNewer ? L("Есть новая версия \(u.title).", "Version \(u.title) is available.") : L("Это последняя версия.", "This is the latest version.")
+    }
+
+    private func download(_ u: Sync.Update) {
         busy = true
         note = L("Скачиваю…", "Downloading…")
         Task { @MainActor in
             do {
-                let url = try await Sync.shared.downloadFromComputer()
-                note = ""
+                let url = try await Sync.shared.download(u)
+                note = L("Файл лежит в «Файлах» → Project A. Выбери для него AltStore.", "The file is in Files → Project A. Choose AltStore for it.")
+                look()
                 share = ShareItem(url: url)
             } catch { note = error.localizedDescription }
             busy = false
@@ -274,21 +283,6 @@ struct UpdatePage: View {
         c?.queryItems = [URLQueryItem(name: "url", value: link.absoluteString)]
         guard let url = c?.url else { return }
         UIApplication.shared.open(url) { ok in if !ok { UIApplication.shared.open(link) } }
-    }
-}
-
-extension AppInfo {
-    /// Compares a tag such as `v2.0.1-b14` with this version.
-    static func isNewer(_ tag: String) -> Bool {
-        func numbers(_ text: String) -> [Int] { text.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap { Int($0) } }
-        let parts = tag.components(separatedBy: "-b")
-        if parts.count == 2, let theirs = Int(parts[1]), let own = Int(build) { return theirs > own }
-        let a = numbers(parts[0]), b = numbers(version)
-        for i in 0..<max(a.count, b.count) {
-            let x = i < a.count ? a[i] : 0, y = i < b.count ? b[i] : 0
-            if x != y { return x > y }
-        }
-        return false
     }
 }
 

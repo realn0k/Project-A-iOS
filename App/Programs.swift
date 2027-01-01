@@ -410,6 +410,39 @@ struct ProgramEditor: View {
     }
 }
 
+/// One day of the active program, opened from the training tab.
+struct ActiveDayEditor: View {
+    @State private var program: TrainingProgram
+    private let index: Int
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    init(program: TrainingProgram, index: Int) {
+        _program = State(initialValue: program)
+        self.index = index
+    }
+
+    var body: some View {
+        NavigationStack {
+            if let i = program.days.firstIndex(where: { $0.index == index }) {
+                PlanDayEditor(day: $program.days[i], all: program.days)
+                    .toolbar {
+                        CloseButton()
+                        ToolbarItem(placement: .confirmationAction) { Button(L("Сохранить", "Save"), action: save).disabled(program.trainingDays.isEmpty) }
+                    }
+                    .keyboardDone()
+            }
+        }
+        .sheetStyle()
+    }
+
+    private func save() {
+        Motion.run { store.saveProgram(program, activate: false) }
+        Haptic.success()
+        dismiss()
+    }
+}
+
 struct PlanDayEditor: View {
     @Binding var day: PlanDay
     var all: [PlanDay]

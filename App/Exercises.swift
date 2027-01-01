@@ -1,8 +1,8 @@
 import Charts
 import SwiftUI
 
-/// Icons of own exercises are kept as `sym:<name>:<#colour>`, which the computer reads too.
-/// An icon it does not know is added behind the colour.
+/// Icons of own exercises are kept as `sym:<name>:<#colour>` or as a picture inside the row,
+/// `img:<PNG in base64>`. The computer reads both. A symbol it does not know is added behind the colour.
 enum ExerciseIcon {
     static let names: [String: String] = [
         "dumbbell": "dumbbell.fill", "strength": "figure.strengthtraining.traditional", "arm": "figure.arms.open", "leg": "figure.step.training",
@@ -18,6 +18,7 @@ enum ExerciseIcon {
     }
 
     static func make(icon: String, color: String) -> String {
+        if icon.hasPrefix("img:"), let picture = IconFiles.embedded(icon) { return picture }
         let symbol = icon.hasPrefix("sf:") ? String(icon.dropFirst(3)) : ""
         if let known = names.first(where: { $0.value == symbol }) { return "sym:\(known.key):\(color)" }
         return "sym:dumbbell:\(color):\(icon)"
@@ -33,8 +34,9 @@ enum ExerciseIcon {
 extension LibraryExercise {
     var iconId: String {
         if let own = ExerciseIcon.parse(icon) { return own.icon }
+        if icon.hasPrefix("img:") { return icon }
         let symbol: String
-        switch pattern {
+        switch isCustom ? kind : pattern {
         case "hpush": symbol = "figure.strengthtraining.traditional"
         case "vpush": symbol = "figure.arms.open"
         case "hpull": symbol = "figure.rower"
@@ -509,6 +511,8 @@ struct ExerciseEditor: View {
     @State private var tips = ""
     @State private var ready = false
 
+    /// The computer shows this text when there is none.
+    private static let noPurpose = "Своё упражнение"
     private static let gears = ["Свой вес", "Гантели", "Штанга", "Тренажёр", "Блок", "Турник", "Гиря", "Резинка", "Кардиотренажёр", "Любой"]
 
     var body: some View {
@@ -560,6 +564,7 @@ struct ExerciseEditor: View {
                 icon = old.iconId
                 color = old.iconColor
                 tips = old.tips.joined(separator: "\n")
+                if e.purpose == ExerciseEditor.noPurpose { e.purpose = "" }
             } else {
                 e.id = "my_" + Ids.new()
                 e.equipment = "Гантели"
@@ -597,7 +602,8 @@ struct ExerciseEditor: View {
         e.name = e.name.trimmingCharacters(in: .whitespaces)
         e.tips = tips.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         e.icon = ExerciseIcon.make(icon: icon, color: color)
-        e.pattern = e.kind == "base" ? "hpush" : e.kind
+        e.pattern = "custom"
+        if e.purpose.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { e.purpose = ExerciseEditor.noPurpose }
         store.saveExercise(e)
         Haptic.success()
         dismiss()

@@ -105,9 +105,14 @@ struct FoodScreen: View {
         var out = [
             Meal(id: 0, title: L("Завтрак", "Breakfast"), icon: "sunrise.fill", items: []), Meal(id: 1, title: L("Обед", "Lunch"), icon: "sun.max.fill", items: []),
             Meal(id: 2, title: L("Перекус", "Snack"), icon: "carrot.fill", items: []), Meal(id: 3, title: L("Ужин", "Dinner"), icon: "moon.fill", items: []),
+            Meal(id: 4, title: L("Без времени", "No time"), icon: "clock.badge.questionmark.fill", items: []),
         ]
-        for e in list {
-            switch Clock.parse(e.time) ?? 720 {
+        for e in list.sorted(by: { (Clock.parse($0.time) ?? 0) < (Clock.parse($1.time) ?? 0) }) {
+            guard let m = Clock.parse(e.time) else {
+                out[4].items.append(e)
+                continue
+            }
+            switch m {
             case 240..<660: out[0].items.append(e)
             case 660..<960: out[1].items.append(e)
             case 960..<1080: out[2].items.append(e)
@@ -127,7 +132,7 @@ struct FoodScreen: View {
         ForEach(split(list)) { meal in
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(meal.title, icon: meal.icon) {
-                    let k = meal.items.reduce(0) { $0 + $1.kcal }
+                    let k = meal.items.reduce(0) { $0 + $1.value(.kcal) }
                     if k > 0 { Text("\(Fmt.whole(k)) \(Metric.kcal.unit)").font(.caption).foregroundStyle(.secondary).monospacedDigit() }
                 }
                 VStack(spacing: 0) {
@@ -184,7 +189,7 @@ enum EntryText {
     static func values(_ e: FoodEntry, _ tracked: [Metric]) -> String {
         var out: [String] = []
         for m in Metric.allCases where tracked.contains(m) || m == .kcal || m == .protein {
-            let v = m == .kcal ? e.kcal : e.value(m)
+            let v = e.value(m)
             if v > 0 { out.append(m == .kcal || m == .water ? "\(Fmt.whole(v)) \(m.unit)" : "\(m.title.prefix(1)) \(Fmt.num(v)) \(m.unit)") }
         }
         return out.joined(separator: " · ")
@@ -284,7 +289,7 @@ struct WaterCard: View {
                 Image(systemName: "drop.fill").font(.system(size: 30)).foregroundStyle(color.gradient).symbolEffect(.bounce, value: splash)
             }
             HStack(spacing: 8) {
-                ForEach([200.0, 250.0, 500.0], id: \.self) { v in
+                ForEach(Metric.water.quick, id: \.self) { v in
                     Button {
                         splash += 1
                         Motion.run { add(v) }
@@ -415,6 +420,18 @@ struct QuickMetric: View {
     }
 }
 
+/// Offers to fill in the calories when only protein, fat and carbs are known.
+struct EnergyButton: View {
+    @Binding var entry: FoodEntry
+
+    var body: some View {
+        let k = entry.energy
+        if entry.value(.kcal) == 0 && k > 0 {
+            Button(L("Посчитать калории: \(Fmt.whole(k))", "Count calories: \(Fmt.whole(k))"), systemImage: "function") { Motion.run { entry.values[Metric.kcal.rawValue] = k } }.font(.subheadline)
+        }
+    }
+}
+
 /// Edits a log entry.
 struct EntryEditor: View {
     @State var entry: FoodEntry
@@ -435,7 +452,8 @@ struct EntryEditor: View {
                     ForEach(Metric.allCases) { m in
                         NumberField(title: m.title, value: Binding(get: { entry.value(m) }, set: { set(m, $0) }), step: m == .kcal || m == .water ? 50 : 1, range: 0...20000, unit: m.unit, digits: 1)
                     }
-                } footer: { if entry.value(.kcal) == 0 && entry.kcal > 0 { Text(L("Калории посчитаны по БЖУ: \(Fmt.whole(entry.kcal))", "Calories counted from macros: \(Fmt.whole(entry.kcal))")) } }
+                    EnergyButton(entry: $entry)
+                }
                 .rowBackground()
                 if !isNew { Section { Button(L("Удалить запись", "Delete entry"), systemImage: "trash", role: .destructive) { Motion.run { store.deleteFood(entry, day) }; dismiss() } }.rowBackground() }
             }
@@ -547,7 +565,7 @@ struct AddFoodView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(e.name).font(.caption.weight(.semibold)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-                                Text("\(Fmt.whole(e.kcal)) \(Metric.kcal.unit)").font(.caption2).foregroundStyle(.secondary)
+                                Text("\(Fmt.whole(e.value(.kcal))) \(Metric.kcal.unit)").font(.caption2).foregroundStyle(.secondary)
                             }
                             .frame(width: 118, alignment: .leading)
                             .padding(10)
@@ -682,6 +700,7 @@ struct QuickEntry: View {
                         ForEach(shown) { m in
                             NumberField(title: m.title, value: Binding(get: { entry.value(m) }, set: { entry.values[m.rawValue] = $0 }), step: m.quick[0], range: 0...20000, unit: m.unit, digits: 1)
                         }
+                        EnergyButton(entry: $entry)
                         TimeField(title: L("Время", "Time"), minutes: Binding(get: { Clock.parse(entry.time) ?? 720 }, set: { entry.time = Clock.text($0) }))
                     }
                 }

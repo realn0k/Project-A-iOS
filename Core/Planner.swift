@@ -6,6 +6,8 @@ struct ReminderSettings: Codable, Equatable {
 
     var enabled = true
     var tasks = true
+    /// Important tasks come once more after half an hour.
+    var again = true
     /// Show "Task at 18:00" instead of its title.
     var hideTitles = false
     var snooze = 10
@@ -51,7 +53,7 @@ struct ReminderSettings: Codable, Equatable {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func get<T: Decodable>(_ key: CodingKeys, _ into: inout T) { if let v = try? c.decodeIfPresent(T.self, forKey: key) { into = v } }
-        get(.enabled, &enabled); get(.tasks, &tasks); get(.hideTitles, &hideTitles); get(.snooze, &snooze)
+        get(.enabled, &enabled); get(.tasks, &tasks); get(.again, &again); get(.hideTitles, &hideTitles); get(.snooze, &snooze)
         untimed = (try? c.decodeIfPresent(Int.self, forKey: .untimed)) ?? nil
         get(.morning, &morning); get(.morningTime, &morningTime); get(.evening, &evening); get(.eveningTime, &eveningTime)
         get(.weekly, &weekly); get(.weeklyTime, &weeklyTime); get(.streak, &streak); get(.streakTime, &streakTime)
@@ -218,9 +220,10 @@ struct ReminderPlanner {
             }
             for m in t.alertMinutes { byMinute[m, default: []].append(t) }
             // Repeats until done are planned only for the nearest days, they are many.
-            if t.nag > 0 && day - today < 2 {
-                for k in 1...4 where time + k * t.nag < 1440 {
-                    if let at = settle(day, time + k * t.nag, important: false) {
+            let step = t.nag > 0 ? t.nag : settings.again && t.priority == .high ? 30 : 0
+            if step > 0 && day - today < 2 {
+                for k in 1...(t.nag > 0 ? 4 : 1) where time + k * step < 1440 {
+                    if let at = settle(day, time + k * step, important: false) {
                         nags.append(Reminder(id: "n|\(t.id)|\(day.key)|\(k)", at: at, kind: .task, title: name(t),
                                              body: L("Всё ещё не сделано", "Still not done"), day: day, items: [t.id]))
                     }
@@ -274,8 +277,10 @@ struct ReminderPlanner {
             let s = i.supplement
             let dose = "\(s.name) \(Fmt.num(i.plan.dose, 2)) \(Supplement.unitTitle(s.unit))"
             if s.anyTime {
-                if !i.taken.isEmpty { continue }
-                slots[Clock.parse(s.remindAt) ?? 1200, default: []].append(("\(s.id):0", dose))
+                let all = i.plan.times.count, left = (0..<all).filter { !i.taken.contains($0) }
+                guard let next = left.first else { continue }
+                let rest = all > 1 ? L(" (ещё \(left.count) из \(all))", " (\(left.count) of \(all) left)") : ""
+                slots[Clock.parse(s.remindAt) ?? 1200, default: []].append(("\(s.id):\(next)", dose + rest))
             } else {
                 for (n, time) in i.plan.times.enumerated() where !i.taken.contains(n) {
                     if let m = Clock.parse(time) { slots[m, default: []].append(("\(s.id):\(n)", dose)) }

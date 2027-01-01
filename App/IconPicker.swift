@@ -51,6 +51,7 @@ struct IconCatalog {
 
     /// Suggests an icon from the words of a title.
     static func guess(_ title: String) -> String? {
+        if let known = TaskIcons.guess(title).first(where: { UIImage(systemName: $0) != nil }) { return "sf:" + known }
         let words = title.lowercased().replacingOccurrences(of: "ё", with: "е").components(separatedBy: CharacterSet.letters.inverted).filter { $0.count >= 4 }
         for word in words {
             // Four to six letters are enough to survive Russian endings.

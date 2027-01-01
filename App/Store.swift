@@ -17,10 +17,14 @@ final class Store {
     var programs: [TrainingProgram] = []
     var programsAreDefault = false
     var visits: Set<Day> = []
+    /// Visits that came from ticking an exercise since the start of the app.
+    @ObservationIgnored var autoVisits: Set<Day> = []
     var strength: [StrengthRecord] = []
     var weights: [Day: Double] = [:]
     var logs: [Day: WorkoutLog] = [:]
+    /// Keys without a value are not here, see `clearedKeys`.
     var profile: [String: String] = [:]
+    @ObservationIgnored private var clearedKeys: Set<String> = []
     var food: [Day: [FoodEntry]] = [:]
     var supplements: [Supplement] = []
     var suppTaken: [Day: [String: Set<Int>]] = [:]
@@ -64,13 +68,14 @@ final class Store {
     }
 
     func load() {
-        // The computer may send a newer exercise list.
-        let own = disk.read("library.txt")
-        let built = LibraryExercise.parse(own.isEmpty ? Store.bundled("library") : own)
-        let base = built.isEmpty ? LibraryExercise.parse(Store.bundled("library")) : built
+        // The list of the computer may be newer, but it has no technique tips.
+        library = [:]
+        libraryOrder = []
+        for var e in LibraryExercise.parse(Store.bundled("library")) + LibraryExercise.parse(disk.read("library.txt")) {
+            if let known = library[e.id] { if e.tips.isEmpty { e.tips = known.tips } } else { libraryOrder.append(e.id) }
+            library[e.id] = e
+        }
         custom = LibraryExercise.parse(disk.read("custom_exercises.txt"), custom: true)
-        library = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
-        libraryOrder = base.map(\.id)
         for e in custom { library[e.id] = e }
         catalog = TrainingProgram.parse(Store.bundled("catalog"))
         foodTable = FoodItem.parse(Store.bundled("foods"))
@@ -86,8 +91,11 @@ final class Store {
             if p.count > 1, let day = Day(key: p[0]), let v = Fmt.double(p[1]), v > 0 { weights[day] = v }
         }
         logs = WorkoutLog.parse(disk.read("workouts.txt"))
-        profile = Profile.parse(disk.read("profile.txt"))
         settingsLines = disk.read("settings.txt")
+        // settings.txt comes from old versions of the computer app.
+        let values = Profile.parse(settingsLines + disk.read("profile.txt"))
+        profile = values.filter { !$0.value.isEmpty }
+        clearedKeys = Set(values.filter(\.value.isEmpty).keys)
         proteinLines = disk.read("protein.txt")
         food = FoodEntry.parse(disk.read("food.txt"))
         supplements = disk.read("supplements.txt").compactMap(Supplement.parse)
@@ -131,7 +139,7 @@ final class Store {
         case "strength.txt": return strength.map(\.line)
         case "weight.txt": return weights.keys.sorted().map { "\($0.key)\t\(Fmt.file(weights[$0]!))" }
         case "settings.txt": return settingsLines
-        case "profile.txt": return Profile.lines(profile)
+        case "profile.txt": return Profile.lines(profile, cleared: clearedKeys)
         case "programs.txt": return programsAreDefault ? [] : TrainingProgram.lines(programs)
         case "food.txt": return FoodEntry.lines(food)
         case "supplements.txt": return supplements.map(\.line)
@@ -206,8 +214,10 @@ final class Store {
     // MARK: Profile
 
     func setProfile(_ key: String, _ value: String?) {
+        let value = value.map { Lines.clean($0).trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty ? nil : $0 }
         guard profile[key] != value else { return }
-        if let value, !value.isEmpty { profile[key] = value } else { profile[key] = nil }
+        profile[key] = value
+        if value == nil { clearedKeys.insert(key) } else { clearedKeys.remove(key) }
         changedKeys.insert(key)
         UserDefaults.standard.set(changedKeys.sorted(), forKey: "sync.profileKeys")
         touch("profile.txt")
@@ -218,15 +228,23 @@ final class Store {
         Binding(get: { self.profile[key] ?? fallback }, set: { self.setProfile(key, $0) })
     }
 
-    func profileFlag(_ key: String) -> Binding<Bool> {
-        Binding(get: { self.profile[key] == "1" }, set: { self.setProfile(key, $0 ? "1" : "0") })
+    func flag(_ key: String, _ fallback: Bool) -> Bool { profile[key].map { $0 != "0" } ?? fallback }
+
+    func profileFlag(_ key: String, _ fallback: Bool = false) -> Binding<Bool> {
+        Binding(get: { self.flag(key, fallback) }, set: { self.setProfile(key, $0 ? "1" : "0") })
     }
 
-    /// Latest body weight: the log first, then the profile.
+    /// Current body weight: the profile first, as on the computer, then the log.
     var bodyWeight: Double? {
-        if let day = weights.keys.max() { return weights[day] }
-        return profile["weight"].flatMap(Fmt.double)
+        if let w = profile["weight"].flatMap(Fmt.double), w > 0 { return w }
+        return weights.keys.max().flatMap { weights[$0] }
     }
+
+    // Reminders shared with the computer: a missing key means on.
+    var remindersOn: Bool { flag("remind", true) }
+    var workoutTime: Int { Clock.parse(profile["workoutTime"] ?? "") ?? 17 * 60 }
+    var foodTimes: [Int] { Set((profile["remindNutrTimes"] ?? "20:00").components(separatedBy: CharacterSet(charactersIn: ",; ")).compactMap(Clock.parse)).sorted() }
+    var foodKeys: [Metric] { Metric.list(profile["remindNutrKeys"] ?? "protein") }
 
     var norms: Norms {
         var p = profile
@@ -235,8 +253,9 @@ final class Store {
     }
 
     func setWeight(_ value: Double?, on day: Day) {
+        let newest = weights.keys.max().map { day >= $0 } ?? true
         weights[day] = value
-        if let value, day == weights.keys.max() { setProfile("weight", Fmt.file(value)) }
+        if newest, let last = weights.keys.max().flatMap({ weights[$0] }) { setProfile("weight", Fmt.file(last)) }
         touch("weight.txt")
     }
 
@@ -280,8 +299,13 @@ final class Store {
     func apply(_ content: Backup.Content, fromComputer: Bool) {
         flushNow()
         saveBackup(name: "before-load")
+        let before = profile
         for name in Backup.all {
-            guard let lines = content.files[name] else { continue }
+            guard let lines = content.files[name] else {
+                // A shared file that is not there is empty. Other files the sender may not know.
+                if Backup.shared.contains(name) && name != "daily.txt" { disk.delete(name) }
+                continue
+            }
             switch name {
             case "daily.txt":
                 if fromComputer {
@@ -306,6 +330,11 @@ final class Store {
             if tasks { changedFiles = ["daily.txt"] }
         } else {
             changedFiles.formUnion(Backup.shared)
+            for key in Set(before.keys).union(profile.keys) where before[key] != profile[key] {
+                changedKeys.insert(key)
+                if profile[key] == nil { clearedKeys.insert(key) }
+            }
+            UserDefaults.standard.set(changedKeys.sorted(), forKey: "sync.profileKeys")
         }
         UserDefaults.standard.set(changedFiles.sorted(), forKey: "sync.changed")
         newDay()
@@ -374,7 +403,7 @@ final class Store {
             setProfile("activeProgram", nil)
             touch("programs.txt", "custom_exercises.txt")
         }
-        if parts.contains(.food) { food = [:]; foods = []; touch("food.txt", "foods.txt") }
+        if parts.contains(.food) { food = [:]; foods = []; proteinLines = []; touch("food.txt", "foods.txt", "protein.txt") }
         if parts.contains(.supplements) { supplements = []; suppTaken = [:]; stock = [:]; touch("supplements.txt", "supp_log.txt", "supp_stock.txt") }
         if parts.contains(.measures) {
             measures = [:]
@@ -382,7 +411,9 @@ final class Store {
             touch("measures.txt")
         }
         if parts.contains(.profile) {
-            for key in profile.keys where key != "activeProgram" { setProfile(key, nil) }
+            // The theme and reminders are settings, they stay.
+            let own: Set<String> = ["name", "sex", "age", "height", "weight", "goal", "level", "activity", "track", "autoMacros", "dietGoal", "dietPace", "customPerKg", "proteinPerKg"]
+            for key in profile.keys where own.contains(key) || key.hasPrefix("goal.") { setProfile(key, nil) }
         }
         flushNow()
         load()

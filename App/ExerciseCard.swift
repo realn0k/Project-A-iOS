@@ -74,11 +74,10 @@ struct ExerciseCard: View {
         if prefs.targets, let t = store.target(e, day) {
             HStack(spacing: 4) {
                 Image(systemName: icon(t.mood)).font(.caption2.weight(.bold))
-                Text(t.mood == .start ? t.text : L("Цель: \(t.text)", "Target: \(t.text)")).font(.caption)
+                Text(t.mood == .start ? t.text : L("Цель: \(t.text) · \(t.hint)", "Target: \(t.text) · \(t.hint)")).font(.caption)
             }
             .foregroundStyle(t.mood == .up ? Color.good : t.mood == .down ? Color.warn : Color.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
+            .lineLimit(2)
         }
         if prefs.lastResult && !open { last }
         if let note = sessionNote { Label(note, systemImage: "note.text").labelStyle(TightLabel()).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
@@ -93,7 +92,7 @@ struct ExerciseCard: View {
         if !list.isEmpty {
             Text(L("Прошлый раз: ", "Last time: ") + list.prefix(5).map(short).joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         } else if let r = store.lastRecord(e.exId, before: day) {
-            Text(L("Прошлый раз: ", "Last time: ") + "\(Fmt.num(r.weight))×\(r.reps)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(L("Прошлый раз: ", "Last time: ") + (r.weight > 0 ? "\(Fmt.num(r.weight))×\(r.reps)" : "\(r.reps)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 

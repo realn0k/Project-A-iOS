@@ -40,6 +40,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Asks once; later calls only report the answer.
     func ask(_ done: ((Bool) -> Void)? = nil) {
+        #if DEBUG
+        // The system question would get in the way of the interface tests.
+        if Demo.has("demo") { done?(false); return }
+        #endif
         center.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
             DispatchQueue.main.async {
                 self.allowed = ok
@@ -84,7 +88,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     private func planner() -> ReminderPlanner {
         let store = Store.shared
+        let tabs = Prefs.shared.tabs
         var p = ReminderPlanner(settings: Prefs.shared.reminders, book: store.book, now: Date())
+        p.settings.enabled = store.remindersOn
         p.intakes = { day in
             store.supplements.filter(\.active).map { ReminderPlanner.Intake(supplement: $0, plan: store.plan($0, day), taken: store.taken($0, day)) }
         }
@@ -94,16 +100,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             var body = countText(list.count, "упражнение", "упражнения", "упражнений", "exercise", "exercises")
             let up = list.filter { store.target($0, day)?.mood == .up }.compactMap { store.library[$0.exId]?.title }
             if !up.isEmpty { body += L(". Прибавь вес: ", ". Add weight: ") + up.prefix(2).joined(separator: ", ") }
-            return ReminderPlanner.Workout(title: store.actual(day).focusTitle, body: body, done: store.visits.contains(day))
+            return ReminderPlanner.Workout(title: store.workoutTitle(day), body: body, done: store.visits.contains(day))
         }
-        if store.profile["remindWorkout"] == "1" { p.workoutTime = Clock.parse(store.profile["workoutTime"] ?? "18:00") }
-        if store.profile["remindNutr"] == "1" {
-            p.nutritionTimes = (store.profile["remindNutrTimes"] ?? "20:00").components(separatedBy: ",").compactMap(Clock.parse)
+        if store.flag("remindWorkout", true), tabs.contains("training") { p.workoutTime = store.workoutTime }
+        let goals = store.foodKeys.filter { store.tracked.contains($0) && !$0.isLimit && store.goal($0) > 0 }
+        if store.flag("remindNutr", true), tabs.contains("food"), !goals.isEmpty {
+            p.nutritionTimes = store.foodTimes
             let totals = store.totals(store.today)
-            let keys = (store.profile["remindNutrKeys"] ?? "0").components(separatedBy: ",").compactMap { Int($0) }.compactMap(Metric.init(rawValue:))
-            p.missingToday = keys.compactMap { m in
-                let left = store.goal(m) - totals[m.rawValue]
-                return left > 0 && !m.isLimit ? "\(m.title) \(Fmt.whole(left)) \(m.unit)" : nil
+            p.missingToday = goals.compactMap { m in
+                let goal = store.goal(m), have = totals[m.rawValue]
+                return have < goal * 0.98 ? "\(m.title) \(Fmt.whole(goal - have)) \(m.unit)" : nil
             }
         }
         let water = store.goal(.water)
@@ -161,7 +167,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             center.removePendingNotificationRequests(withIdentifiers: current.keys.filter { !wanted.contains($0) })
             for r in requests where current[r.identifier] != r.content.userInfo["sig"] as? String { center.add(r) }
         }
-        center.setBadgeCount(settings.badge && settings.enabled && settings.tasks ? left(store.today) : 0)
+        center.setBadgeCount(settings.badge && settings.tasks && store.remindersOn ? left(store.today) : 0)
         clearDone(store)
     }
 

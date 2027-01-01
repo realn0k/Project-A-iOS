@@ -131,7 +131,7 @@ struct ProgressScreen: View {
 
     private var tiles: some View {
         let change = data.month - data.lastMonth
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+        return Tiles {
             StatTile(title: L("За этот месяц", "This month"), value: "\(data.month)", icon: "flame.fill", color: .warn,
                      note: data.lastMonth == 0 ? "" : L("в прошлом \(data.lastMonth)", "last month \(data.lastMonth)") + (change > 0 ? " ▲" : ""))
             StatTile(title: L("Недель подряд", "Weeks in a row"), value: "\(data.streak)", icon: "bolt.fill", color: .good, note: L("рекорд \(data.bestStreak)", "best \(data.bestStreak)"))
@@ -261,7 +261,7 @@ struct LiftsCard: View {
                         HStack(spacing: 11) {
                             IconBadge(icon: l.icon, color: l.color, size: 36)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(l.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                                Text(l.title).font(.subheadline.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
                                 Text(L("максимум ≈ \(Fmt.num(l.now)) кг", "max ≈ \(Fmt.num(l.now)) kg")).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 4)

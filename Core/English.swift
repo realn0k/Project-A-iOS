@@ -95,17 +95,17 @@ enum English {
 
     /// Pieces of day titles, longest first when applied.
     private static let words: [(String, String)] = [
-        ("Верх тела", "Upper body"), ("Низ тела", "Lower body"), ("Всё тело", "Full body"), ("всё тело", "full body"), ("бицепс бедра", "hamstrings"),
+        ("Верх тела", "Upper body"), ("верх тела", "upper body"), ("Низ тела", "Lower body"), ("низ тела", "lower body"), ("Всё тело", "Full body"), ("всё тело", "full body"), ("бицепс бедра", "hamstrings"),
         ("Бицепс бедра", "Hamstrings"), ("Длинное кардио", "Long cardio"), ("Жим лёжа", "Bench press"), ("Жим стоя", "Overhead press"), ("жим стоя", "overhead press"),
         ("акцент на квадрицепсы", "quad focus"), ("Тренировка", "Workout"), ("Квадрицепсы", "Quads"), ("Ягодицы", "Glutes"), ("ягодицы", "glutes"),
         ("Силовая", "Strength"), ("Становая", "Deadlift"), ("Интервалы", "Intervals"), ("интервалы", "intervals"), ("Круговая", "Circuit"),
         ("Экспресс", "Express"), ("кондиции", "conditioning"), ("Трицепс", "Triceps"), ("трицепс", "triceps"), ("Бицепс", "Biceps"), ("бицепс", "biceps"),
         ("Грудь", "Chest"), ("грудь", "chest"), ("Спина", "Back"), ("спина", "back"), ("Плечи", "Shoulders"), ("плечи", "shoulders"), ("Руки", "Arms"), ("руки", "arms"),
         ("Кардио", "Cardio"), ("кардио", "cardio"), ("Ходьба", "Walk"), ("ходьба", "walk"), ("гребля", "rowing"), ("тяжело", "heavy"), ("Присед", "Squat"),
-        ("Взрыв", "Power"), ("Мощь", "Power"), ("Объём", "Volume"), ("объём", "volume"), ("масса", "size"), ("Отдых", "Rest"), ("Верх", "Upper"), ("Ноги", "Legs"),
+        ("Взрыв", "Power"), ("Мощь", "Power"), ("Объём", "Volume"), ("объём", "volume"), ("масса", "size"), ("Отдых", "Rest"), ("отдых", "rest"), ("Верх", "Upper"), ("верх", "upper"), ("Ноги", "Legs"),
         ("ноги", "legs"), ("Жимы", "Push"), ("жимы", "push"), ("Тяги", "Pull"), ("Сила", "Strength"), ("сила", "strength"), ("Пресс", "Abs"), ("пресс", "abs"),
         ("Тяга", "Pull"), ("тяга", "pull"), ("Тяни", "Pull"), ("Гиря", "Kettlebell"), ("День", "Day"), ("Круг", "Circuit"), ("Тело", "Body"), ("Ягод", "Glutes"),
-        ("Жим", "Press"), ("жим", "press"), ("Жми", "Push"), ("Низ", "Lower"), ("Тяж", "Heavy"), ("Пик", "Peak"), ("Гр+Сп", "Ch+Bk"), ("+Сп", "+Bk"),
+        ("Жим", "Press"), ("жим", "press"), ("Жми", "Push"), ("Низ", "Lower"), ("низ", "lower"), ("Тяж", "Heavy"), ("Пик", "Peak"), ("Гр+Сп", "Ch+Bk"), ("+Сп", "+Bk"),
         ("Пл+", "Sh+"), ("Шея", "Neck"), (" М", " M"), (" С", " S"),
     ]
 

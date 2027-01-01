@@ -236,9 +236,11 @@ struct HabitStats: View {
         let weekly = task.rule.kind == .quota
         let color = Color(hex: task.color)
         VStack(spacing: 14) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            Tiles {
                 StatTile(title: L("Серия", "Streak"), value: "\(streak.current)", icon: "flame.fill", color: .warn, note: weekly ? L("недель подряд", "weeks in a row") : L("раз подряд", "in a row"))
                 StatTile(title: L("Лучшая серия", "Best streak"), value: "\(streak.best)", icon: "trophy.fill", color: .init(hex: "#FFD60A"))
+            }
+            Tiles {
                 StatTile(title: L("За 30 дней", "Last 30 days"), value: weekly ? "\(month.done)" : percent(month), icon: "calendar", color: color, note: weekly ? L("выполнений", "times done") : L("\(month.done) из \(month.due)", "\(month.done) of \(month.due)"))
                 StatTile(title: L("Всего", "Total"), value: "\(all.done)", icon: "checkmark.seal.fill", color: .good, note: L("с \(Names.dayMonth(first, today: today))", "since \(Names.dayMonth(first, today: today))"))
             }

@@ -57,12 +57,13 @@ struct TrainingScreen: View {
 
 struct WorkoutDayView: View {
     enum DaySheet: Identifiable {
-        case add, edit, swap, detail(String), replace(String), plates(Double)
+        case add, edit, swap, program, detail(String), replace(String), plates(Double)
         var id: String {
             switch self {
             case .add: return "add"
             case .edit: return "edit"
             case .swap: return "swap"
+            case .program: return "program"
             case .detail(let x): return "d" + x
             case .replace(let x): return "r" + x
             case .plates: return "plates"
@@ -281,6 +282,7 @@ struct WorkoutDayView: View {
         Menu {
             Button(L("Что было на самом деле", "What I really trained"), systemImage: "arrow.left.arrow.right") { sheet = .swap }
             Button(L("Добавить упражнение", "Add an exercise"), systemImage: "plus") { sheet = .add }
+            if store.active != nil { Button(L("Изменить день в программе", "Edit this day of the program"), systemImage: "pencil") { sheet = .program } }
             if !list.isEmpty { Button(L("Порядок и суперсеты", "Order and supersets"), systemImage: "arrow.up.arrow.down") { sheet = .edit } }
             Button(store.visits.contains(day) ? L("Не был в зале", "I was not there") : L("Отметить посещение", "Mark the visit"), systemImage: "checkmark.seal") { Motion.run { store.toggleVisit(day) } }
             if !list.isEmpty { ShareLink(item: planText(list)) { Label(L("Поделиться планом", "Share the plan"), systemImage: "square.and.arrow.up") } }
@@ -292,7 +294,7 @@ struct WorkoutDayView: View {
     }
 
     private func planText(_ list: [PlanExercise]) -> String {
-        var out = ["\(store.actual(day).focusTitle) — \(Names.dayMonth(day, today: store.today))"]
+        var out = ["\(store.workoutTitle(day)) — \(Names.dayMonth(day, today: store.today))"]
         for (i, e) in list.enumerated() {
             let sets = (store.sets[day]?[e.exId] ?? []).filter { $0.done && $0.kind != .warm }
             let done = sets.map { $0.weight > 0 ? "\(Fmt.num($0.weight))×\($0.reps)" : "\($0.reps)" }.joined(separator: ", ")
@@ -308,6 +310,11 @@ struct WorkoutDayView: View {
             ExercisePicker(title: L("Добавить упражнения", "Add exercises"), hidden: Set(store.exercises(day).map(\.exId))) { ids in Motion.run { for id in ids { store.addExercise(id, day) } } }
         case .edit: DayOrder(day: day)
         case .swap: SwapDay(day: day)
+        case .program:
+            if let program = store.active {
+                let plan = store.actual(day)
+                ActiveDayEditor(program: program, index: plan.isRest ? day.weekday : plan.index)
+            }
         case .detail(let id): NavigationStack { ExerciseDetail(id: id).toolbar { CloseButton() } }.sheetStyle()
         case .replace(let id):
             ExercisePicker(title: L("Чем заменить", "Replace with"), multiple: false, group: store.library[id]?.group ?? "", hidden: Set(store.exercises(day).map(\.exId))) { ids in
@@ -328,14 +335,13 @@ struct WorkoutHeader: View {
 
     var body: some View {
         let p = store.workoutProgress(day)
-        let plan = store.actual(day)
-        let swapped = (store.logs[day]?.day ?? -1) >= 0
+        let swapped = (store.logs[day]?.day ?? -1) != -1
         Card {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(Names.relative(day, today: store.today)), \(Names.dayMonth(day, today: store.today))").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        Text(plan.isRest ? (list.isEmpty ? L("Отдых", "Rest") : L("Своя тренировка", "My workout")) : plan.focusTitle).font(.title2.weight(.bold)).contentTransition(.opacity)
+                        Text(store.workoutTitle(day)).font(.title2.weight(.bold)).contentTransition(.opacity)
                         if swapped {
                             Button(action: swap) { Label(L("Вместо: \(store.planned(day).isRest ? "отдых" : store.planned(day).focusTitle)", "Instead of: \(store.planned(day).isRest ? "rest" : store.planned(day).focusTitle)"), systemImage: "arrow.left.arrow.right").labelStyle(TightLabel()).font(.caption) }
                         } else if let a = store.active { Text(a.title).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
@@ -530,7 +536,7 @@ struct SwapDay: View {
                 VStack(spacing: 10) {
                     Text(L("Перепутал дни или пришёл в другой? Выбери, что тренировал на самом деле. Программа не изменится.", "Trained something else that day? Pick what it really was. The program stays the same.")).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(store.active?.trainingDays ?? []) { d in
-                        let on = current == d.index || current < 0 && day.weekday == d.index
+                        let on = current == d.index || current == -1 && day.weekday == d.index
                         Button {
                             Motion.run { store.swapDay(day, to: d.index) }
                             dismiss()
@@ -549,7 +555,23 @@ struct SwapDay: View {
                         }
                         .buttonStyle(.press)
                     }
-                    if current >= 0 { Button(L("Вернуть день по плану", "Back to the planned day")) { Motion.run { store.swapDay(day, to: nil) }; dismiss() }.buttonStyle(MainButton(filled: false)) }
+                    if !store.planned(day).isRest {
+                        Button {
+                            Motion.run { store.swapDay(day, to: WorkoutLog.rest) }
+                            dismiss()
+                        } label: {
+                            Card(padding: 13) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "bed.double.fill").font(.subheadline).foregroundStyle(.accent).frame(width: 38, height: 38).background(Color.accent.opacity(0.14), in: Circle())
+                                    Text(L("Отдых", "Rest")).font(.subheadline.weight(.semibold))
+                                    Spacer()
+                                    if current == WorkoutLog.rest { Image(systemName: "checkmark.circle.fill").foregroundStyle(.accent) }
+                                }
+                            }
+                        }
+                        .buttonStyle(.press)
+                    }
+                    if current != -1 { Button(L("Вернуть день по плану", "Back to the planned day")) { Motion.run { store.swapDay(day, to: nil) }; dismiss() }.buttonStyle(MainButton(filled: false)) }
                 }
                 .padding()
             }
@@ -575,7 +597,7 @@ struct TrainingCalendar: View {
         ScrollView {
             VStack(spacing: 14) {
                 Card { MonthView(month: $month, tap: open) { cell($0) } }.staggered(0)
-                HStack(spacing: 10) {
+                Tiles {
                     StatTile(title: L("Тренировок", "Workouts"), value: "\(visits.count)", icon: "flame.fill", color: .warn, note: planned(from, to))
                     StatTile(title: L("Время", "Time"), value: minutes > 0 ? Fmt.duration(minutes: minutes) : "—", icon: "clock.fill")
                     StatTile(title: L("Поднято", "Lifted"), value: volume > 0 ? L("\(Fmt.num(volume / 1000)) т", "\(Fmt.num(volume / 1000)) t") : "—", icon: "scalemass.fill", color: .good)
@@ -714,7 +736,7 @@ struct WorkoutSummary: View {
         VStack(spacing: 8) {
             Image(systemName: "figure.strengthtraining.traditional").font(.system(size: 54, weight: .semibold)).foregroundStyle(Color.good.gradient).symbolEffect(.bounce, options: .nonRepeating, value: day)
             Text(store.workoutProgress(day).done == store.workoutProgress(day).total ? L("Тренировка выполнена", "Workout complete") : L("Хорошая работа", "Good work")).font(.title2.weight(.bold))
-            Text("\(store.actual(day).isRest ? L("Своя тренировка", "My workout") : store.actual(day).focusTitle) · \(Names.dayMonth(day, today: store.today))").font(.subheadline).foregroundStyle(.secondary)
+            Text("\(store.workoutTitle(day)) · \(Names.dayMonth(day, today: store.today))").font(.subheadline).foregroundStyle(.secondary)
         }
         .padding(.vertical, 8)
     }
@@ -732,11 +754,15 @@ struct WorkoutSummary: View {
         let v = store.volume(day), old = before.map { store.volume($0) } ?? 0
         let sets = list.reduce(0) { $0 + store.doneSets($1.exId, day) }
         let change = old > 0 && v > 0 ? "\(Fmt.signed((v / old - 1) * 100, 0))% " + L("к прошлой", "vs last") : ""
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-            StatTile(title: L("Длительность", "Duration"), value: store.sessions[day]?.minutes.map { Fmt.duration(minutes: $0) } ?? "—", icon: "clock.fill")
-            StatTile(title: L("Поднято", "Lifted"), value: v > 0 ? L("\(Fmt.whole(v)) кг", "\(Fmt.whole(v)) kg") : "—", icon: "scalemass.fill", color: .good, note: change)
-            StatTile(title: L("Упражнения", "Exercises"), value: "\(list.count)", icon: "list.bullet", color: .warn)
-            StatTile(title: L("Подходы", "Sets"), value: "\(sets)", icon: "square.stack.3d.up.fill", color: Color(hex: "#BF5AF2"))
+        return VStack(spacing: 10) {
+            Tiles {
+                StatTile(title: L("Длительность", "Duration"), value: store.sessions[day]?.minutes.map { Fmt.duration(minutes: $0) } ?? "—", icon: "clock.fill")
+                StatTile(title: L("Поднято", "Lifted"), value: v > 0 ? L("\(Fmt.whole(v)) кг", "\(Fmt.whole(v)) kg") : "—", icon: "scalemass.fill", color: .good, note: change)
+            }
+            Tiles {
+                StatTile(title: L("Упражнения", "Exercises"), value: "\(list.count)", icon: "list.bullet", color: .warn)
+                StatTile(title: L("Подходы", "Sets"), value: "\(sets)", icon: "square.stack.3d.up.fill", color: Color(hex: "#BF5AF2"))
+            }
         }
     }
 
@@ -830,7 +856,7 @@ struct WorkoutSummary: View {
         let v = store.volume(day)
         let view = VStack(alignment: .leading, spacing: 16) {
             HStack { Image(systemName: "dumbbell.fill"); Text("Project A") }.font(.headline).foregroundStyle(.accent)
-            Text(store.actual(day).isRest ? L("Своя тренировка", "My workout") : store.actual(day).focusTitle).font(.title.weight(.bold))
+            Text(store.workoutTitle(day)).font(.title.weight(.bold))
             Text(Names.dayMonth(day, today: store.today)).foregroundStyle(.secondary)
             HStack(spacing: 24) {
                 if let m = store.sessions[day]?.minutes { VStack(alignment: .leading) { Text(Fmt.duration(minutes: m)).font(.title2.weight(.bold)); Text(L("время", "time")).font(.caption).foregroundStyle(.secondary) } }

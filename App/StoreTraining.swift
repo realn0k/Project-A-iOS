@@ -47,8 +47,8 @@ extension Store {
 
     /// The program day that was really trained, when the user swapped it.
     func actual(_ day: Day) -> PlanDay {
-        if let i = logs[day]?.day, (0..<7).contains(i), let p = active { return p.days[i] }
-        return planned(day)
+        guard let i = logs[day]?.day, i != -1 else { return planned(day) }
+        return (0..<7).contains(i) ? active?.days[i] ?? .rest(i) : .rest(day.weekday)
     }
 
     /// Exercises of the day: the plan without removed ones, plus added ones, in the user's order.
@@ -66,12 +66,33 @@ extension Store {
         return list
     }
 
+    /// Name of the workout of a day.
+    func workoutTitle(_ day: Day) -> String {
+        let plan = actual(day)
+        if !plan.isRest { return plan.focusTitle }
+        return exercises(day).isEmpty ? L("Отдых", "Rest") : L("Своя тренировка", "My workout")
+    }
+
+    /// Sets and reps for an exercise added by hand, the same as on the computer.
     func standardPlan(_ id: String) -> PlanExercise {
-        switch library[id]?.kind ?? "iso" {
-        case "base": return PlanExercise(exId: id, sets: 3, reps: "8–12")
-        case "core": return PlanExercise(exId: id, sets: 3, reps: "12–15")
-        case "cardio": return PlanExercise(exId: id, sets: 1, reps: "15–20 мин")
-        default: return PlanExercise(exId: id, sets: 3, reps: "10–15")
+        func plan(_ sets: Int, _ reps: String) -> PlanExercise { PlanExercise(exId: id, sets: sets, reps: reps) }
+        switch id {
+        case "cardio", "walk", "rowing": return plan(1, "20–30 мин")
+        case "hiit": return plan(1, "15–20 мин")
+        case "burpees": return plan(3, "10")
+        case "jump_rope", "jumping_jacks", "mountain_climber": return plan(3, "45 с")
+        case "plank", "side_plank", "wall_sit": return plan(3, "30–60 с")
+        case "farmer_walk": return plan(3, "30–40 с")
+        case "nordic_curl": return plan(3, "4–6")
+        default: break
+        }
+        let e = library[id]
+        switch e?.kind {
+        case "core": return plan(3, "12–15")
+        case "base": return plan(3, (e?.level ?? 1) >= 3 ? "5–8" : "8–10")
+        case "iso": return plan(3, "10–15")
+        case "cardio": return plan(1, "20–30 мин")
+        default: return plan(3, "10–12")
         }
     }
 
@@ -91,14 +112,18 @@ extension Store {
 
     private func setLog(_ day: Day, _ log: WorkoutLog) {
         logs[day] = log.isEmpty ? nil : log
-        let trained = !log.done.isEmpty
-        if trained && !visits.contains(day) { visits.insert(day); touch("visits.txt") }
-        if !trained && visits.contains(day) { visits.remove(day); touch("visits.txt") }
+        if !log.done.isEmpty {
+            if visits.insert(day).inserted { autoVisits.insert(day); touch("visits.txt") }
+        } else if autoVisits.remove(day) != nil, visits.remove(day) != nil {
+            // Only a visit that came from a tick goes away with it.
+            touch("visits.txt")
+        }
         touch("workouts.txt")
     }
 
     func toggleVisit(_ day: Day) {
-        if visits.contains(day) { visits.remove(day) } else { visits.insert(day) }
+        autoVisits.remove(day)
+        if visits.remove(day) == nil { visits.insert(day) }
         touch("visits.txt")
         Haptic.firm()
     }
@@ -319,9 +344,11 @@ extension Store {
 
     // MARK: Changing the day
 
+    /// `index` is a day of the program, `WorkoutLog.rest`, or nil for the day as planned.
     func swapDay(_ day: Day, to index: Int?) {
         var log = logs[day] ?? WorkoutLog()
-        log.day = index == nil || index == day.weekday ? -1 : index!
+        let same = index == day.weekday || index == WorkoutLog.rest && planned(day).isRest
+        log.day = same ? -1 : index ?? -1
         log.removed = []
         setLog(day, log)
         Haptic.firm()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Draws `sf:<symbol>`, an emoji, or a picture of the user (`img:<file>`).
+/// Draws `sf:<symbol>`, an emoji, or a picture of the user: `img:<file>`, or `img:<base64>` in own exercises.
 struct IconView: View {
     var icon: String
     var size: CGFloat = 18
@@ -30,23 +30,38 @@ enum IconFiles {
 
     static func image(_ name: String) -> UIImage? {
         if let c = cache[name] { return c }
-        guard !name.contains("/"), let i = UIImage(contentsOfFile: folder.appendingPathComponent(name).path) else { return nil }
-        cache[name] = i
-        return i
+        let found: UIImage?
+        if name.contains(".") {
+            found = name.contains("/") ? nil : UIImage(contentsOfFile: folder.appendingPathComponent(name).path)
+        } else {
+            found = Data(base64Encoded: name).flatMap(UIImage.init(data:))
+        }
+        if let found { cache[name] = found }
+        return found
+    }
+
+    private static func square(_ image: UIImage, _ side: Double) -> UIImage {
+        let scale = max(side / image.size.width, side / image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
     }
 
     /// Saves a square picture and returns its icon id.
     static func save(_ image: UIImage) -> String? {
-        let side = 180.0, scale = max(side / image.size.width, side / image.size.height)
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let square = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
-            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
-        }
         let name = Ids.new() + ".jpg"
-        guard let data = square.jpegData(compressionQuality: 0.86), (try? data.write(to: folder.appendingPathComponent(name), options: .atomic)) != nil else { return nil }
+        guard let data = square(image, 180).jpegData(compressionQuality: 0.86), (try? data.write(to: folder.appendingPathComponent(name), options: .atomic)) != nil else { return nil }
         return "img:" + name
+    }
+
+    /// The picture itself instead of a file name, for data that goes to the computer.
+    static func embedded(_ icon: String) -> String? {
+        let name = String(icon.dropFirst(4))
+        guard name.contains(".") else { return icon }
+        return image(name).flatMap { square($0, 160).pngData() }.map { "img:" + $0.base64EncodedString() }
     }
 }
 
@@ -197,11 +212,17 @@ struct StatTile: View {
             Text(value).font(.title2.weight(.bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
             if !note.isEmpty { Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(13)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.line, lineWidth: 1))
     }
+}
+
+/// A row of tiles of the same height.
+struct Tiles<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View { HStack(spacing: 10) { content }.fixedSize(horizontal: false, vertical: true) }
 }
 
 /// Number with minus and plus, typed by hand when tapped.
@@ -396,6 +417,8 @@ struct HeatMap: View {
             .defaultScrollAnchor(.trailing)
             .onAppear { proxy.scrollTo("map", anchor: .trailing) }
         }
+        // The oldest visible weeks fade out instead of being cut.
+        .mask { HStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 26); Color.black } }
         .accessibilityHidden(true)
     }
 }

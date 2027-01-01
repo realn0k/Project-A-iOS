@@ -128,9 +128,10 @@ struct Day: Hashable, Comparable, Codable, Identifiable {
 
 /// Time of day as minutes since midnight, written as `HH:mm`.
 enum Clock {
+    /// "18:30", and also "18.30", "18-30" and "18", which the computer accepts too.
     static func parse(_ text: String) -> Int? {
-        let p = text.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false)
-        guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]), (0...23).contains(h), (0...59).contains(m) else { return nil }
+        let p = text.trimmingCharacters(in: .whitespaces).split(omittingEmptySubsequences: false) { ":.-".contains($0) }
+        guard (1...2).contains(p.count), p[0].count <= 2, let h = Int(p[0]), let m = p.count == 2 ? Int(p[1]) : 0, (0...23).contains(h), (0...59).contains(m) else { return nil }
         return h * 60 + m
     }
 

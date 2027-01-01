@@ -8,23 +8,28 @@ struct NormsView: View {
     var body: some View {
         let n = store.norms
         List {
-            Section(L("О тебе", "About you")) {
+            Section {
+                LabeledContent(L("Имя", "Name")) { TextField(L("как к тебе обращаться", "what to call you"), text: text("name")).multilineTextAlignment(.trailing).autocorrectionDisabled() }
                 Picker(L("Пол", "Sex"), selection: text("sex")) { Text(L("Мужской", "Male")).tag("m"); Text(L("Женский", "Female")).tag("f"); Text("—").tag("") }
-                NumberField(title: L("Возраст", "Age"), value: number("age"), step: 1, range: 0...110, digits: 0)
-                NumberField(title: L("Рост", "Height"), value: number("height"), step: 1, range: 0...240, unit: L("см", "cm"), digits: 0)
-                NumberField(title: L("Вес", "Weight"), value: $weight, step: 0.5, range: 0...400, unit: L("кг", "kg"), digits: 1)
+                NumberField(title: L("Возраст", "Age"), value: number("age", within: 10...100), step: 1, range: 0...100, digits: 0)
+                NumberField(title: L("Рост", "Height"), value: number("height", within: 100...250), step: 1, range: 0...250, unit: L("см", "cm"), digits: 0)
+                NumberField(title: L("Вес", "Weight"), value: $weight, step: 0.5, range: 0...350, unit: L("кг", "kg"), digits: 1)
                 Picker(L("Активность вне зала", "Activity outside the gym"), selection: text("activity", "low")) {
                     Text(L("Сижу", "Sitting")).tag("low")
                     Text(L("Хожу", "Walking")).tag("mid")
                     Text(L("Много двигаюсь", "Very active")).tag("high")
                 }
-                Picker(L("Цель тренировок", "Training goal"), selection: text("goal", "mass")) { ForEach(TrainingProgram.goals, id: \.self) { Text(TrainingProgram.goalTitle($0)).tag($0) } }
+                Picker(L("Цель тренировок", "Training goal"), selection: text("goal")) { Text("—").tag(""); ForEach(TrainingProgram.goals, id: \.self) { Text(TrainingProgram.goalTitle($0)).tag($0) } }
+                Picker(L("Опыт", "Experience"), selection: text("level")) { Text("—").tag(""); ForEach(TrainingProgram.levels, id: \.self) { Text(TrainingProgram.levelTitle($0)).tag($0) } }
+            } header: { Text(L("О тебе", "About you")) } footer: {
+                if let v = BodyStats.bmi(weight: store.bodyWeight ?? 0, height: n.number("height")) { Text(L("ИМТ \(Fmt.num(v, 1)) — \(BodyStats.bmiTitle(v))", "BMI \(Fmt.num(v, 1)), \(BodyStats.bmiTitle(v))")) }
             }
             .rowBackground()
             Section {
-                Toggle(L("Считать калории и БЖУ за меня", "Count calories and macros for me"), isOn: store.profileFlag("autoMacros"))
+                Toggle(L("Считать калории и БЖУ за меня", "Count calories and macros for me"), isOn: store.profileFlag("autoMacros", true))
                 if n.autoMacros {
-                    Picker(L("Вес тела", "Body weight"), selection: text("dietGoal", n.diet)) {
+                    Picker(L("Вес тела", "Body weight"), selection: text("dietGoal", "auto")) {
+                        Text(L("По цели тренировок", "By training goal")).tag("auto")
                         Text(L("Сбросить", "Lose")).tag("cut")
                         Text(L("Держать", "Keep")).tag("maintain")
                         Text(L("Набрать", "Gain")).tag("bulk")
@@ -69,13 +74,16 @@ struct NormsView: View {
         .animation(Motion.spring, value: store.tracked)
         .animation(Motion.spring, value: n.autoMacros)
         .onAppear { weight = store.bodyWeight ?? 0 }
-        .onChange(of: weight) { _, new in if new >= 20, new != store.bodyWeight { store.setWeight(new, on: store.today) } }
+        .onChange(of: weight) { _, new in if new >= 25, new != store.bodyWeight { store.setWeight(new, on: store.today) } }
     }
 
     private func text(_ key: String, _ fallback: String = "") -> Binding<String> { store.profileBinding(key, fallback) }
 
-    private func number(_ key: String, _ fallback: Double = 0) -> Binding<Double> {
-        Binding(get: { store.profile[key].flatMap(Fmt.double) ?? fallback }, set: { store.setProfile(key, $0 > 0 ? Fmt.file($0) : nil) })
+    /// A half-typed number outside `within` is not saved. Zero clears the value.
+    private func number(_ key: String, _ fallback: Double = 0, within limits: ClosedRange<Double> = 0...10000) -> Binding<Double> {
+        Binding(get: { store.profile[key].flatMap(Fmt.double) ?? fallback }, set: { v in
+            if v == 0 { store.setProfile(key, nil) } else if limits.contains(v) { store.setProfile(key, Fmt.file(v)) }
+        })
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -96,9 +104,9 @@ struct NormsView: View {
                     Text("\(Fmt.whole(n.goal(m))) \(m.unit)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 } else {
                     let auto = n.auto(m)
-                    TextField(auto > 0 ? Fmt.whole(auto) : L("норма", "goal"), text: Binding(get: { store.profile["goal.\(m.rawValue)"] ?? "" }, set: { v in
-                        let x = Fmt.double(v) ?? 0
-                        store.setProfile("goal.\(m.rawValue)", x > 0 ? Fmt.file(x) : nil)
+                    let own = n.number("goal." + m.key)
+                    TextField(auto > 0 ? Fmt.whole(auto) : L("норма", "goal"), text: Binding(get: { own > 0 ? Fmt.file(own) : "" }, set: { v in
+                        store.setProfile("goal." + m.key, Fmt.file(max(0, Fmt.double(v) ?? 0)))
                     }))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)

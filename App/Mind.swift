@@ -188,7 +188,7 @@ struct JournalHistory: View {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     SearchField(text: $query, prompt: L("Найти в дневнике", "Search the journal"))
                     if query.isEmpty {
-                        HStack(spacing: 10) {
+                        Tiles {
                             StatTile(title: L("Записей", "Entries"), value: "\(store.book.journalDays.count)", icon: "book.closed.fill", color: Color(hex: "#AC8E68"))
                             StatTile(title: L("Дней подряд", "Days in a row"), value: "\(streak)", icon: "flame.fill", color: .warn)
                         }
@@ -380,7 +380,7 @@ struct MeditationView: View {
         if (sessions[d] ?? []).isEmpty { d = d - 1 }
         while !(sessions[d] ?? []).isEmpty { streak += 1; d = d - 1 }
         return VStack(spacing: 11) {
-            HStack(spacing: 10) {
+            Tiles {
                 StatTile(title: L("Дней подряд", "Days in a row"), value: "\(streak)", icon: "flame.fill", color: .warn)
                 StatTile(title: L("Сеансов", "Sessions"), value: "\(sessions.values.reduce(0) { $0 + $1.count })", icon: "leaf.fill", color: MeditationView.hue)
                 StatTile(title: L("Всего", "Total"), value: Fmt.duration(minutes: total / 60), icon: "clock.fill")

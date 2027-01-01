@@ -250,7 +250,7 @@ struct TaskStatsView: View {
                     BarMark(x: .value("hour", Double(h.id)), y: .value("count", h.count), width: .fixed(8)).foregroundStyle(h.id == best ? Color.accent : Color.accent.opacity(0.4)).cornerRadius(3)
                 }
                 .chartXScale(domain: -0.5...23.5)
-                .chartXAxis { AxisMarks(values: [0.0, 6.0, 12.0, 18.0, 23.0]) { v in AxisValueLabel { if let h = v.as(Double.self) { Text("\(Int(h)):00").font(.caption2) } } } }
+                .chartXAxis { AxisMarks(values: [0.0, 6.0, 12.0, 18.0]) { v in AxisValueLabel { if let h = v.as(Double.self) { Text("\(Int(h)):00").font(.caption2) } } } }
                 .chartYAxis(.hidden)
                 .frame(height: 120)
                 Text(L("Чаще всего — с \(best):00 до \(best + 1):00.", "Most often from \(best):00 to \(best + 1):00.")).font(.caption).foregroundStyle(.secondary)

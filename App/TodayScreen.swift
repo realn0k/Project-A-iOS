@@ -68,7 +68,10 @@ struct TodayScreen: View {
                 .padding(.horizontal)
                 .animation(Motion.spring, value: blocks)
             }
-            .refreshable { if Sync.shared.ready { await Sync.shared.pullNow() } else { Store.shared.newDay() } }
+            .refreshable {
+                store.newDay()
+                await Sync.shared.refresh()
+            }
             .page(greeting)
             .toolbar { SettingsButton() }
             .sheet(isPresented: $arranging) { NavigationStack { TodayArrange().toolbar { CloseButton() } }.sheetStyle([.medium, .large]) }
@@ -76,6 +79,11 @@ struct TodayScreen: View {
     }
 
     private var greeting: String {
+        let name = store.profile["name"] ?? ""
+        return name.isEmpty || name.count > 14 ? hello : "\(hello), \(name)"
+    }
+
+    private var hello: String {
         switch Clock.minutes(of: Date()) / 60 {
         case 5..<12: return L("Доброе утро", "Good morning")
         case 12..<18: return L("Добрый день", "Good afternoon")
@@ -316,7 +324,7 @@ struct TodayWorkout: View {
                         }
                         .frame(width: 58, height: 58)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(store.actual(day).isRest ? L("Своя тренировка", "My workout") : store.actual(day).focusTitle).font(.headline)
+                            Text(store.workoutTitle(day)).font(.headline)
                             Text("\(countText(list.count, "упражнение", "упражнения", "упражнений", "exercise", "exercises")) · \(Fmt.duration(minutes: store.minutes(list)))").font(.caption).foregroundStyle(.secondary)
                             Text(list.prefix(3).compactMap { store.library[$0.exId]?.title }.joined(separator: ", ")).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
                         }
@@ -342,7 +350,7 @@ struct TodayWorkout: View {
             Image(systemName: "bed.double.fill").font(.title2).foregroundStyle(Color(hex: "#64D2FF"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(L("День отдыха", "Rest day")).font(.headline)
-                if let next { Text(L("Дальше: \(store.actual(next).focusTitle), \(Names.relative(next, today: store.today).lowercased())", "Next: \(store.actual(next).focusTitle), \(Names.relative(next, today: store.today).lowercased())")).font(.caption).foregroundStyle(.secondary) }
+                if let next { Text(L("Дальше: \(store.workoutTitle(next)), \(Names.relative(next, today: store.today).lowercased())", "Next: \(store.workoutTitle(next)), \(Names.relative(next, today: store.today).lowercased())")).font(.caption).foregroundStyle(.secondary) }
             }
         }
     }

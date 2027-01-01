@@ -47,7 +47,7 @@ struct AccentChoice: Identifiable {
         .init(id: "red", ru: "Красный", en: "Red", hex: "#FF453A", shared: true),
         .init(id: "orange", ru: "Оранжевый", en: "Orange", hex: "#FF9F0A", shared: true),
         .init(id: "green", ru: "Зелёный", en: "Green", hex: "#30D158", shared: true),
-        .init(id: "teal", ru: "Бирюзовый", en: "Teal", hex: "#40C8E0", shared: true),
+        .init(id: "teal", ru: "Бирюзовый", en: "Teal", hex: "#32ADE6", shared: true),
         .init(id: "mint", ru: "Мятный", en: "Mint", hex: "#66D4CF", shared: false),
         .init(id: "gold", ru: "Золотой", en: "Gold", hex: "#E5B73B", shared: false),
         .init(id: "coral", ru: "Коралловый", en: "Coral", hex: "#FF7A66", shared: false),
@@ -69,16 +69,16 @@ struct BackgroundChoice: Identifiable {
     var title: String { L(ru, en) }
 
     static let all: [BackgroundChoice] = [
-        .init(id: "dark", ru: "Тёмный", en: "Dark", page: "#0E0F13", card: "#1A1C22", raised: "#262932", shared: true),
-        .init(id: "black", ru: "Чёрный", en: "Black", page: "#000000", card: "#131316", raised: "#202024", shared: true),
-        .init(id: "graphite", ru: "Графит", en: "Graphite", page: "#1A1B1E", card: "#26282C", raised: "#33363B", shared: true),
-        .init(id: "midnight", ru: "Полночь", en: "Midnight", page: "#0A0F1F", card: "#151C33", raised: "#212A47", shared: true),
+        .init(id: "dark", ru: "Тёмный", en: "Dark", page: "#0B0B0C", card: "#1C1C1E", raised: "#2C2C2E", shared: true),
+        .init(id: "black", ru: "Чёрный", en: "Black", page: "#000000", card: "#131315", raised: "#242427", shared: true),
+        .init(id: "graphite", ru: "Графит", en: "Graphite", page: "#1D1D21", card: "#303035", raised: "#3E3E44", shared: true),
+        .init(id: "midnight", ru: "Полночь", en: "Midnight", page: "#080C17", card: "#1B2337", raised: "#29344F", shared: true),
         .init(id: "forest", ru: "Лес", en: "Forest", page: "#0B1410", card: "#14211A", raised: "#1F3027", shared: false),
         .init(id: "plum", ru: "Слива", en: "Plum", page: "#140D1A", card: "#21162B", raised: "#30213D", shared: false),
         .init(id: "coffee", ru: "Кофе", en: "Coffee", page: "#15100C", card: "#231B15", raised: "#33291F", shared: false),
         .init(id: "light", ru: "Светлый", en: "Light", page: "#F2F3F7", card: "#FFFFFF", raised: "#E9EBF1", light: true, shared: false),
         .init(id: "sand", ru: "Песок", en: "Sand", page: "#F6F1E7", card: "#FFFCF5", raised: "#ECE4D4", light: true, shared: false),
-        .init(id: "auto", ru: "Как в системе", en: "System", page: "#0E0F13", card: "#1A1C22", raised: "#262932", shared: false),
+        .init(id: "auto", ru: "Как в системе", en: "System", page: "#0B0B0C", card: "#1C1C1E", raised: "#2C2C2E", shared: false),
     ]
 
     static func find(_ id: String) -> BackgroundChoice { all.first { $0.id == id } ?? all[0] }
@@ -92,9 +92,9 @@ final class Theme {
 
     private(set) var accent = Color(hex: "#0A84FF")
     private(set) var accentHex = "#0A84FF"
-    private(set) var page = Color(hex: "#0E0F13")
-    private(set) var card = Color(hex: "#1A1C22")
-    private(set) var raised = Color(hex: "#262932")
+    private(set) var page = Color(hex: "#0B0B0C")
+    private(set) var card = Color(hex: "#1C1C1E")
+    private(set) var raised = Color(hex: "#2C2C2E")
     private(set) var line = Color.white.opacity(0.07)
     private(set) var light = false
     private(set) var followsSystem = false
