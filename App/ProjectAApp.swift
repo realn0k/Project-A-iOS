@@ -80,6 +80,7 @@ enum Launch {
             default: break
             }
         }
+        TimerCommands.settled = { await LiveTimer.settled() }
         WidgetCommands.task = { id, day, add in
             let store = Store.shared
             store.newDay()

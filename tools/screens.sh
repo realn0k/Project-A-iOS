@@ -12,7 +12,7 @@ echo "Simulator: ${DEVICE:-iPhone 13}, $runtime"
 xcrun simctl boot "$id" &
 only=()
 for t in $ONLY; do only+=("-only-testing:Screens/ScreensTests/$t"); done
-rm -rf build/screens.xcresult build/screens
+rm -rf build/screens.xcresult build/screens /tmp/projecta-trace.txt
 # Plays the part of the Windows program in testSync.
 python3 tools/fake_pc.py > build/fake_pc.log 2>&1 &
 trap "kill $!" EXIT
@@ -39,5 +39,9 @@ for test in json.load(open('build/raw/manifest.json')):
         subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1266', source, '--out', f'build/screens/{group}-{base}.jpg'], stdout=subprocess.DEVNULL)
 PY
 rm -rf build/raw
+if [ -f /tmp/projecta-trace.txt ]; then
+  cp /tmp/projecta-trace.txt build/screens/trace.txt
+  python3 tools/stalls.py build/screens/trace.txt
+fi
 ls build/screens | wc -l
 exit $code

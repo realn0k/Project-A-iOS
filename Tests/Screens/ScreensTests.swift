@@ -15,13 +15,22 @@ final class ScreensTests: XCTestCase {
         app = XCUIApplication()
         let english = args.contains("english")
         // The texts of iOS itself, such as "Back", follow these two.
+        mark("launch")
         app.launchArguments = ["-demo", "-AppleLanguages", english ? "(en)" : "(ru)", "-AppleLocale", english ? "en_GB" : "ru_RU"] + args.map { "-" + $0 }
         app.launch()
         _ = app.buttons["tab.today"].waitForExistence(timeout: 20)
     }
 
+    /// A line in the trace: tools/stalls.py tells with it what was going on when the app stood still.
+    private func mark(_ text: String) {
+        guard let file = fopen("/tmp/projecta-trace.txt", "a") else { return }
+        fputs(String(format: "%.3f test %@\n", Date().timeIntervalSince1970, text), file)
+        fclose(file)
+    }
+
     private func shot(_ name: String, wait: UInt32 = 900_000) {
         usleep(wait)
+        mark("picture " + name)
         count += 1
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = String(format: "%@-%02d-%@", self.name.contains("English") ? "en" : self.name.contains("Light") ? "li" : "ru", count, name)
@@ -29,11 +38,19 @@ final class ScreensTests: XCTestCase {
         add(a)
     }
 
-    private func tab(_ id: String) { app.buttons["tab." + id].tap() }
-    private func segment(_ id: String) { app.buttons["seg." + id].firstMatch.tap() }
+    private func tab(_ id: String) {
+        mark("tab " + id)
+        app.buttons["tab." + id].tap()
+    }
+
+    private func segment(_ id: String) {
+        mark("segment " + id)
+        app.buttons["seg." + id].firstMatch.tap()
+    }
 
     /// Opens a link the way a widget does. The app keeps running.
     private func link(_ path: String) {
+        mark("link " + path)
         XCUIDevice.shared.system.open(URL(string: "projectaday://" + path)!)
         guard asks != false else { return }
         let open = home.buttons["Open"].firstMatch
@@ -75,11 +92,16 @@ final class ScreensTests: XCTestCase {
             usleep(400_000)
         }
         if e.exists && e.isHittable { return true }
-        let tree = XCTAttachment(string: app.debugDescription)
+        keepTree(app)
+        return false
+    }
+
+    /// Everything that is on the screen, as a text file next to the pictures.
+    private func keepTree(_ where: XCUIApplication) {
+        let tree = XCTAttachment(string: where.debugDescription)
         tree.name = "tree-\(count)"
         tree.lifetime = .keepAlways
         add(tree)
-        return false
     }
 
     // MARK: Pictures
@@ -150,7 +172,8 @@ final class ScreensTests: XCTestCase {
         for _ in 0..<4 {
             for label in labels(in: list) where !seen.contains(label) {
                 let row = list.buttons[label].firstMatch
-                guard row.exists && row.isHittable else { continue }
+                // A row at the very bottom is under the home bar, it comes after the next scroll.
+                guard row.exists && row.isHittable && row.frame.maxY < app.frame.height - 50 else { continue }
                 seen.insert(label)
                 row.tap()
                 shot("page", wait: 900_000)
@@ -249,19 +272,111 @@ final class ScreensTests: XCTestCase {
         start.tap()
         shot("started", wait: 1_200_000)
         scroll()
-        let sets = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ × .*'")).firstMatch
-        XCTAssertTrue(reach(sets))
-        sets.tap()
+        // The first card may be under the title by now.
+        let sets = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ × .*'"))
+        XCTAssertTrue(until(6) { sets.allElementsBoundByIndex.contains { $0.isHittable } }, "no exercise to open")
+        sets.allElementsBoundByIndex.first { $0.isHittable }?.tap()
         shot("sets", wait: 1_500_000)
         let tick = button("Отметить подход 1")
         XCTAssertTrue(reach(tick))
+        mark("tick a set")
         tick.tap()
-        shot("rest", wait: 1_500_000)
+        let resting = app.buttons["+30"].firstMatch.waitForExistence(timeout: 6)
+        if !resting { keepTree(app) }
+        XCTAssertTrue(resting, "the rest timer did not start")
+        shot("rest", wait: 300_000)
         let finish = button("Завершить тренировку")
         XCTAssertTrue(reach(finish))
+        mark("finish the workout")
         finish.tap()
         covered("workout summary")
         shot("summary", wait: 2_500_000)
+    }
+
+    /// Timers go on outside the app. What the lock screen shows is up to iOS, so that is only a picture.
+    func testTimers() {
+        launch()
+        link("focus")
+        covered("focus")
+        let start = app.buttons["Начать"].firstMatch
+        XCTAssertTrue(reach(start))
+        mark("start focus")
+        start.tap()
+        let allow = home.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        XCTAssertTrue(text("Раунд 1").waitForExistence(timeout: 6), "the focus timer did not start")
+        shot("focus")
+        app.buttons["Закрыть"].firstMatch.tap()
+        let stop = app.buttons["Остановить"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "no bar with the running timer")
+        shot("bar")
+        let lock = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: lock) {
+            XCUIDevice.shared.perform(lock)
+            usleep(1_500_000)
+            XCUIDevice.shared.perform(lock)
+            shot("lock", wait: 3_000_000)
+            XCUIDevice.shared.press(.home)
+            usleep(1_200_000)
+        }
+        app.activate()
+        XCTAssertTrue(stop.waitForExistence(timeout: 8), "the timer was lost outside the app")
+        shot("back")
+        stop.tap()
+        XCTAssertTrue(until(5) { !stop.exists }, "the timer did not stop")
+    }
+
+    /// All widgets in the gallery of iOS, then the big one with tasks on the Home Screen: a tick
+    /// there must reach the app.
+    func testWidgets() {
+        launch()
+        usleep(3_000_000)
+        XCUIDevice.shared.press(.home)
+        usleep(1_500_000)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(forDuration: 2)
+        guard tapHome("Edit"), tapHome("Add Widget") else { return }
+        let search = home.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 8) else { keepTree(home); return XCTFail("no widget gallery") }
+        search.tap()
+        search.typeText("Project A")
+        usleep(1_500_000)
+        shot("gallery")
+        let found = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType != %d", "Project A", XCUIElement.ElementType.icon.rawValue))
+        guard let row = found.allElementsBoundByIndex.last(where: { $0.isHittable }) else { keepTree(home); return XCTFail("the widgets are not in the gallery") }
+        row.tap()
+        // Tasks in three sizes, then workout, food, calendar and meditation in two each.
+        for n in 1...11 {
+            shot("widget-\(n)", wait: n == 1 ? 3_000_000 : 1_300_000)
+            if n < 11 { home.swipeLeft() }
+        }
+        for _ in 0..<8 { home.swipeRight(); usleep(500_000) }
+        guard tapHome("Add Widget") else { return }
+        usleep(1_500_000)
+        _ = tapHome("Done")
+        shot("home", wait: 2_500_000)
+        keepTree(home)
+        let title = "Планёрка"
+        let tick = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType != %d", title, XCUIElement.ElementType.staticText.rawValue)).firstMatch
+        guard tick.waitForExistence(timeout: 4) else { return XCTFail("no task to tick on the widget") }
+        tick.tap()
+        shot("home-ticked", wait: 3_000_000)
+        app.activate()
+        tab("tasks")
+        XCTAssertTrue(app.staticTexts["2/7"].firstMatch.waitForExistence(timeout: 8), "the tick on the widget did not reach the app")
+        shot("after")
+    }
+
+    private func tapHome(_ name: String) -> Bool {
+        let all = home.buttons.matching(NSPredicate(format: "label CONTAINS %@", name))
+        let there = until(6) { all.allElementsBoundByIndex.contains { $0.isHittable } }
+        guard there, let b = all.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            shot("home-stuck")
+            keepTree(home)
+            XCTFail("no button \(name) on the Home Screen")
+            return false
+        }
+        b.tap()
+        return true
     }
 
     /// Swipes between days, history cards, the rating of a program and the program finder.

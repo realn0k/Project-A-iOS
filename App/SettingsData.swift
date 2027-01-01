@@ -347,7 +347,7 @@ struct BackupPage: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(f.title)
-                                Text("\(Backup.stamp(f.date)) · \(ByteCountFormatter.string(fromByteCount: Int64(f.size), countStyle: .file))").font(.caption).foregroundStyle(.secondary)
+                                Text("\(Names.relative(Day(f.date), today: store.today)), \(Clock.text(Clock.minutes(of: f.date))) · \(ByteCountFormatter.string(fromByteCount: Int64(f.size), countStyle: .file))").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "arrow.counterclockwise").font(.footnote).foregroundStyle(.tertiary)

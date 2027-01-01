@@ -189,17 +189,20 @@ struct SuppDay: View {
         return s.items.contains { !store.taken($0.item, day).contains($0.index) }
     }
 
+    private func details(_ i: Intake) -> String {
+        var out = ""
+        if i.item.anyTime && i.plan.times.count > 1 { out += " · " + L("приём \(i.index + 1) из \(i.plan.times.count)", "intake \(i.index + 1) of \(i.plan.times.count)") }
+        if !i.plan.info.isEmpty { out += " · " + i.plan.info }
+        return out
+    }
+
     private func row(_ i: Intake) -> some View {
         let s = i.item, on = store.taken(s, day).contains(i.index)
         return HStack(spacing: 12) {
             IconBadge(icon: s.iconId, color: s.color, size: 42)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.name).font(.subheadline.weight(.semibold)).strikethrough(on, color: .secondary).foregroundStyle(on ? .secondary : .primary)
-                HStack(spacing: 6) {
-                    Text(s.amount(i.plan.dose)).font(.caption.weight(.semibold)).foregroundStyle(i.plan.loading ? Color.warn : .secondary)
-                    if s.anyTime && i.plan.times.count > 1 { Text(L("приём \(i.index + 1) из \(i.plan.times.count)", "intake \(i.index + 1) of \(i.plan.times.count)")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                    if !i.plan.info.isEmpty { Text(i.plan.info).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-                }
+                Text("\(Text(s.amount(i.plan.dose)).fontWeight(.semibold).foregroundStyle(i.plan.loading ? Color.warn : Color.secondary))\(details(i))").font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 4)
             Button { open(s) } label: { Image(systemName: "info.circle").foregroundStyle(.tertiary).padding(6) }.buttonStyle(.plain).accessibilityLabel(L("Подробнее", "Details"))

@@ -113,9 +113,10 @@ struct TasksView: View {
                 .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title(t))
         } else {
             // A toggle shows the tick at once, before the app has answered.
-            Toggle(isOn: t.done, intent: ToggleTaskIntent(task: t.id, day: plan.day, add: false)) { EmptyView() }.toggleStyle(TickStyle(color: color, icon: t.icon))
+            Toggle(isOn: t.done, intent: ToggleTaskIntent(task: t.id, day: plan.day, add: false)) { EmptyView() }.toggleStyle(TickStyle(color: color, icon: t.icon)).accessibilityLabel(title(t))
         }
     }
 

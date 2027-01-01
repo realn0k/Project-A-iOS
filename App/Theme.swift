@@ -204,15 +204,14 @@ extension View {
             .preferredColorScheme(Theme.shared.scheme)
     }
 
-    /// Cards near the screen edges shrink and blur a little while scrolling.
+    /// A card shrinks and blurs a little while its last piece leaves the screen. Counted in points:
+    /// a tall card stays readable as long as a good part of it is seen.
     @ViewBuilder
     func softEdges() -> some View {
         if Prefs.shared.blur && Prefs.shared.motion == 2 {
-            scrollTransition(.interactive(timingCurve: .easeOut), axis: .vertical) { view, phase in
-                view
-                    .opacity(phase.isIdentity ? 1 : 0.55)
-                    .scaleEffect(phase.isIdentity ? 1 : 0.965)
-                    .blur(radius: phase.isIdentity ? 0 : 3)
+            visualEffect { view, geo in
+                let gone = geo.hiddenShare
+                return view.opacity(1 - gone * 0.45).scaleEffect(1 - gone * 0.035).blur(radius: gone * 3)
             }
         } else {
             self
@@ -220,4 +219,13 @@ extension View {
     }
 
     func rowBackground() -> some View { listRowBackground(Color.card) }
+}
+
+extension GeometryProxy {
+    /// 0 while enough of the view is inside its scroll view, 1 when nothing is left.
+    var hiddenShare: Double {
+        guard let shown = bounds(of: .scrollView(axis: .vertical)), size.height > 0 else { return 0 }
+        let seen = min(size.height, shown.maxY) - max(0, shown.minY)
+        return 1 - min(1, max(0, seen / min(110, size.height)))
+    }
 }

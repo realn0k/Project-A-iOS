@@ -78,9 +78,14 @@ struct TodayScreen: View {
         }
     }
 
+    /// The large title is one line and does not shrink, so the longest greeting that fits is taken.
     private var greeting: String {
-        let name = store.profile["name"] ?? ""
-        return name.isEmpty || name.count > 14 ? hello : "\(hello), \(name)"
+        let name = (store.profile["name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return hello }
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .largeTitle).pointSize, weight: .bold)
+        let room = UIScreen.main.bounds.width - 46
+        let fitting = ["\(hello), \(name)", L("Привет, \(name)", "Hi, \(name)")].first { ($0 as NSString).size(withAttributes: [.font: font]).width < room }
+        return fitting ?? hello
     }
 
     private var hello: String {

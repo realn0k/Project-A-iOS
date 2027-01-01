@@ -526,8 +526,8 @@ struct TaskPage: View {
             Section {
                 Toggle(L("Переносить несделанное на сегодня", "Carry unfinished tasks to today"), isOn: $prefs.carryOver)
                 Toggle(L("Все пункты сделаны — задача сделана", "Finish the task with its last step"), isOn: $prefs.subtasksFinish)
-                Picker(L("Напоминание в новой задаче", "Reminder in a new task"), selection: $prefs.defaultAlert) { ForEach([0, 5, 10, 15, 30, 60, 120, 1440], id: \.self) { Text(AlertText.title($0)).tag($0) } }
-            } header: { Text(L("Поведение", "Behaviour")) } footer: { Text(L("Перенос касается разовых задач. Повторяющиеся остаются в своих днях.", "Only one-off tasks are carried over. Repeating ones stay on their days.")) }
+                Picker(L("Напоминание", "Reminder"), selection: $prefs.defaultAlert) { ForEach([0, 5, 10, 15, 30, 60, 120, 1440], id: \.self) { Text(AlertText.title($0)).tag($0) } }
+            } header: { Text(L("Поведение", "Behaviour")) } footer: { Text(L("Переносятся только разовые задачи, повторяющиеся остаются в своих днях. Напоминание ставится само, когда у новой задачи есть время.", "Only one-off tasks are carried over, repeating ones stay on their days. The reminder is set when a new task has a time.")) }
             .rowBackground()
             Section {
                 Stepper(value: $prefs.focusMinutes, in: 5...180, step: 5) { LabeledContent(L("Работа", "Work"), value: Fmt.duration(minutes: prefs.focusMinutes)) }

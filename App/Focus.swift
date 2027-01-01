@@ -284,6 +284,7 @@ struct TimerBar: View {
                     Image(systemName: focus.paused ? "play.fill" : "pause.fill").contentTransition(.symbolEffect(.replace)).frame(width: 36, height: 36).background(Color.raised, in: Circle())
                 }
                 .buttonStyle(.press)
+                .accessibilityLabel(focus.paused ? L("Дальше", "Resume") : L("Пауза", "Pause"))
                 close { focus.stop() }
             }
             .modifier(BarShape(color: s.rest ? .good : .accent))

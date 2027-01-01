@@ -213,7 +213,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             Store.shared.flushNow()
             self.replan()
             WidgetBridge.update()
-            done()
+            Task { @MainActor in
+                await LiveTimer.settled()
+                done()
+            }
         }
     }
 

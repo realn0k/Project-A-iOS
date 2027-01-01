@@ -9,6 +9,7 @@ enum Demo {
 
     static func start() {
         guard has("demo") else { return }
+        Trace.start()
         let prefs = Prefs.shared
         prefs.welcomed = !has("welcome")
         prefs.version = AppInfo.version

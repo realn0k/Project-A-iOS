@@ -223,6 +223,8 @@ struct TimerAttributes: ActivityAttributes {
 /// Buttons of the lock screen timer. They run inside the app, which sets the handler.
 enum TimerCommands {
     static var handler: ((String, Int) -> Void)?
+    /// Waits until the lock screen shows the change.
+    static var settled: (() async -> Void)?
 }
 
 struct TimerAddIntent: LiveActivityIntent {
@@ -238,6 +240,7 @@ struct TimerAddIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         let k = kind, s = seconds
         await MainActor.run { TimerCommands.handler?(k, s) }
+        await TimerCommands.settled?()
         return .result()
     }
 }
@@ -254,6 +257,7 @@ struct TimerStopIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         let k = kind
         await MainActor.run { TimerCommands.handler?(k, 0) }
+        await TimerCommands.settled?()
         return .result()
     }
 }

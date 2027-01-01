@@ -69,8 +69,9 @@ struct ExerciseCard: View {
 
     @ViewBuilder
     private var hints: some View {
-        if prefs.targets, let t = store.target(e, day) {
-            HStack(spacing: 4) {
+        // "Log the first set" on every card at once would be too much.
+        if prefs.targets, let t = store.target(e, day), open || t.mood != .start {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Image(systemName: icon(t.mood)).font(.caption2.weight(.bold))
                 Text(t.mood == .start ? t.text : L("Цель: \(t.text) · \(t.hint)", "Target: \(t.text) · \(t.hint)")).font(.caption)
             }

@@ -2,22 +2,39 @@ import ActivityKit
 import SwiftUI
 import UserNotifications
 
-/// Lock screen and Dynamic Island timers.
+/// Lock screen and Dynamic Island timers. iOS answers such a request slowly, so it is made away
+/// from the main thread, one after another.
 enum LiveTimer {
+    private static var last: Task<Void, Never>?
+
+    private static func queue(_ work: @escaping @Sendable () async -> Void) {
+        let before = last
+        last = Task.detached(priority: .userInitiated) {
+            _ = await before?.value
+            await work()
+        }
+    }
+
+    /// Everything asked for so far is done. In the background iOS stops the app right after the answer.
+    static func settled() async { _ = await last?.value }
+
     static func start(kind: String, title: String, detail: String, finished: String, icon: String, color: String, start: Date, end: Date) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = TimerAttributes.ContentState(start: start, end: end, title: title, detail: detail, finished: finished)
         let content = ActivityContent(state: state, staleDate: end)
-        if let live = Activity<TimerAttributes>.activities.first(where: { $0.attributes.kind == kind }) {
-            Task { await live.update(content) }
-            return
+        let attributes = TimerAttributes(kind: kind, color: color, icon: icon, english: Lang.english)
+        queue {
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            if let live = Activity<TimerAttributes>.activities.first(where: { $0.attributes.kind == kind }) {
+                await live.update(content)
+            } else {
+                _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
+            }
         }
-        _ = try? Activity.request(attributes: TimerAttributes(kind: kind, color: color, icon: icon, english: Lang.english), content: content, pushType: nil)
     }
 
     static func stop(kind: String) {
-        for live in Activity<TimerAttributes>.activities where live.attributes.kind == kind {
-            Task { await live.end(nil, dismissalPolicy: .immediate) }
+        queue {
+            for live in Activity<TimerAttributes>.activities where live.attributes.kind == kind { await live.end(nil, dismissalPolicy: .immediate) }
         }
     }
 }

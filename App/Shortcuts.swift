@@ -179,6 +179,7 @@ struct StartRestIntent: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         RestTimer.shared.run(seconds > 0 ? seconds : Prefs.shared.restSeconds)
+        await LiveTimer.settled()
         return .result()
     }
 }
@@ -192,6 +193,7 @@ struct StartFocusIntent: LiveActivityIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         FocusTimer.shared.begin(nil, minutes: minutes > 0 ? minutes : Prefs.shared.focusMinutes)
+        await LiveTimer.settled()
         return .result()
     }
 }
