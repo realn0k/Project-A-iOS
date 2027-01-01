@@ -1,0 +1,308 @@
+import XCTest
+@testable import ProjectACore
+
+private func d(_ key: String) -> Day { Day(key: key)! }
+
+final class DayTests: XCTestCase {
+    func testKeysAndWeekdays() {
+        XCTAssertEqual(d("1970-01-01").ordinal, 0)
+        XCTAssertEqual(d("2026-12-29").weekday, 1)
+        XCTAssertEqual(d("2024-02-29").key, "2024-02-29")
+        XCTAssertNil(Day(key: "2023-02-29"))
+        XCTAssertNil(Day(key: "2023-2-9"))
+        XCTAssertEqual(d("2026-12-29").weekStart, d("2026-12-28"))
+        XCTAssertEqual(d("2026-01-31").addingMonths(1), d("2026-02-28"))
+        XCTAssertEqual(d("2026-01-15").addingMonths(-1), d("2025-12-15"))
+        for n in stride(from: -40000, to: 60000, by: 397) {
+            let day = Day(ordinal: n)
+            XCTAssertEqual(Day(key: day.key), day)
+        }
+    }
+
+    func testMinutesCrossMidnight() {
+        let day = d("2026-06-10")
+        XCTAssertEqual(Day(day.at(minutes: -30)), day - 1)
+        XCTAssertEqual(Clock.minutes(of: day.at(minutes: -30)), 23 * 60 + 30)
+        XCTAssertEqual(Day(day.at(minutes: 1500)), day + 1)
+        XCTAssertTrue(Clock.inside(30, from: 23 * 60, to: 7 * 60))
+        XCTAssertFalse(Clock.inside(12 * 60, from: 23 * 60, to: 7 * 60))
+    }
+}
+
+final class RuleTests: XCTestCase {
+    func testRules() {
+        let start = d("2026-01-31")
+        let monthly = RepeatRule(.month)
+        XCTAssertTrue(monthly.falls(on: d("2026-02-28"), anchor: start))
+        XCTAssertFalse(monthly.falls(on: d("2026-03-28"), anchor: start))
+        XCTAssertTrue(monthly.falls(on: d("2026-03-31"), anchor: start))
+        let third = RepeatRule(.days, n: 3)
+        XCTAssertTrue(third.falls(on: start + 6, anchor: start))
+        XCTAssertFalse(third.falls(on: start + 7, anchor: start))
+        XCTAssertFalse(third.falls(on: start - 3, anchor: start))
+        let fortnight = RepeatRule(.week, n: 2, mask: 1)
+        let monday = d("2026-01-05")
+        XCTAssertTrue(fortnight.falls(on: monday, anchor: monday))
+        XCTAssertFalse(fortnight.falls(on: monday + 7, anchor: monday))
+        XCTAssertTrue(fortnight.falls(on: monday + 14, anchor: monday))
+        XCTAssertTrue(RepeatRule(.year).falls(on: d("2027-02-28"), anchor: d("2024-02-29")))
+    }
+}
+
+final class TaskBookTests: XCTestCase {
+    let today = d("2026-05-13") // Wednesday
+
+    private func habit(_ title: String, from: Day, mask: Int = 127) -> TaskItem {
+        TaskItem(title: title, on: from, rule: RepeatRule(.week, mask: mask))
+    }
+
+    func testReadsOldRows() {
+        let title = Data("Зарядка".utf8).base64EncodedString()
+        let book = TaskBook(base: [
+            "T.abc.2026-05-01\t100\t31|-|07:30|2|6|0|\(title)|1",
+            "D.2026-05-12.abc\t200\t1",
+            "J.2026-05-12\t300\t\(Data("текст".utf8).base64EncodedString())",
+            "M.2026-05-12.1778500000000\t300\t600",
+        ])
+        let items = book.tasks(on: today)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items[0].title, "Зарядка")
+        XCTAssertEqual(items[0].time, 450)
+        XCTAssertEqual(items[0].priority, .high)
+        XCTAssertEqual(items[0].icon, "sf:heart.fill")
+        XCTAssertTrue(book.isDone(items[0], today - 1))
+        XCTAssertEqual(book.note(today - 1), "текст")
+        XCTAssertEqual(book.sessions[today - 1], [600])
+        XCTAssertTrue(book.tasks(on: d("2026-05-16")).isEmpty)
+    }
+
+    func testRoundTripKeepsEverything() {
+        var book = TaskBook()
+        var t = habit("Отчёт", from: today)
+        t.note = "Строка\nвторая"
+        t.icon = "sf:laptopcomputer"
+        t.color = "#FFD60A"
+        t.priority = .medium
+        t.rule = RepeatRule(.days, n: 3)
+        t.subtasks = [Subtask(title: "Раз"), Subtask(title: "Два")]
+        t.alerts = [0, 30]
+        t.goal = 4
+        t.unit = "стр"
+        t.tags = ["дом"]
+        t.length = 45
+        book.save(t, replacing: nil, today: today)
+        let again = TaskBook(base: book.base.lines(), plus: book.plus.lines())
+        XCTAssertEqual(again.version(t.id, on: today), t)
+        XCTAssertEqual(book.version(t.id, on: today), t)
+        XCTAssertEqual(again.tasks(on: today + 3).count, 1)
+        XCTAssertTrue(again.tasks(on: today + 1).isEmpty)
+    }
+
+    func testComputerEditWins() {
+        var book = TaskBook()
+        var t = habit("Чтение", from: today)
+        t.color = "#FFD60A"
+        t.icon = "sf:book.fill"
+        book.save(t, replacing: nil, today: today)
+        // The computer renames the task, picks another colour and only weekdays.
+        let title = Data("Чтение книги".utf8).base64EncodedString()
+        let stamp = StampedRows.now() + 5000
+        book.merge(base: ["T.\(t.id).\(today.key)\t\(stamp)\t31|-|-|0|2|0|\(title)|0"])
+        let merged = book.version(t.id, on: today)!
+        XCTAssertEqual(merged.title, "Чтение книги")
+        XCTAssertEqual(merged.color, TaskPalette.colors[2])
+        XCTAssertEqual(merged.icon, "sf:book.fill")
+        XCTAssertEqual(merged.rule.mask, 31)
+    }
+
+    func testEditKeepsHistory() {
+        var book = TaskBook()
+        let t = habit("Бег", from: today - 10)
+        book.save(t, replacing: nil, today: today - 10)
+        for i in 1...10 { book.setDone(t.id, today - i, true) }
+        XCTAssertEqual(book.streak(t.id, today: today).current, 10)
+        var edited = t
+        edited.title = "Бег 5 км"
+        edited.from = today
+        edited.rule = RepeatRule(.week, mask: 1 << today.weekday)
+        book.save(edited, replacing: t, today: today)
+        XCTAssertEqual(book.version(t.id, on: today - 1)?.title, "Бег")
+        XCTAssertEqual(book.version(t.id, on: today)?.title, "Бег 5 км")
+        XCTAssertEqual(book.streak(t.id, today: today).current, 10)
+        XCTAssertTrue(book.tasks(on: today + 1).isEmpty)
+        let totals = book.totals(t.id, from: today - 30, to: today, today: today)
+        XCTAssertEqual(totals.done, 10)
+        XCTAssertEqual(totals.due, 10)
+    }
+
+    func testStreakBreaksAndSkips() {
+        var book = TaskBook()
+        let t = habit("Йога", from: today - 9)
+        book.save(t, replacing: nil, today: today - 9)
+        for i in [9, 8, 7, 5, 4, 2, 1] { book.setDone(t.id, today - i, true) }
+        book.setSkip(t.id, today - 3, true)
+        let s = book.streak(t.id, today: today)
+        XCTAssertEqual(s.current, 4)
+        XCTAssertEqual(s.best, 4)
+        book.setDone(t.id, today, true)
+        XCTAssertEqual(book.streak(t.id, today: today).current, 5)
+    }
+
+    func testQuotaCountsWeeks() {
+        var book = TaskBook()
+        var t = habit("Плавание", from: today.weekStart - 14)
+        t.rule = RepeatRule(.quota, n: 2)
+        book.save(t, replacing: nil, today: t.from)
+        for day in [t.from, t.from + 2, t.from + 7, t.from + 9, t.from + 14] { book.setDone(t.id, day, true) }
+        XCTAssertEqual(book.streak(t.id, today: today).current, 2)
+        XCTAssertEqual(book.tasks(on: today).count, 1)
+        book.setDone(t.id, today - 1, true)
+        XCTAssertTrue(book.tasks(on: today).isEmpty)
+    }
+
+    func testCarryOverAndMove() {
+        var book = TaskBook()
+        let one = TaskItem(title: "Купить билеты", on: today - 2)
+        var stay = TaskItem(title: "Не переносить", on: today - 1)
+        stay.carry = false
+        book.save(one, replacing: nil, today: today - 2)
+        book.save(stay, replacing: nil, today: today - 1)
+        XCTAssertEqual(book.carryOver(today: today), 1)
+        let now = book.tasks(on: today)
+        XCTAssertEqual(now.map(\.title), ["Купить билеты"])
+        XCTAssertEqual(now[0].carried, 2)
+        XCTAssertEqual(book.overdue(today: today).map(\.title), ["Не переносить"])
+        XCTAssertTrue(book.tasks(on: today - 2).isEmpty)
+        XCTAssertEqual(book.carryOver(today: today), 0)
+        XCTAssertEqual(book.carryOver(today: today + 1), 1)
+        XCTAssertEqual(book.tasks(on: today + 1)[0].carried, 3)
+
+        let daily = habit("Вода", from: today)
+        book.save(daily, replacing: nil, today: today)
+        let copy = book.move(daily, from: today, to: today + 1, today: today)
+        XCTAssertNotEqual(copy.id, daily.id)
+        XCTAssertEqual(book.status(daily.id, today), .skipped)
+        XCTAssertEqual(book.tasks(on: today + 1).filter { $0.title == "Вода" }.count, 2)
+    }
+
+    func testCountersSubtasksAndDelete() {
+        var book = TaskBook()
+        var t = habit("Отжимания", from: today)
+        t.goal = 3
+        book.save(t, replacing: nil, today: today)
+        book.add(1, to: t, today)
+        XCTAssertEqual(book.status(t.id, today), .partial(1.0 / 3))
+        book.add(2, to: t, today)
+        XCTAssertTrue(book.isDone(t, today))
+        book.add(-1, to: t, today)
+        XCTAssertFalse(book.isDone(t, today))
+
+        var s = TaskItem(title: "Сборы", on: today)
+        s.subtasks = [Subtask(title: "A"), Subtask(title: "B")]
+        book.save(s, replacing: nil, today: today)
+        book.toggle(subtask: s.subtasks[0].id, of: s, today)
+        XCTAssertFalse(book.isDone(s, today))
+        book.toggle(subtask: s.subtasks[1].id, of: s, today)
+        XCTAssertTrue(book.isDone(s, today))
+        book.toggle(s, today)
+        XCTAssertEqual(book.state(s.id, today).subs, [])
+        book.delete(s.id)
+        XCTAssertFalse(book.tasks(on: today).contains { $0.id == s.id })
+        book.end(t.id, from: today + 1)
+        XCTAssertEqual(book.tasks(on: today).count, 1)
+        XCTAssertTrue(book.tasks(on: today + 1).isEmpty)
+        XCTAssertTrue(book.isEnded(t.id, today: today + 1))
+        book.restore(t.id, on: today + 5)
+        XCTAssertEqual(book.tasks(on: today + 5).count, 1)
+        XCTAssertTrue(book.tasks(on: today + 2).isEmpty)
+    }
+
+    func testReschedulingOneOff() {
+        var book = TaskBook()
+        let t = TaskItem(title: "Врач", on: today)
+        book.save(t, replacing: nil, today: today)
+        var later = t
+        later.from = today + 4
+        book.save(later, replacing: t, today: today)
+        XCTAssertTrue(book.tasks(on: today).isEmpty)
+        XCTAssertEqual(book.tasks(on: today + 4).count, 1)
+        var earlier = later
+        earlier.from = today + 1
+        book.save(earlier, replacing: later, today: today)
+        XCTAssertEqual(book.tasks(on: today + 1).count, 1)
+        XCTAssertTrue(book.tasks(on: today + 4).isEmpty)
+    }
+
+    func testMergeKeepsNewest() {
+        var a = StampedRows(lines: ["k\t10\ta"])
+        XCTAssertTrue(a.merge(["k\t9\tb"]).isEmpty)
+        XCTAssertEqual(a.merge(["k\t11\tc", "bad", "x\t0\ty"]), ["k"])
+        XCTAssertEqual(a["k"], "c")
+    }
+}
+
+final class QuickAddTests: XCTestCase {
+    let today = d("2026-05-13") // Wednesday
+
+    private func parse(_ text: String) -> QuickAdd { QuickAdd.parse(text, today: today, now: 600) }
+
+    func testRussian() {
+        var q = parse("Купить молоко завтра в 18:30 !! #дом")
+        XCTAssertEqual(q.title, "Купить молоко")
+        XCTAssertEqual(q.day, today + 1)
+        XCTAssertEqual(q.time, 18 * 60 + 30)
+        XCTAssertEqual(q.priority, .medium)
+        XCTAssertEqual(q.tags, ["дом"])
+
+        q = parse("зарядка каждый день в 7:15")
+        XCTAssertEqual(q.title, "Зарядка")
+        XCTAssertEqual(q.rule, .daily)
+        XCTAssertEqual(q.time, 435)
+
+        q = parse("Зал по пн, ср и пт в 7 вечера")
+        XCTAssertEqual(q.rule, RepeatRule(.week, mask: 0b10101))
+        XCTAssertEqual(q.time, 19 * 60)
+        XCTAssertEqual(q.title, "Зал")
+
+        q = parse("Полить цветы каждые 3 дня")
+        XCTAssertEqual(q.rule, RepeatRule(.days, n: 3))
+        q = parse("Плавание 3 раза в неделю")
+        XCTAssertEqual(q.rule, RepeatRule(.quota, n: 3))
+        XCTAssertEqual(q.goal, 1)
+        q = parse("Стакан воды 8 раз в день")
+        XCTAssertEqual(q.goal, 8)
+        q = parse("Позвонить маме через 2 часа")
+        XCTAssertEqual(q.time, 720)
+        XCTAssertEqual(q.day, today)
+        q = parse("Стоматолог 15 января в 10:00")
+        XCTAssertEqual(q.day, d("2027-01-15"))
+        q = parse("Встреча в пятницу на 30 минут")
+        XCTAssertEqual(q.day, d("2026-05-15"))
+        XCTAssertEqual(q.length, 30)
+        XCTAssertEqual(q.title, "Встреча")
+        q = parse("Оплатить счёт 20.05")
+        XCTAssertEqual(q.day, d("2026-05-20"))
+        q = parse("Заплатить налоги каждый год")
+        XCTAssertEqual(q.rule, RepeatRule(.year))
+    }
+
+    func testEnglish() {
+        var q = parse("Gym every mon and thu at 7pm")
+        XCTAssertEqual(q.rule, RepeatRule(.week, mask: 0b1001))
+        XCTAssertEqual(q.time, 19 * 60)
+        XCTAssertEqual(q.title, "Gym")
+        q = parse("Call Bob tomorrow at 9:05 for 15 min")
+        XCTAssertEqual(q.day, today + 1)
+        XCTAssertEqual(q.time, 545)
+        XCTAssertEqual(q.length, 15)
+        XCTAssertEqual(q.title, "Call Bob")
+    }
+
+    func testPlainTextStays() {
+        for text in ["Прочитать «Войну и мир»", "Обсудить план с Сашей", "Buy milk", "Купить 5 яблок", "Фильм «12 стульев»"] {
+            let q = parse(text)
+            XCTAssertTrue(q.isPlain, text)
+            XCTAssertEqual(q.title, text)
+        }
+    }
+}

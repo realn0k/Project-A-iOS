@@ -1,0 +1,752 @@
+#todo|Дела|To-do|checklist
+checkmark|галочка готово
+checkmark.circle.fill|галочка готово круг
+checkmark.seal.fill|печать проверено
+checklist|список дела чеклист
+list.bullet|список пункты
+list.clipboard.fill|планшет список план
+calendar|календарь дата
+calendar.badge.clock|календарь срок
+clock.fill|часы время
+alarm.fill|будильник подъём
+timer|таймер
+stopwatch.fill|секундомер
+hourglass|песочные часы ожидание
+bell.fill|звонок напоминание
+flag.fill|флаг цель
+flag.checkered|финиш гонка
+bookmark.fill|закладка
+tag.fill|метка бирка
+pin.fill|кнопка закрепить
+paperclip|скрепка
+tray.fill|лоток входящие
+tray.full.fill|лоток входящие полный
+archivebox.fill|архив коробка
+doc.text.fill|документ текст
+folder.fill|папка
+note.text|заметка
+pencil|карандаш писать
+square.and.pencil|писать запись
+highlighter|маркер
+scissors|ножницы резать
+trash.fill|мусор удалить вынести
+star.fill|звезда важное
+target|цель мишень
+scope|прицел фокус
+lightbulb.fill|идея лампочка
+questionmark.circle.fill|вопрос
+exclamationmark.triangle.fill|внимание важно
+link|ссылка цепь
+key.fill|ключ
+lock.fill|замок
+magnifyingglass|поиск лупа
+eye.fill|глаз смотреть
+hand.thumbsup.fill|лайк хорошо
+hand.raised.fill|стоп рука
+trophy.fill|кубок победа
+medal.fill|медаль
+rosette|розетка награда
+crown.fill|корона
+gift.fill|подарок
+infinity|бесконечность
+arrow.3.trianglepath|повтор переработка
+repeat|повтор
+bolt.fill|молния энергия
+flame.fill|огонь серия
+sparkles|блеск чистота
+wand.and.stars|волшебство
+#home|Дом|Home|house.fill
+house.fill|дом
+door.left.hand.closed|дверь
+bed.double.fill|кровать сон
+sofa.fill|диван
+chair.fill|стул
+chair.lounge.fill|кресло шезлонг
+table.furniture.fill|стол мебель
+lamp.desk.fill|лампа настольная
+lamp.floor.fill|торшер лампа
+cabinet.fill|шкаф
+washer.fill|стирка стиральная машина
+dryer.fill|сушка
+dishwasher.fill|посудомойка посуда
+refrigerator.fill|холодильник
+oven.fill|духовка печь
+stove.fill|плита готовить
+microwave.fill|микроволновка
+cooktop.fill|варочная панель плита
+frying.pan.fill|сковорода готовить
+sink.fill|раковина мыть
+shower.fill|душ
+bathtub.fill|ванна
+toilet.fill|туалет
+spigot.fill|кран вода
+fan.fill|вентилятор
+heater.vertical.fill|обогреватель
+air.conditioner.horizontal.fill|кондиционер
+hammer.fill|молоток ремонт
+wrench.adjustable.fill|ключ ремонт
+wrench.and.screwdriver.fill|инструменты ремонт
+screwdriver.fill|отвёртка
+paintbrush.fill|кисть
+paintbrush.pointed.fill|кисточка рисовать
+paintroller.fill|валик покраска ремонт
+powerplug.fill|вилка розетка
+battery.100|батарея зарядка
+bubbles.and.sparkles.fill|уборка пузыри мыло
+hanger|вешалка одежда
+tshirt.fill|футболка одежда
+shoe.fill|обувь кроссовки
+handbag.fill|сумка
+backpack.fill|рюкзак
+suitcase.fill|чемодан
+umbrella.fill|зонт
+key.horizontal.fill|ключ
+camera.macro|цветок
+leaf.fill|лист растение
+tree.fill|дерево
+pawprint.fill|лапа питомец
+dog.fill|собака
+cat.fill|кошка
+bird.fill|птица
+fish.fill|рыба
+tortoise.fill|черепаха
+hare.fill|заяц кролик
+ladybug.fill|божья коровка
+ant.fill|муравей
+lizard.fill|ящерица
+#sport|Спорт|Sport|figure.run
+figure.run|бег
+figure.walk|ходьба шаги
+figure.strengthtraining.traditional|силовая штанга
+figure.strengthtraining.functional|силовая функциональная
+dumbbell.fill|гантель зал тренировка
+figure.core.training|пресс кор
+figure.cooldown|заминка растяжка
+figure.flexibility|растяжка гибкость
+figure.yoga|йога
+figure.mind.and.body|медитация тело
+figure.pilates|пилатес
+figure.barre|балет
+figure.dance|танцы
+figure.jumprope|скакалка
+figure.highintensity.intervaltraining|интервалы кроссфит
+figure.mixed.cardio|кардио
+figure.cross.training|кроссфит
+figure.step.training|степ
+figure.stairs|лестница
+figure.stair.stepper|степпер
+figure.elliptical|эллипс
+figure.rower|гребля
+figure.indoor.cycle|велотренажёр
+figure.outdoor.cycle|велосипед
+bicycle|велосипед
+figure.pool.swim|плавание бассейн
+figure.open.water.swim|плавание
+figure.water.fitness|аквааэробика
+figure.boxing|бокс
+figure.kickboxing|кикбоксинг
+figure.martial.arts|единоборства карате
+figure.wrestling|борьба
+figure.fencing|фехтование
+figure.climbing|скалолазание
+figure.hiking|поход
+figure.basketball|баскетбол
+figure.soccer|футбол
+figure.volleyball|волейбол
+figure.tennis|теннис
+figure.table.tennis|настольный теннис
+figure.badminton|бадминтон
+figure.golf|гольф
+figure.bowling|боулинг
+figure.archery|лук стрельба
+figure.fishing|рыбалка
+figure.skiing.downhill|лыжи горные
+figure.skiing.crosscountry|лыжи
+figure.snowboarding|сноуборд
+figure.skating|коньки
+figure.hockey|хоккей
+figure.surfing|сёрфинг
+figure.sailing|парус
+figure.equestrian.sports|лошадь верховая езда
+figure.gymnastics|гимнастика
+figure.track.and.field|лёгкая атлетика
+figure.play|игра активность
+figure.arms.open|тело человек
+soccerball|мяч футбол
+basketball.fill|мяч баскетбол
+volleyball.fill|мяч волейбол
+football.fill|мяч регби
+baseball.fill|мяч бейсбол
+tennis.racket|ракетка теннис
+tennisball.fill|мяч теннис
+hockey.puck.fill|шайба хоккей
+skateboard.fill|скейт
+skis.fill|лыжи
+snowboard.fill|сноуборд
+surfboard.fill|сёрф доска
+gym.bag.fill|сумка спорт
+sportscourt.fill|поле площадка
+#health|Здоровье|Health|heart.fill
+heart.fill|сердце здоровье любовь
+heart.text.square.fill|здоровье карта
+waveform.path.ecg|пульс
+pills.fill|таблетки лекарства
+pill.fill|таблетка
+cross.case.fill|аптечка
+cross.vial.fill|анализы
+syringe.fill|укол прививка
+bandage.fill|пластырь
+stethoscope|врач
+medical.thermometer.fill|градусник температура
+facemask.fill|маска
+lungs.fill|лёгкие дыхание
+brain.head.profile|мозг голова
+brain|мозг
+ear.fill|ухо слух
+mouth.fill|рот зубы
+nose.fill|нос
+drop.fill|капля вода
+moon.zzz.fill|сон ночь
+zzz|сон
+sun.max.fill|солнце день
+scalemass.fill|вес весы
+ruler.fill|замеры линейка
+allergens.fill|аллергия
+comb.fill|расчёска волосы
+eyeglasses|очки зрение
+mustache.fill|усы бритьё
+hands.and.sparkles.fill|мыть руки
+ivfluid.bag.fill|капельница
+microbe.fill|микроб
+nosign|запрет нельзя
+smoke.fill|дым курение
+bed.double.circle.fill|сон отдых
+#food|Еда|Food|fork.knife
+fork.knife|еда обед
+fork.knife.circle.fill|еда кафе
+cup.and.saucer.fill|кофе чай
+mug.fill|кружка чай
+takeoutbag.and.cup.and.straw.fill|еда на вынос
+wineglass.fill|вино бокал
+birthday.cake.fill|торт день рождения
+carrot.fill|морковь овощи
+waterbottle.fill|вода бутылка
+popcorn.fill|попкорн
+cart.fill|магазин покупки
+basket.fill|корзина покупки
+bag.fill|пакет покупки
+menucard.fill|меню
+#work|Работа|Work|briefcase.fill
+briefcase.fill|работа портфель
+laptopcomputer|ноутбук
+desktopcomputer|компьютер
+keyboard.fill|клавиатура
+computermouse.fill|мышь
+printer.fill|принтер печать
+phone.fill|телефон звонок
+iphone|телефон
+video.fill|видео созвон
+envelope.fill|почта письмо
+paperplane.fill|отправить
+message.fill|сообщение
+bubble.left.and.bubble.right.fill|чат переписка
+person.fill|человек
+person.2.fill|люди встреча
+person.3.fill|команда группа
+chart.bar.fill|график отчёт
+chart.line.uptrend.xyaxis|рост график
+chart.pie.fill|диаграмма
+doc.fill|документ
+doc.on.doc.fill|документы копия
+doc.text.magnifyingglass|проверка документ
+signature|подпись
+creditcard.fill|карта оплата
+banknote.fill|деньги
+dollarsign.circle.fill|доллар деньги
+rublesign.circle.fill|рубль деньги
+tengesign.circle.fill|тенге деньги
+eurosign.circle.fill|евро деньги
+percent|процент
+building.2.fill|офис здание
+building.columns.fill|банк
+globe|интернет сайт
+wifi|вайфай интернет
+server.rack|сервер
+terminal.fill|терминал код
+chevron.left.forwardslash.chevron.right|код программа
+cpu.fill|процессор
+gearshape.fill|настройки
+mic.fill|микрофон запись
+megaphone.fill|рупор реклама
+newspaper.fill|новости газета
+shippingbox.fill|посылка доставка
+hourglass.circle.fill|срок дедлайн
+#study|Учёба|Study|graduationcap.fill
+book.fill|книга читать
+book.closed.fill|книга дневник
+books.vertical.fill|книги библиотека
+graduationcap.fill|учёба диплом
+pencil.and.ruler.fill|черчение учёба
+studentdesk|парта школа
+text.book.closed.fill|учебник
+character.book.closed.fill|язык словарь
+function|функция математика
+sum|сумма математика
+x.squareroot|корень математика
+number|число номер
+atom|физика атом
+testtube.2|химия опыт
+puzzlepiece.fill|пазл логика
+abc|буквы английский
+textformat|текст
+quote.bubble.fill|цитата речь
+magazine.fill|журнал
+globe.europe.africa.fill|география мир
+brain.fill|мозг память
+rectangle.and.pencil.and.ellipsis|тест экзамен
+#fun|Отдых|Leisure|gamecontroller.fill
+gamecontroller.fill|игры
+arcade.stick.console.fill|игры автомат
+dice.fill|кубик настолка
+music.note|музыка
+music.note.list|плейлист музыка
+music.mic|пение караоке
+headphones|наушники подкаст
+guitars.fill|гитара
+pianokeys|пианино
+film.fill|кино фильм
+tv.fill|телевизор сериал
+theatermasks.fill|театр
+ticket.fill|билет
+paintpalette.fill|рисование краски
+photo.fill|фото
+camera.fill|камера фото
+tent.fill|палатка поход
+mountain.2.fill|горы
+beach.umbrella.fill|пляж отпуск
+fireworks|салют праздник
+party.popper.fill|праздник
+balloon.fill|шарик праздник
+balloon.2.fill|шарики праздник
+sailboat.fill|лодка
+binoculars.fill|бинокль
+radio.fill|радио
+opticaldisc.fill|пластинка диск
+teddybear.fill|мишка игрушка
+puzzlepiece.extension.fill|пазл хобби
+map.fill|карта
+figure.socialdance|танцы пара
+#travel|Транспорт и места|Travel|car.fill
+car.fill|машина авто
+bolt.car.fill|электромобиль
+bus.fill|автобус
+tram.fill|трамвай метро
+train.side.front.car|поезд
+airplane|самолёт полёт
+airplane.departure|вылет самолёт
+ferry.fill|корабль паром
+scooter|самокат
+fuelpump.fill|заправка бензин
+parkingsign.circle.fill|парковка
+engine.combustion.fill|двигатель ремонт
+steeringwheel|руль вождение
+road.lanes|дорога
+truck.box.fill|грузовик переезд
+mappin.and.ellipse|место точка
+location.fill|навигация место
+signpost.right.fill|указатель
+building.fill|здание
+storefront.fill|магазин
+cross.fill|больница аптека
+stroller.fill|коляска ребёнок
+globe.americas.fill|мир путешествие
+figure.wave|прощание встреча
+#nature|Природа и погода|Nature|cloud.sun.fill
+sunrise.fill|рассвет утро
+sunset.fill|закат вечер
+moon.fill|луна ночь
+moon.stars.fill|ночь звёзды
+cloud.fill|облако
+cloud.sun.fill|погода облачно
+cloud.rain.fill|дождь
+cloud.bolt.fill|гроза
+cloud.snow.fill|снег
+snowflake|снежинка зима
+wind|ветер
+tornado|ураган
+rainbow|радуга
+humidity.fill|влажность
+thermometer.medium|температура
+water.waves|волны море
+fossil.shell.fill|ракушка
+laurel.leading|лавр победа
+sparkle|звёздочка
+star.circle.fill|звезда круг
+#people|Люди|People|person.2.fill
+figure.and.child.holdinghands|ребёнок семья
+figure.2.and.child.holdinghands|семья дети
+figure.2.arms.open|семья пара
+figure.child|ребёнок
+heart.circle.fill|любовь
+hand.wave.fill|привет
+hands.clap.fill|аплодисменты
+face.smiling.inverse|улыбка
+face.smiling|улыбка настроение
+bubble.left.fill|разговор
+envelope.open.fill|письмо открытка
+person.crop.circle.fill|профиль человек
+person.crop.circle.badge.checkmark|человек готово
+ear.badge.checkmark|слушать
+#signs|Знаки|Shapes|seal.fill
+circle.fill|круг
+square.fill|квадрат
+triangle.fill|треугольник
+diamond.fill|ромб
+hexagon.fill|шестиугольник
+pentagon.fill|пятиугольник
+seal.fill|печать
+shield.fill|щит защита
+suit.club.fill|трефы
+suit.spade.fill|пики
+suit.diamond.fill|бубны
+suit.heart.fill|черви сердце
+plus.circle.fill|плюс
+minus.circle.fill|минус
+multiply.circle.fill|крест
+equal.circle.fill|равно
+infinity.circle.fill|бесконечность
+asterisk|звёздочка
+at|собака почта
+exclamationmark.circle.fill|важно
+info.circle.fill|информация
+arrow.up.circle.fill|вверх рост
+arrow.down.circle.fill|вниз
+arrow.right.circle.fill|вправо дальше
+power|питание выключить
+1.circle.fill|один
+2.circle.fill|два
+3.circle.fill|три
+4.circle.fill|четыре
+5.circle.fill|пять
+circle.hexagongrid.fill|сетка соты
+square.grid.2x2.fill|сетка
+dot.radiowaves.left.and.right|сигнал
+burst.fill|взрыв
+circle.lefthalf.filled|половина
+peacesign|мир
+swirl.circle.righthalf.filled|спираль
+smallcircle.filled.circle.fill|точка мишень
+#emoji-face|Лица|Faces|😀
+😀|улыбка
+😁|улыбка радость
+😂|смех
+😊|улыбка добро
+😇|ангел
+🙂|улыбка
+😉|подмигивание
+😍|любовь
+🥰|любовь
+😘|поцелуй
+😋|вкусно
+😎|круто очки
+🤓|учёба умник
+🤩|восторг звёзды
+🥳|праздник
+🤔|думать
+🤫|тихо тишина
+😴|сон
+🥱|усталость зевок
+😌|спокойствие
+😤|усилие
+😭|плач
+😡|злость
+🥵|жара
+🥶|холод
+🤒|болезнь
+🤕|травма
+🤖|робот
+👻|призрак
+💀|череп
+👽|инопланетянин
+🎃|тыква хэллоуин
+#emoji-people|Жесты и люди|People|💪
+💪|сила тренировка
+👍|хорошо
+👏|аплодисменты
+🙌|победа
+🙏|молитва спасибо
+🤝|договор встреча
+✌️|мир победа
+🤞|удача
+👋|привет
+✍️|писать
+🧠|мозг ум
+🫀|сердце
+🫁|лёгкие
+🦷|зуб стоматолог
+👀|смотреть
+👶|ребёнок
+👨‍👩‍👧|семья
+👩‍❤️‍👨|пара
+🧘|медитация йога
+🏃|бег
+🚶|ходьба
+🏋️|штанга зал
+🤸|гимнастика
+🚴|велосипед
+🏊|плавание
+🧗|скалолазание
+🧑‍💻|программист работа
+🧑‍🍳|повар готовить
+🧑‍🎓|студент
+🧑‍🏫|учитель
+🧑‍⚕️|врач
+🧑‍🔧|ремонт мастер
+💇|стрижка
+💅|маникюр
+🛀|ванна
+#emoji-nature|Животные и природа|Nature|🐶
+🐶|собака
+🐱|кошка
+🐭|мышь
+🐰|кролик
+🦊|лиса
+🐻|медведь
+🐼|панда
+🐯|тигр
+🦁|лев
+🐮|корова
+🐷|свинья
+🐸|лягушка
+🐵|обезьяна
+🐔|курица
+🐧|пингвин
+🦅|орёл
+🦉|сова
+🐺|волк
+🐴|лошадь
+🦄|единорог
+🐝|пчела
+🦋|бабочка
+🐢|черепаха
+🐍|змея
+🐠|рыба
+🐬|дельфин
+🐳|кит
+🌱|росток
+🌿|трава
+🌵|кактус
+🌳|дерево
+🌲|ёлка
+🌷|тюльпан
+🌹|роза
+🌻|подсолнух
+🌸|цветок
+🍀|клевер удача
+🍁|лист осень
+🍄|гриб
+🌙|луна
+☀️|солнце
+⭐️|звезда
+🌟|звезда
+⚡️|молния
+🔥|огонь
+🌈|радуга
+☁️|облако
+🌧️|дождь
+❄️|снежинка
+☃️|снеговик
+🌊|волна море
+💧|капля вода
+#emoji-food|Еда|Food|🍎
+🍎|яблоко
+🍐|груша
+🍊|апельсин мандарин
+🍋|лимон
+🍌|банан
+🍉|арбуз
+🍇|виноград
+🍓|клубника
+🫐|черника
+🍒|вишня
+🍑|персик
+🥭|манго
+🍍|ананас
+🥝|киви
+🍅|помидор
+🥑|авокадо
+🥦|брокколи
+🥬|салат
+🥒|огурец
+🌶️|перец
+🌽|кукуруза
+🥕|морковь
+🧄|чеснок
+🧅|лук
+🥔|картофель
+🍞|хлеб
+🥐|круассан
+🧀|сыр
+🥚|яйцо
+🍳|яичница завтрак
+🥞|блины
+🥓|бекон
+🥩|мясо стейк
+🍗|курица
+🍖|мясо
+🍔|бургер
+🍟|картофель фри
+🍕|пицца
+🌭|хотдог
+🌮|тако
+🥗|салат
+🍲|суп
+🍜|лапша
+🍝|паста макароны
+🍣|суши
+🥟|пельмени
+🍚|рис
+🍤|креветки
+🍦|мороженое
+🍰|торт
+🎂|торт день рождения
+🍫|шоколад
+🍬|конфета
+🍪|печенье
+🍩|пончик
+🍯|мёд
+🥛|молоко
+☕️|кофе
+🍵|чай
+🧃|сок
+🥤|напиток
+🍺|пиво
+🍷|вино
+🥜|орехи
+#emoji-things|Предметы|Objects|📌
+📌|кнопка закрепить
+📎|скрепка
+✏️|карандаш
+📝|заметка
+📖|книга
+📚|книги
+📓|тетрадь дневник
+📅|календарь
+⏰|будильник
+⏳|песочные часы
+⌚️|часы
+📱|телефон
+💻|ноутбук
+🖥️|компьютер
+🎧|наушники
+🎤|микрофон
+🎸|гитара
+🎹|пианино
+🎨|рисование
+🎬|кино
+📷|камера
+🎮|игры
+🎲|кубик
+🧩|пазл
+🧸|мишка
+🎁|подарок
+🎈|шарик
+🎉|праздник
+🏆|кубок
+🥇|медаль первое место
+🎯|цель
+⚽️|футбол
+🏀|баскетбол
+🏐|волейбол
+🎾|теннис
+🏓|настольный теннис
+🥊|бокс
+🛹|скейт
+🎿|лыжи
+⛸️|коньки
+🚗|машина
+🚕|такси
+🚌|автобус
+🚆|поезд
+✈️|самолёт
+🚲|велосипед
+🛴|самокат
+⛽️|заправка
+🏠|дом
+🏢|офис
+🏫|школа
+🏥|больница
+🏦|банк
+🏪|магазин
+⛺️|палатка
+🏖️|пляж
+🏔️|горы
+🔑|ключ
+🔧|ремонт ключ
+🔨|молоток
+🧹|уборка метла
+🧺|стирка корзина
+🧼|мыло
+🪥|зубная щётка
+🧴|крем лосьон
+🚿|душ
+🛏️|кровать
+🛒|покупки тележка
+🛍️|покупки
+👕|футболка
+👟|кроссовки
+🎒|рюкзак
+👜|сумка
+🧳|чемодан
+☂️|зонт
+💊|таблетка
+💉|укол
+🩺|врач
+🌡️|градусник
+💡|идея лампочка
+🔋|батарея
+💰|деньги
+💳|карта оплата
+📈|рост график
+📦|посылка
+✉️|письмо
+📞|звонок
+🔔|звонок
+🗑️|мусор
+#emoji-signs|Символы|Symbols|❤️
+❤️|сердце
+🧡|сердце оранжевое
+💛|сердце жёлтое
+💚|сердце зелёное
+💙|сердце синее
+💜|сердце фиолетовое
+🖤|сердце чёрное
+🤍|сердце белое
+💯|сто процентов
+✅|галочка готово
+☑️|галочка
+❌|крест нет
+❗️|важно
+❓|вопрос
+⭕️|круг
+🚫|запрет
+♻️|переработка
+✨|блеск
+💫|звезда
+💥|взрыв
+💤|сон
+🎵|музыка
+➕|плюс
+🔴|красный
+🟠|оранжевый
+🟡|жёлтый
+🟢|зелёный
+🔵|синий
+🟣|фиолетовый
+⚫️|чёрный
+⚪️|белый
+🏁|финиш
+🚩|флаг
+☯️|инь янь
+☮️|мир
+🔒|замок

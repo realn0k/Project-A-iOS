@@ -1,0 +1,271 @@
+import SwiftUI
+import UserNotifications
+
+/// Hands the plan to iOS and carries out the buttons on notifications.
+@Observable
+final class Notifier: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Notifier()
+
+    /// nil until iOS answers.
+    private(set) var allowed: Bool?
+    private(set) var planned: [Reminder] = []
+    @ObservationIgnored private let center = UNUserNotificationCenter.current()
+
+    static let sounds: [(id: String, ru: String, en: String)] = [
+        ("default", "Системный", "System"), ("chime", "Перезвон", "Chime"), ("bell", "Колокол", "Bell"), ("soft", "Мягкий", "Soft"),
+        ("pop", "Капля", "Drop"), ("digital", "Цифровой", "Digital"), ("none", "Без звука", "Silent"),
+    ]
+
+    static func sound(_ id: String) -> UNNotificationSound? {
+        switch id {
+        case "default": return .default
+        case "none": return nil
+        default: return UNNotificationSound(named: UNNotificationSoundName("\(id).wav"))
+        }
+    }
+
+    func start() {
+        center.delegate = self
+        registerCategories()
+        refreshStatus()
+    }
+
+    func refreshStatus() {
+        center.getNotificationSettings { s in
+            let ok = s.authorizationStatus == .authorized || s.authorizationStatus == .provisional
+            let asked = s.authorizationStatus != .notDetermined
+            DispatchQueue.main.async { self.allowed = asked ? ok : nil }
+        }
+    }
+
+    /// Asks once; later calls only report the answer.
+    func ask(_ done: ((Bool) -> Void)? = nil) {
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+            DispatchQueue.main.async {
+                self.allowed = ok
+                done?(ok)
+                if ok { self.replan() }
+            }
+        }
+    }
+
+    func registerCategories() {
+        let snooze = Prefs.shared.reminders.snooze
+        func action(_ id: String, _ title: String, _ icon: String, open: Bool = false) -> UNNotificationAction {
+            UNNotificationAction(identifier: id, title: title, options: open ? [.foreground] : [], icon: UNNotificationActionIcon(systemImageName: icon))
+        }
+        let later = action("snooze", L("Отложить на \(snooze) мин", "Snooze \(snooze) min"), "clock.arrow.circlepath")
+        let hour = action("hour", L("Через час", "In an hour"), "clock")
+        func category(_ id: String, _ actions: [UNNotificationAction]) -> UNNotificationCategory {
+            UNNotificationCategory(identifier: id, actions: actions, intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: L("Напоминание", "Reminder"), options: [.customDismissAction])
+        }
+        center.setNotificationCategories([
+            category("TASK", [action("done", L("Выполнено", "Done"), "checkmark.circle"), later, hour, action("tomorrow", L("Завтра", "Tomorrow"), "arrow.right.circle")]),
+            category("TASKS", [action("done", L("Выполнены все", "All done"), "checkmark.circle"), later, hour]),
+            category("SUPP", [action("take", L("Принял", "Taken"), "checkmark.circle"), later, hour]),
+            category("WATER", [action("water250", L("+250 мл", "+250 ml"), "drop"), action("water500", L("+500 мл", "+500 ml"), "drop.fill")]),
+            category("REST", [action("rest30", L("+30 секунд", "+30 seconds"), "plus.circle"), action("restStart", L("Новый отдых", "Rest again"), "timer")]),
+            category("FOCUS", [action("break", L("Перерыв", "Break"), "cup.and.saucer"), action("again", L("Ещё раунд", "One more round"), "scope")]),
+            category("PLAIN", []),
+        ])
+    }
+
+    private static func category(_ kind: Reminder.Kind) -> String {
+        switch kind {
+        case .task: return "TASK"
+        case .tasks: return "TASKS"
+        case .supplement: return "SUPP"
+        case .water: return "WATER"
+        default: return "PLAIN"
+        }
+    }
+
+    // MARK: Planning
+
+    private func planner() -> ReminderPlanner {
+        let store = Store.shared
+        var p = ReminderPlanner(settings: Prefs.shared.reminders, book: store.book, now: Date())
+        p.intakes = { day in
+            store.supplements.filter(\.active).map { ReminderPlanner.Intake(supplement: $0, plan: store.plan($0, day), taken: store.taken($0, day)) }
+        }
+        p.workout = { day in
+            let list = store.exercises(day)
+            guard !list.isEmpty else { return nil }
+            var body = countText(list.count, "упражнение", "упражнения", "упражнений", "exercise", "exercises")
+            let up = list.filter { store.target($0, day)?.mood == .up }.compactMap { store.library[$0.exId]?.title }
+            if !up.isEmpty { body += L(". Прибавь вес: ", ". Add weight: ") + up.prefix(2).joined(separator: ", ") }
+            return ReminderPlanner.Workout(title: store.actual(day).focusTitle, body: body, done: store.visits.contains(day))
+        }
+        if store.profile["remindWorkout"] == "1" { p.workoutTime = Clock.parse(store.profile["workoutTime"] ?? "18:00") }
+        if store.profile["remindNutr"] == "1" {
+            p.nutritionTimes = (store.profile["remindNutrTimes"] ?? "20:00").components(separatedBy: ",").compactMap(Clock.parse)
+            let totals = store.totals(store.today)
+            let keys = (store.profile["remindNutrKeys"] ?? "0").components(separatedBy: ",").compactMap { Int($0) }.compactMap(Metric.init(rawValue:))
+            p.missingToday = keys.compactMap { m in
+                let left = store.goal(m) - totals[m.rawValue]
+                return left > 0 && !m.isLimit ? "\(m.title) \(Fmt.whole(left)) \(m.unit)" : nil
+            }
+        }
+        let water = store.goal(.water)
+        p.waterDone = water > 0 && store.totals(store.today)[6] >= water
+        p.weighedToday = store.weights[store.today] != nil
+        p.weekSummary = weekSummary(store)
+        p.snoozed = Prefs.shared.snoozed.filter { $0.at > Date().timeIntervalSince1970 }
+        return p
+    }
+
+    private func weekSummary(_ store: Store) -> String {
+        let start = store.today.weekStart
+        var done = 0, total = 0
+        for i in 0...store.today.weekday { let p = store.book.progress(start + i); done += p.done; total += p.total }
+        var parts: [String] = []
+        if total > 0 { parts.append(L("Задачи: \(done) из \(total)", "Tasks: \(done) of \(total)")) }
+        let visits = VisitStats.count(store.visits, from: start, to: start + 6)
+        parts.append(L("тренировок: \(visits)", "workouts: \(visits)"))
+        return parts.joined(separator: ", ")
+    }
+
+    func replan() {
+        let prefs = Prefs.shared
+        let fresh = prefs.snoozed.filter { $0.at > Date().timeIntervalSince1970 }
+        if fresh != prefs.snoozed { prefs.snoozed = fresh }
+        let plan = planner().plan()
+        planned = plan
+        let store = Store.shared
+        let settings = prefs.reminders
+        let sound = Notifier.sound(settings.sound)
+        var badges: [Day: Int] = [:]
+        func left(_ day: Day) -> Int {
+            if let n = badges[day] { return n }
+            let p = store.book.progress(day)
+            badges[day] = p.total - p.done
+            return p.total - p.done
+        }
+        let requests = plan.map { r -> UNNotificationRequest in
+            let c = UNMutableNotificationContent()
+            c.title = r.title
+            c.body = r.body
+            c.categoryIdentifier = Notifier.category(r.kind)
+            c.threadIdentifier = r.kind.rawValue
+            c.sound = sound
+            c.interruptionLevel = r.kind == .water || r.kind == .refresh ? .passive : .active
+            if settings.badge && settings.tasks { c.badge = NSNumber(value: left(r.day)) }
+            c.userInfo = ["kind": r.kind.rawValue, "items": r.items, "day": r.day.key, "sig": "\(r.title)|\(r.body)|\(r.at.timeIntervalSince1970)|\(settings.sound)|\(settings.badge ? left(r.day) : -1)"]
+            let parts = Day.calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: r.at)
+            return UNNotificationRequest(identifier: "p|" + r.id, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+        }
+        center.getPendingNotificationRequests { [center] old in
+            // Only what changed is touched, so a planned notification never disappears for a moment.
+            let current = Dictionary(old.filter { $0.identifier.hasPrefix("p|") }.map { ($0.identifier, $0.content.userInfo["sig"] as? String ?? "") }, uniquingKeysWith: { a, _ in a })
+            let wanted = Set(requests.map(\.identifier))
+            center.removePendingNotificationRequests(withIdentifiers: current.keys.filter { !wanted.contains($0) })
+            for r in requests where current[r.identifier] != r.content.userInfo["sig"] as? String { center.add(r) }
+        }
+        center.setBadgeCount(settings.badge && settings.enabled && settings.tasks ? left(store.today) : 0)
+        clearDone(store)
+    }
+
+    /// Takes away delivered reminders of tasks that are already done.
+    private func clearDone(_ store: Store) {
+        let book = store.book
+        center.getDeliveredNotifications { [center] list in
+            let gone = list.filter { n in
+                let info = n.request.content.userInfo
+                guard let day = (info["day"] as? String).flatMap(Day.init(key:)), let items = info["items"] as? [String], !items.isEmpty else { return false }
+                switch info["kind"] as? String {
+                case "task", "tasks": return items.allSatisfy { id in book.version(id, on: day).map { book.isDone($0, day) } ?? true }
+                default: return false
+                }
+            }.map(\.request.identifier)
+            if !gone.isEmpty { center.removeDeliveredNotifications(withIdentifiers: gone) }
+        }
+    }
+
+    func test() {
+        let c = UNMutableNotificationContent()
+        c.title = L("Проверка уведомлений", "Notification test")
+        c.body = L("Так будут выглядеть напоминания. Потяни вниз — появятся кнопки.", "This is how reminders look. Pull down to see the buttons.")
+        c.sound = Notifier.sound(Prefs.shared.reminders.sound)
+        c.categoryIdentifier = "TASK"
+        c.userInfo = ["kind": "test"]
+        center.add(UNNotificationRequest(identifier: "test", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)))
+    }
+
+    // MARK: Delegate
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let category = notification.request.content.categoryIdentifier
+        // The app already shows its own timers.
+        done(["REST", "FOCUS", "MIND"].contains(category) ? [.sound] : [.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        let action = response.actionIdentifier
+        DispatchQueue.main.async {
+            self.handle(action, info)
+            Store.shared.flushNow()
+            self.replan()
+            WidgetBridge.update()
+            done()
+        }
+    }
+
+    private func handle(_ action: String, _ info: [AnyHashable: Any]) {
+        let store = Store.shared
+        let kind = info["kind"] as? String ?? ""
+        let items = info["items"] as? [String] ?? []
+        let day = (info["day"] as? String).flatMap(Day.init(key:)) ?? store.today
+
+        func snooze(_ minutes: Int) {
+            guard !items.isEmpty else { return }
+            let at = Date().addingTimeInterval(Double(minutes * 60)).timeIntervalSince1970
+            Prefs.shared.snoozed.append(Snooze(kind: kind == "supplement" ? "supplement" : "task", items: items, day: day, at: at))
+        }
+
+        switch action {
+        case "done":
+            for id in items { store.setTask(id, day, done: true) }
+        case "take":
+            for slot in items {
+                let p = slot.components(separatedBy: ":")
+                if p.count == 2, let n = Int(p[1]) { store.setIntake(p[0], n, day, true) }
+            }
+        case "snooze": snooze(Prefs.shared.reminders.snooze)
+        case "hour": snooze(60)
+        case "tomorrow":
+            for id in items {
+                if let t = store.book.version(id, on: day) { store.moveTask(t, from: day, to: store.today + 1) }
+            }
+        case "water250": store.addQuick(.water, 250, store.today)
+        case "water500": store.addQuick(.water, 500, store.today)
+        case "rest30": RestTimer.shared.run(30)
+        case "restStart": RestTimer.shared.run(Prefs.shared.restSeconds)
+        case "break": FocusTimer.shared.begin(nil, minutes: Prefs.shared.breakMinutes, rest: true)
+        case "again": FocusTimer.shared.begin(nil, minutes: Prefs.shared.focusMinutes)
+        case UNNotificationDefaultActionIdentifier: open(kind, items, day)
+        default: break
+        }
+    }
+
+    private func open(_ kind: String, _ items: [String], _ day: Day) {
+        let r = Router.shared
+        switch kind {
+        case "task":
+            r.go(.tasks, day: day)
+            if let id = items.first { r.sheet = .task(id, day) }
+        case "tasks", "morning", "streak": r.go(.tasks, day: day)
+        case "evening": r.go(.tasks, day: day); r.sheet = .review(day)
+        case "supplement": r.go(.supps)
+        case "workout", "REST": r.go(.training)
+        case "nutrition", "water": r.go(.food)
+        case "weekly": r.go(.progress)
+        case "weigh": r.go(.progress); r.sheet = .weight
+        case "measure": r.go(.progress); r.sheet = .measures
+        case "journal": r.sheet = .journal(day)
+        case "FOCUS": r.sheet = .focus(nil)
+        case "MIND": r.sheet = .meditation
+        default: break
+        }
+    }
+}

@@ -1,0 +1,4 @@
+"NSFaceIDUsageDescription" = "Face ID opens Project A without typing the passcode.";
+"NSLocalNetworkUsageDescription" = "Project A finds the computer in your network to exchange data and get updates.";
+"NSCameraUsageDescription" = "The camera scans food barcodes and takes progress photos.";
+"NSPhotoLibraryAddUsageDescription" = "Project A saves the pictures you share to Photos.";

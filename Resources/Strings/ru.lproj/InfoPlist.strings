@@ -1,0 +1,4 @@
+"NSFaceIDUsageDescription" = "Face ID открывает Project A без ввода код-пароля.";
+"NSLocalNetworkUsageDescription" = "Project A находит компьютер в твоей сети, чтобы синхронизировать данные и получать обновления.";
+"NSCameraUsageDescription" = "Камера нужна, чтобы сканировать штрихкоды продуктов и делать фото прогресса.";
+"NSPhotoLibraryAddUsageDescription" = "Project A сохраняет в «Фото» картинки, которыми ты делишься.";

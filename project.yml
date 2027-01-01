@@ -1,41 +1,142 @@
-# Project A для iPhone — описание проекта для XcodeGen.
-# Xcode-проект создаётся из этого файла автоматически при сборке на GitHub.
+# XcodeGen makes the Xcode project from this file: brew install xcodegen && xcodegen
 name: ProjectA
+
 options:
   bundleIdPrefix: com.alikhan
+  developmentLanguage: ru
   deploymentTarget:
     iOS: "17.0"
-  createIntermediateGroups: true
-  # свои иконки из папки CustomIcons → дополнительные иконки приложения
-  preGenCommand: bash ci/custom-icons.sh
+  groupSortPosition: top
+
 settings:
   base:
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "20"
     SWIFT_VERSION: "5.0"
-    SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
-    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
-    ENABLE_PREVIEWS: NO
-    CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGN_STYLE: Manual
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
+
 targets:
   ProjectA:
     type: application
     platform: iOS
     sources:
-      - path: ProjectA
-        excludes:
-          - Info.plist
-    scheme: {}
+      - App
+      - Core
+      - Shared
+      - Resources
+    dependencies:
+      - target: ProjectAWidgets
     settings:
       base:
-        PRODUCT_NAME: ProjectA
         PRODUCT_BUNDLE_IDENTIFIER: com.alikhan.projecta
-        INFOPLIST_FILE: ProjectA/Info.plist
-        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Support/App.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        SUPPORTS_MACCATALYST: NO
-        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+    info:
+      path: Support/App-Info.plist
+      properties:
+        CFBundleDisplayName: Project A
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations: [ru, en]
+        INAlternativeAppNames:
+          - INAlternativeAppName: Проект А
+          - INAlternativeAppName: Проект Эй
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        # Backups and .ipa files are visible in the Files app and in iTunes.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIRequiredDeviceCapabilities: [arm64]
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.alikhan.projecta.refresh]
+        NSSupportsLiveActivities: true
+        # The computer answers over plain http in the home network. Everything else goes over https.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # Only matters when the app is built with Xcode 26: keeps the look it was drawn for.
+        UIDesignRequiresCompatibility: true
+        NSFaceIDUsageDescription: Face ID открывает Project A без ввода код-пароля.
+        NSLocalNetworkUsageDescription: Project A находит компьютер в твоей сети, чтобы синхронизировать данные и получать обновления.
+        NSCameraUsageDescription: Камера нужна, чтобы сканировать штрихкоды продуктов и делать фото прогресса.
+        NSPhotoLibraryAddUsageDescription: Project A сохраняет в «Фото» картинки, которыми ты делишься.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.alikhan.projecta.day
+            CFBundleURLSchemes: [projectaday]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Данные Project A
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.alikhan.projecta.data]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.alikhan.projecta.data
+            UTTypeDescription: Данные Project A
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [pab]
+
+  ProjectAWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Core
+      - Shared
+      - Resources/Strings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alikhan.projecta.widgets
+        CODE_SIGN_ENTITLEMENTS: Support/Widgets.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Support/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: Project A
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations: [ru, en]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  # Opens every screen in a simulator with sample data and takes pictures.
+  Screens:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/Screens]
+    dependencies:
+      - target: ProjectA
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alikhan.projecta.screens
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  ProjectA:
+    build:
+      targets:
+        ProjectA: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  Screens:
+    build:
+      targets:
+        ProjectA: all
+        Screens: [test]
+    test:
+      config: Debug
+      targets: [Screens]

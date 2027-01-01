@@ -1,0 +1,32 @@
+#!/bin/bash
+# Runs the interface test in a simulator and leaves the pictures in build/screens.
+set -o pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build
+[ -d ProjectA.xcodeproj ] || xcodegen --quiet
+runtime=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform']=='iOS'][-1]['identifier'])")
+id=$(xcrun simctl create Screens "${DEVICE:-iPhone 13}" "$runtime")
+echo "Simulator: ${DEVICE:-iPhone 13}, $runtime"
+rm -rf build/screens.xcresult build/screens
+# Plays the part of the Windows program in testSync.
+python3 tools/fake_pc.py > build/fake_pc.log 2>&1 &
+trap "kill $!" EXIT
+xcodebuild test -quiet -project ProjectA.xcodeproj -scheme Screens -destination "id=$id" -derivedDataPath build/sim \
+  -resultBundlePath build/screens.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${ONLY:+-only-testing:Screens/ScreensTests/$ONLY}
+code=$?
+xcrun xcresulttool export attachments --path build/screens.xcresult --output-path build/raw
+python3 - <<'PY'
+import json, os, re, shutil, subprocess
+os.makedirs('build/screens', exist_ok=True)
+for test in json.load(open('build/raw/manifest.json')):
+    for a in test['attachments']:
+        name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
+        base = os.path.splitext(name)[0]
+        if not re.match(r'(ru|en|li)-\d\d-', base): continue
+        source = os.path.join('build/raw', a['exportedFileName'])
+        group = re.sub(r'.*test(\w+).*', r'\1', test.get('testIdentifier', ''))
+        subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1266', source, '--out', f'build/screens/{group}-{base}.jpg'], stdout=subprocess.DEVNULL)
+PY
+rm -rf build/raw
+ls build/screens | wc -l
+exit $code
