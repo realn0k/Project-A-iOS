@@ -17,4 +17,6 @@ check() {
 check ProjectA "${phone[@]}" App/*.swift Core/*.swift Shared/*.swift
 check ProjectAWidgets "${phone[@]}" -application-extension Widgets/*.swift Core/*.swift Shared/*.swift
 check Screens "${simulator[@]}" Tests/Screens/*.swift
+echo "== Icons"
+python3 tools/symbols.py || code=1
 exit $code
