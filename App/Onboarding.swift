@@ -55,6 +55,7 @@ struct Onboarding: View {
         .preferredColorScheme(Theme.shared.scheme)
         .sheet(item: $sheet) { extra($0) }
         .fileImporter(isPresented: $restoring, allowedContentTypes: [.item]) { result in if let url = try? result.get() { restore(url) } }
+        .modifier(IncomingFile(welcome: true, loaded: afterLoading))
         .onAppear(perform: fill)
     }
 
@@ -340,9 +341,16 @@ struct Onboarding: View {
             return
         }
         store.apply(content, fromComputer: content.fromComputer)
-        restored = true
         Snack.shared.show(L("Данные загружены", "Data loaded"))
-        go(1)
+        afterLoading()
+    }
+
+    /// The questions are already answered by the loaded data, only the tabs are left to choose.
+    private func afterLoading() {
+        restored = true
+        picked = []
+        forward = true
+        Motion.run { step = .parts }
     }
 
     private func finish() {

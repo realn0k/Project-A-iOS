@@ -154,15 +154,20 @@ final class ScreensTests: XCTestCase {
                 seen.insert(label)
                 row.tap()
                 shot("page", wait: 900_000)
-                // Not every row opens a page, and the bar behind the sheet has buttons too.
-                let back = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Назад', 'Настройки'}"))
-                back.allElementsBoundByIndex.first { $0.isHittable }?.tap()
-                usleep(500_000)
+                // Not every row opens a page.
+                back(to: "Настройки")
             }
             scroll()
             usleep(500_000)
         }
         XCTAssertGreaterThan(seen.count, 14, "some settings pages did not open")
+    }
+
+    /// Bars behind a sheet and bars of other tabs have buttons too, so the one on top is looked for.
+    private func back(to title: String) {
+        let all = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Назад", title]))
+        all.allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        usleep(500_000)
     }
 
     /// Names of all buttons at once: asking every button takes most of a second each.
@@ -293,7 +298,7 @@ final class ScreensTests: XCTestCase {
         shot("score", wait: 1_200_000)
         scroll()
         shot("score-2")
-        app.navigationBars.buttons.firstMatch.tap()
+        back(to: "Тренировка")
         let find = app.buttons["Подобрать мне"].firstMatch
         for _ in 0..<4 where !(find.exists && find.isHittable) { app.swipeDown(velocity: .fast) }
         find.tap()

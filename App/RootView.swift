@@ -44,16 +44,22 @@ struct RootView: View {
     }
 }
 
-/// Asks before a backup file replaces the data.
-private struct IncomingFile: ViewModifier {
+/// Asks before a backup file replaces the data. The welcome screen lies over everything else,
+/// so while it is open it asks itself.
+struct IncomingFile: ViewModifier {
+    var welcome = false
+    var loaded: () -> Void = {}
     @State private var router = Router.shared
+    @State private var prefs = Prefs.shared
 
     func body(content: Content) -> some View {
-        content.alert(L("Загрузить данные из файла?", "Load data from the file?"), isPresented: Binding(get: { router.incoming != nil }, set: { if !$0 { router.incoming = nil } }), presenting: router.incoming) { file in
+        let here = prefs.welcomed != welcome
+        content.alert(L("Загрузить данные из файла?", "Load data from the file?"), isPresented: Binding(get: { here && router.incoming != nil }, set: { if !$0 { router.incoming = nil } }), presenting: router.incoming) { file in
             Button(L("Загрузить", "Load")) {
                 Store.shared.apply(file, fromComputer: file.fromComputer)
                 Haptic.success()
                 Snack.shared.show(L("Данные загружены", "Data loaded"))
+                loaded()
             }
             Button(L("Отмена", "Cancel"), role: .cancel) {}
         } message: { file in
