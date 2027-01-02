@@ -239,10 +239,12 @@ final class ScreensTests: XCTestCase {
             scroll(2)
             app.swipeDown(velocity: .fast)
             app.swipeDown(velocity: .fast)
-            let strip = dayButton("Среда,")
-            XCTAssertNotNil(strip, "no days above the tasks")
             mark("other weeks")
-            strip?.swipeLeft()
+            if let from = dayButton("Суббота,") {
+                from.press(forDuration: 0.03, thenDragTo: from.withOffset(CGVector(dx: -200, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+            } else {
+                XCTFail("no days above the tasks")
+            }
             usleep(900_000)
             dayButton("Вторник,")?.tap()
             shot("week-\(round)", wait: 2_500_000)
@@ -257,6 +259,14 @@ final class ScreensTests: XCTestCase {
             XCTAssertTrue(app.buttons["tab.today"].waitForExistence(timeout: 10), "the app did not come back")
         }
         XCTAssertEqual(app.state, .runningForeground, "the app is gone")
+    }
+
+    /// Opens the app again with what it has saved: as usual, on the tasks and with a code.
+    func testAgain() {
+        launch()
+        usleep(1_500_000)
+        XCUIDevice.shared.press(.home)
+        usleep(1_500_000)
         for name in ["today", "tasks", "code"] {
             app.terminate()
             mark("open again: " + name)
@@ -278,8 +288,19 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    private func dayButton(_ start: String) -> XCUIElement? {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).allElementsBoundByIndex.first { $0.isHittable }
+    /// The middle of a day in the week on the screen. Asking a day of another week whether it can be
+    /// tapped stops the test.
+    private func dayButton(_ start: String) -> XCUICoordinate? {
+        guard let top = try? app.snapshot() else { return nil }
+        var left: [XCUIElementSnapshot] = [top]
+        while let next = left.popLast() {
+            let f = next.frame
+            if next.elementType == .button, next.label.hasPrefix(start), f.width > 20, f.minX >= 0, f.maxX <= top.frame.width, f.minY > 60 {
+                return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY))
+            }
+            left += next.children
+        }
+        return nil
     }
 
     // MARK: Actions
