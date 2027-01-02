@@ -46,7 +46,9 @@ final class ScreensTests: XCTestCase {
 
     private func segment(_ id: String) {
         mark("segment " + id)
-        app.buttons["seg." + id].firstMatch.tap()
+        // Three tabs have a "day", and the ones behind may still be in the tree. Only the one of the tasks is used.
+        let all = app.buttons.matching(identifier: "seg." + id)
+        (id == "day" ? all.matching(NSPredicate(format: "label == %@", "День")) : all).firstMatch.tap()
     }
 
     /// Opens a link the way a widget does. The app keeps running.
