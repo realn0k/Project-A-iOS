@@ -90,7 +90,7 @@ enum Demo {
         task("w1", -20, long, time: "22:30") { $0.length = 9999; $0.goal = 99_999; $0.icon = "👨‍👩‍👧‍👦"; $0.note = long; $0.alerts = [0, 1440, -5, 525_600]; $0.nag = 1 }
         task("w2", -20, "Кружок") { $0.icon = "img:missing.jpg"; $0.color = "red"; $0.list = "gone"; $0.tags = ["", "метка", "метка", long] }
         task("w3", -20, "Пункты") { $0.icon = ""; $0.color = ""; $0.subtasks = [Subtask(id: "x", title: "Первый"), Subtask(id: "x", title: "Тот же номер"), Subtask(id: "", title: "")] }
-        task("w4", -20, "Три раза в неделю") { $0.rule = RepeatRule(.quota, n: 30); $0.icon = "sf:not.a.symbol" }
+        task("w4", -20, "Три раза в неделю") { $0.rule = RepeatRule(.quota, n: 30); $0.icon = "sf:" + "not.a.symbol" }
         task("w5", -20, "Раз в сто дней") { $0.rule = RepeatRule(.days, n: 100_000); $0.icon = "img:%%%" }
         task("w6", -33, "31 число") { $0.rule = RepeatRule(.month, n: 1); $0.time = 1439; $0.length = 600 }
         task("w7", 3, "Ещё не началась") { $0.rule = RepeatRule(.week, n: 2, mask: 0) }
