@@ -37,6 +37,11 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        # An iPhone gives the main thread 1 MB of stack unless the app asks for more, and SwiftUI
+        # goes very deep into screens made of many parts. Tests can ask for the usual size.
+        MAIN_STACK: "0x800000"
+        OTHER_LDFLAGS: $(inherited) -Wl,-stack_size,$(MAIN_STACK)
+        ENABLE_DEBUG_DYLIB: NO
     info:
       path: Support/App-Info.plist
       properties:

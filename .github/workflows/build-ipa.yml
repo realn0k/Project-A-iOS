@@ -37,6 +37,10 @@ on:
         description: С оптимизацией, как в выпуске
         type: boolean
         default: false
+      stack:
+        description: Стек главного потока, 0x100000 — как у iPhone. Пусто — как в проекте
+        type: string
+        default: ""
 
 concurrency:
   group: build-${{ github.ref }}-${{ github.event_name == 'push' && 'push' || github.run_id }}
@@ -114,6 +118,7 @@ jobs:
       IOS: ${{ inputs.ios }}
       DEVICE: ${{ inputs.device }}
       FAST: ${{ inputs.fast }}
+      STACK: ${{ inputs.stack }}
     steps:
       - uses: actions/checkout@v4
       - run: bash tools/xcode.sh

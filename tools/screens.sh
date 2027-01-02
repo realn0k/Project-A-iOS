@@ -3,6 +3,7 @@
 # ONLY="testTasks testLinks" runs just these, DEVICE="iPad mini (A17 Pro)" and IOS=18 choose another
 # simulator. Without them it is an iPhone 13 with the newest iOS there is. An exact version such as
 # IOS=18.0 is downloaded when it is missing. FAST=true builds with the optimizer, as in a release.
+# STACK=0x100000 gives the main thread as little room as an iPhone does when the app asks for nothing.
 set -o pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
@@ -32,6 +33,7 @@ python3 tools/watch_load.py build/load build/stop &
 trap "touch build/stop; kill $pc" EXIT
 fast=()
 if [ "$FAST" = true ]; then fast=(SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule ENABLE_TESTABILITY=NO); fi
+if [ -n "$STACK" ]; then fast+=("MAIN_STACK=$STACK"); fi
 xcodebuild test -quiet -project ProjectA.xcodeproj -scheme Screens -destination "id=$id" -derivedDataPath build/sim \
   -resultBundlePath build/screens.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO COMPILER_INDEX_STORE_ENABLE=NO "${fast[@]}" "${only[@]}"
 code=$?
