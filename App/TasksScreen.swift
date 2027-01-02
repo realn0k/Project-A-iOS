@@ -149,7 +149,7 @@ struct TaskDayView: View {
         let parts = store.taskSections(day)
         List {
             WeekStrip(day: $router.taskDay, progress: { d in
-                let p = store.book.progress(d)
+                let p = store.progress(d)
                 return p.total == 0 ? nil : Double(p.done) / Double(p.total)
             })
             .listRowBackground(Color.clear)
@@ -297,7 +297,7 @@ private struct DayHeader: View {
     @State private var choosing = false
 
     var body: some View {
-        let p = store.book.progress(day)
+        let p = store.progress(day)
         HStack(spacing: 14) {
             Button { choosing = true } label: {
                 VStack(alignment: .leading, spacing: 3) {
@@ -347,7 +347,7 @@ private struct OverdueCard: View {
     @State private var open = false
 
     var body: some View {
-        let late = store.book.overdue(today: store.today)
+        let late = store.overdue
         if !late.isEmpty {
             VStack(alignment: .leading, spacing: 11) {
                 Button { Motion.run { open.toggle() } } label: {
@@ -383,10 +383,11 @@ struct QuickAddBar: View {
     var list: String?
     @Environment(Store.self) private var store
     @State private var text = ""
+    /// What the phrase means, read once per letter and not each time the bar is drawn.
+    @State private var parsed = QuickAdd()
     @FocusState private var focused: Bool
 
     var body: some View {
-        let parsed = QuickAdd.parse(text, today: store.today)
         VStack(alignment: .leading, spacing: 9) {
             if focused && !text.isEmpty && !parsed.isPlain { hints(parsed).transition(Motion.up) }
             HStack(spacing: 9) {
@@ -399,7 +400,7 @@ struct QuickAddBar: View {
                 }
                 .padding(.horizontal, 15)
                 .padding(.vertical, 13)
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(Color.card, in: Capsule())
                 .overlay(Capsule().strokeBorder(focused ? Color.accent.opacity(0.7) : .line, lineWidth: focused ? 1.5 : 1))
                 Button {
                     if text.isEmpty { openEditor(typed) } else { add(typed) }
@@ -415,10 +416,10 @@ struct QuickAddBar: View {
         .padding(.top, 8)
         .padding(.bottom, focused ? 8 : TabBar.height + 8)
         .background(alignment: .bottom) { LinearGradient(colors: [Color.page.opacity(0), Color.page.opacity(0.9)], startPoint: .top, endPoint: .center).ignoresSafeArea().allowsHitTesting(false) }
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .animation(Motion.snappy, value: text.isEmpty)
         .animation(Motion.snappy, value: focused)
         .animation(Motion.snappy, value: parsed)
+        .onChange(of: text) { _, new in parsed = QuickAdd.parse(new, today: store.today) }
     }
 
     /// Read at the moment of the tap: what is drawn can be a few letters behind fast typing.
@@ -474,7 +475,7 @@ private struct SelectionBar: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        let list = store.book.tasks(on: day).filter { picked.contains($0.id) }
+        let list = store.tasks(on: day).filter { picked.contains($0.id) }
         VStack(spacing: 11) {
             Text(list.isEmpty ? L("Выбери задачи", "Pick tasks") : L("Выбрано: \(list.count)", "Selected: \(list.count)")).font(.subheadline.weight(.semibold)).contentTransition(.numericText())
             HStack(spacing: 6) {
@@ -542,7 +543,7 @@ private struct DayExtras: View {
     }
 
     private var focusNote: String {
-        let s = store.book.tasks(on: day).reduce(0) { $0 + store.book.state($1.id, day).focus }
+        let s = store.tasks(on: day).reduce(0) { $0 + store.book.state($1.id, day).focus }
         return s == 0 ? L("не было", "none") : Fmt.duration(minutes: max(1, s / 60))
     }
 

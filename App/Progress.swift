@@ -80,8 +80,6 @@ struct ProgressData {
             for m in store.muscleSets(store.exercises(day), done: day) { load[m.group, default: 0] += m.sets }
         }
         for g in Muscles.groups where g != "Кардио" && g != "Шея" { muscles.append((group: g, sets: load[g] ?? 0)) }
-
-        awards = Awards.all(store.awardFacts())
     }
 }
 
@@ -115,7 +113,15 @@ struct ProgressScreen: View {
         .onChange(of: router.sheet == nil) { _, closed in if closed && router.tab == .progress { refresh() } }
     }
 
-    private func refresh() { Motion.run { data = ProgressData(store) } }
+    private func refresh() {
+        var new = ProgressData(store)
+        new.awards = data.awards
+        Motion.run { data = new }
+        Task { @MainActor in
+            let all = Awards.all(await store.awardFacts())
+            Motion.run { data.awards = all }
+        }
+    }
 
     private var tiles: some View {
         let change = data.month - data.lastMonth
@@ -386,6 +392,6 @@ struct AwardsView: View {
             }
         }
         .sheetStyle()
-        .onAppear { awards = Awards.all(store.awardFacts()) }
+        .task { awards = Awards.all(await store.awardFacts()) }
     }
 }

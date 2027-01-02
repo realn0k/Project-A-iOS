@@ -13,6 +13,13 @@ extension Color {
     static var raised: Color { Theme.shared.raised }
     static var line: Color { Theme.shared.line }
 
+    static let good = Fixed.good
+    static let warn = Fixed.warn
+    static let bad = Fixed.bad
+}
+
+/// Colours that are the same in every theme.
+private enum Fixed {
     static let good = Color(hex: "#30D158")
     static let warn = Color(hex: "#FF9F0A")
     static let bad = Color(hex: "#FF453A")
@@ -25,9 +32,9 @@ extension ShapeStyle where Self == Color {
     static var card: Color { Theme.shared.card }
     static var raised: Color { Theme.shared.raised }
     static var line: Color { Theme.shared.line }
-    static var good: Color { Color(hex: "#30D158") }
-    static var warn: Color { Color(hex: "#FF9F0A") }
-    static var bad: Color { Color(hex: "#FF453A") }
+    static var good: Color { Fixed.good }
+    static var warn: Color { Fixed.warn }
+    static var bad: Color { Fixed.bad }
 }
 
 struct AccentChoice: Identifiable {
@@ -204,28 +211,5 @@ extension View {
             .preferredColorScheme(Theme.shared.scheme)
     }
 
-    /// A card shrinks and blurs a little while its last piece leaves the screen. Counted in points:
-    /// a tall card stays readable as long as a good part of it is seen.
-    @ViewBuilder
-    func softEdges() -> some View {
-        if Prefs.shared.blur && Prefs.shared.motion == 2 {
-            visualEffect { view, geo in
-                let gone = geo.hiddenShare
-                return view.opacity(1 - gone * 0.45).scaleEffect(1 - gone * 0.035).blur(radius: gone * 3)
-            }
-        } else {
-            self
-        }
-    }
-
     func rowBackground() -> some View { listRowBackground(Color.card) }
-}
-
-extension GeometryProxy {
-    /// 0 while enough of the view is inside its scroll view, 1 when nothing is left.
-    var hiddenShare: Double {
-        guard let shown = bounds(of: .scrollView(axis: .vertical)), size.height > 0 else { return 0 }
-        let seen = min(size.height, shown.maxY) - max(0, shown.minY)
-        return 1 - min(1, max(0, seen / min(110, size.height)))
-    }
 }

@@ -60,7 +60,7 @@ struct TodayScreen: View {
                     QuickActions().staggered(1)
                     if Clock.minutes(of: Date()) >= 20 * 60 { review.staggered(2) }
                     ForEach(Array(blocks.enumerated()), id: \.element) { i, b in
-                        block(b).staggered(i + 2).softEdges().transition(Motion.pop)
+                        block(b).staggered(i + 2).transition(Motion.pop)
                     }
                     Button { arranging = true } label: { Label(L("Настроить экран", "Arrange this screen"), systemImage: "square.grid.2x2").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(12) }
                     Color.clear.frame(height: TabBar.height + 16)
@@ -148,7 +148,7 @@ struct TodayHero: View {
     private var parts: [Part] {
         let day = store.today
         var out: [Part] = []
-        let t = store.book.progress(day)
+        let t = store.progress(day)
         out.append(Part(id: "tasks", title: L("Задачи", "Tasks"), text: t.total == 0 ? L("нет", "none") : "\(t.done)/\(t.total)", value: t.total == 0 ? 0 : Double(t.done) / Double(t.total), color: .accent, tab: .tasks))
         let w = store.workoutProgress(day)
         let rest = w.total == 0
@@ -164,7 +164,7 @@ struct TodayHero: View {
 
     var body: some View {
         let list = parts
-        let streak = store.book.perfectStreak(today: store.today)
+        let streak = store.perfectStreak
         Card {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -276,8 +276,8 @@ struct TodayTasks: View {
     var body: some View {
         let day = store.today
         let open = store.taskSections(day).open.flatMap(\.items)
-        let p = store.book.progress(day)
-        let late = store.book.overdue(today: day).count
+        let p = store.progress(day)
+        let late = store.overdue.count
         VStack(alignment: .leading, spacing: 9) {
             BlockTitle(block: .tasks, note: p.total == 0 ? "" : L("\(p.done) из \(p.total)", "\(p.done) of \(p.total)")) { go() }.padding(.horizontal, 4)
             if late > 0 {
@@ -493,7 +493,7 @@ struct TodayAward: View {
         // Counting every award is slow, so it waits until the screen is shown.
         .task(id: "\(store.today.ordinal)|\(Router.shared.tab == .today)") {
             guard Router.shared.tab == .today else { return }
-            let best = Awards.all(store.awardFacts()).filter { !$0.got }.max { $0.share < $1.share }
+            let best = Awards.all(await store.awardFacts()).filter { !$0.got }.max { $0.share < $1.share }
             Motion.run { next = best }
         }
     }

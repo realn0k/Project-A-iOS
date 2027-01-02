@@ -123,7 +123,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private func weekSummary(_ store: Store) -> String {
         let start = store.today.weekStart
         var done = 0, total = 0
-        for i in 0...store.today.weekday { let p = store.book.progress(start + i); done += p.done; total += p.total }
+        for i in 0...store.today.weekday { let p = store.progress(start + i); done += p.done; total += p.total }
         var parts: [String] = []
         if total > 0 { parts.append(L("Задачи: \(done) из \(total)", "Tasks: \(done) of \(total)")) }
         let visits = VisitStats.count(store.visits, from: start, to: start + 6)
@@ -131,19 +131,48 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return parts.joined(separator: ", ")
     }
 
+    /// Plans at once. For the moments when iOS may stop the app right after.
     func replan() {
+        dropOldSnoozes()
+        hand(planner().plan())
+    }
+
+    /// The same while the app is in use: nothing on the screen waits for it.
+    @MainActor
+    func replanSoon() async {
+        dropOldSnoozes()
+        var p = planner()
+        var intakes: [Day: [ReminderPlanner.Intake]] = [:], workouts: [Day: ReminderPlanner.Workout] = [:]
+        // Only the store knows these two. They are asked for day by day, with room for a frame between.
+        for day in (0..<p.horizon).map({ Store.shared.today + $0 }) + p.snoozed.map(\.day) where intakes[day] == nil {
+            intakes[day] = p.intakes(day)
+            workouts[day] = p.workout(day)
+            await Task.yield()
+            if Task.isCancelled { return }
+        }
+        let takes = intakes, trains = workouts
+        p.intakes = { takes[$0] ?? [] }
+        p.workout = { trains[$0] }
+        let ready = p
+        let plan = await Task.detached(priority: .utility) { ready.plan() }.value
+        if !Task.isCancelled { hand(plan) }
+    }
+
+    private func dropOldSnoozes() {
         let prefs = Prefs.shared
         let fresh = prefs.snoozed.filter { $0.at > Date().timeIntervalSince1970 }
         if fresh != prefs.snoozed { prefs.snoozed = fresh }
-        let plan = planner().plan()
+    }
+
+    private func hand(_ plan: [Reminder]) {
         planned = plan
         let store = Store.shared
-        let settings = prefs.reminders
+        let settings = Prefs.shared.reminders
         let sound = Notifier.sound(settings.sound)
         var badges: [Day: Int] = [:]
         func left(_ day: Day) -> Int {
             if let n = badges[day] { return n }
-            let p = store.book.progress(day)
+            let p = store.progress(day)
             badges[day] = p.total - p.done
             return p.total - p.done
         }

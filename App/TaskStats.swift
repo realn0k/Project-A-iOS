@@ -121,8 +121,12 @@ struct TaskStatsView: View {
     private func range(_ n: Int, _ title: String) -> some View { Chip(text: title, on: days == n) { days = n; count() } }
 
     private func count() {
-        let r = TaskReport(store.book, today: store.today, days: days)
-        Motion.run(Motion.soft) { report = r; ready = true }
+        let book = store.book, today = store.today, span = days
+        Task { @MainActor in
+            let r = await Task.detached(priority: .userInitiated) { TaskReport(book, today: today, days: span) }.value
+            // Another period may have been chosen meanwhile.
+            if span == days { Motion.run(Motion.soft) { report = r; ready = true } }
+        }
     }
 
     @ViewBuilder
@@ -224,11 +228,11 @@ struct TaskStatsView: View {
             VStack(alignment: .leading, spacing: 11) {
                 Text(L("Год по дням", "The year by day")).font(.headline)
                 HeatMap(from: store.today - 364, to: store.today, value: { d in
-                    let p = store.book.progress(d)
+                    let p = store.progress(d)
                     return p.total == 0 ? nil : Double(p.done) / Double(p.total)
                 }, tap: { d in
                     Haptic.select()
-                    let p = store.book.progress(d)
+                    let p = store.progress(d)
                     Snack.shared.show("\(Names.dayMonth(d, today: store.today)): \(p.done)/\(p.total)", icon: "calendar")
                 })
             }

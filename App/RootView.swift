@@ -92,15 +92,16 @@ struct SheetContent: View {
 
 struct MainView: View {
     @State private var router = Router.shared
-    @State private var seen: Set<TabID> = []
+    /// Tabs that stay alive behind the open one, so scroll positions are kept. Each of them follows
+    /// every change of the data, so only the last three are kept.
+    @State private var alive: [TabID] = []
     @State private var typing = false
 
     var body: some View {
         ZStack {
             PageBackground()
-            // Visited tabs stay alive, so scroll positions are kept.
             ForEach(TabID.allCases) { tab in
-                if seen.contains(tab) || tab == router.tab {
+                if alive.contains(tab) || tab == router.tab {
                     let on = tab == router.tab
                     screen(tab)
                         .environment(\.tabShown, on)
@@ -125,7 +126,12 @@ struct MainView: View {
             .ignoresSafeArea(.keyboard)
             .zIndex(2)
         }
-        .onChange(of: router.tab, initial: true) { _, new in seen.insert(new) }
+        .onChange(of: router.tab, initial: true) { _, new in
+            alive.removeAll { $0 == new }
+            alive.append(new)
+            // Taking a screen apart costs time too, it waits until the new one has come.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if alive.count > 3 { alive.removeFirst(alive.count - 3) } }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in Motion.run(Motion.snappy) { typing = false } }
     }
@@ -160,10 +166,9 @@ struct TabBar: View {
     var body: some View {
         HStack(spacing: 2) { ForEach(router.visible) { item($0) } }
             .padding(5)
-            .background(.ultraThinMaterial, in: Capsule())
-            .background(Color.card.opacity(0.55), in: Capsule())
+            // No blurred glass: what is behind it moves, so glass and shadow were drawn anew on every frame.
+            .background { Capsule().fill(Color.card).shadow(color: .black.opacity(Theme.shared.light ? 0.12 : 0.35), radius: 14, y: 5) }
             .overlay(Capsule().strokeBorder(Color.line, lineWidth: 1))
-            .shadow(color: .black.opacity(Theme.shared.light ? 0.12 : 0.35), radius: 16, y: 6)
             .padding(.horizontal, 12)
             .padding(.bottom, 2)
             .frame(maxWidth: 580)
@@ -198,7 +203,7 @@ struct TabBar: View {
         switch tab {
         case .tasks:
             let now = Clock.minutes(of: Date())
-            return store.book.tasks(on: store.today).contains { t in t.kind == .manual && (t.time.map { $0 < now } ?? false) && !store.book.isDone(t, store.today) && !store.book.state(t.id, store.today).skip }
+            return store.tasks(on: store.today).contains { t in t.kind == .manual && (t.time.map { $0 < now } ?? false) && !store.book.isDone(t, store.today) && !store.book.state(t.id, store.today).skip }
         default: return false
         }
     }

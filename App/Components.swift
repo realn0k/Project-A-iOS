@@ -297,48 +297,51 @@ extension Binding where Value == Day {
     var date: Binding<Date> { Binding<Date>(get: { wrappedValue.at(minutes: 12 * 60) }, set: { wrappedValue = Day($0) }) }
 }
 
-/// A week of days that can be swiped, with progress rings.
+/// A week of days with progress rings. A sideways swipe opens the next or the previous week.
+///
+/// Only the week on the screen exists. A scroll view with all of them, tied to the chosen day, kept
+/// moving itself and the day in turns on iOS 18 and made the whole tab slow.
 struct WeekStrip: View {
     @Binding var day: Day
     var color: Color = .accent
     var progress: (Day) -> Double?
     var marked: (Day) -> Bool = { _ in false }
-    @State private var week: Int?
-
-    private static let span = 260
+    @State private var later = true
+    @GestureState private var drag: CGFloat = 0
 
     var body: some View {
-        let today = Store.shared.today
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 0) {
-                ForEach(-WeekStrip.span...WeekStrip.span, id: \.self) { n in
-                    HStack(spacing: 0) {
-                        ForEach(0..<7, id: \.self) { i in cell(today.weekStart + n * 7 + i, today) }
-                    }
-                    .containerRelativeFrame(.horizontal)
-                }
+        let today = Store.shared.today, start = day.weekStart
+        ZStack {
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in cell(start + i, today) }
             }
-            .scrollTargetLayout()
+            .id(start)
+            .transition(Motion.full ? .push(from: later ? .trailing : .leading) : .opacity)
         }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $week)
-        // The range is symmetric, so its centre is the current week.
-        .defaultScrollAnchor(.center)
+        .offset(x: drag)
         .frame(height: 74)
-        .onAppear { week = index(day, today) }
-        .onChange(of: day) { _, new in
-            let i = index(new, today)
-            if week != i { Motion.run { week = i } }
-        }
-        .onChange(of: week) { _, new in
-            // Swiping to another week keeps the weekday.
-            guard let new, new != index(day, today) else { return }
-            day = today.weekStart + new * 7 + day.weekday
-            Haptic.select()
-        }
+        .clipped()
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .updating($drag) { v, now, _ in if sideways(v) { now = v.translation.width * 0.35 } }
+                .onEnded { v in
+                    guard sideways(v), abs(v.translation.width) > 50 || abs(v.predictedEndTranslation.width) > 160 else { return }
+                    turn(v.translation.width < 0 ? 1 : -1)
+                }
+        )
+        .animation(Motion.snappy, value: drag == 0)
     }
 
-    private func index(_ d: Day, _ today: Day) -> Int { min(WeekStrip.span, max(-WeekStrip.span, (d.weekStart - today.weekStart) / 7)) }
+    private func sideways(_ v: DragGesture.Value) -> Bool { abs(v.translation.width) > abs(v.translation.height) * 1.4 }
+
+    /// Goes to another week and keeps the weekday.
+    private func turn(_ weeks: Int) {
+        later = weeks > 0
+        Haptic.select()
+        // The old week has to know its direction before it leaves.
+        DispatchQueue.main.async { Motion.run(Motion.snappy) { day = day + weeks * 7 } }
+    }
 
     private func cell(_ d: Day, _ today: Day) -> some View {
         let on = d == day

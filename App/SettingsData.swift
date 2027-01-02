@@ -167,7 +167,7 @@ struct ComputerPage: View {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectA-iPhone-\(store.today.key).pab")
                 if (try? Data(store.exchangeText(auto: false).utf8).write(to: url, options: .atomic)) != nil { share = ShareItem(url: url) }
             }
-            Button(L("Открыть файл с компьютера", "Open a file from the computer"), systemImage: "doc.badge.arrow.down") { picking = true }
+            Button(L("Открыть файл с компьютера", "Open a file from the computer"), systemImage: "arrow.down.doc") { picking = true }
             ForEach(copied, id: \.self) { url in Button(url.lastPathComponent, systemImage: "doc.text") { Router.shared.open(url) } }
         } header: { Text(L("Через файл", "With a file")) } footer: {
             Text(L("Запасной способ без сети: Telegram, почта, облако или кабель. На компьютере это кнопки «Файл с iPhone…» и «Файл для iPhone…». Файл, который ты положишь в Project A через «Устройства Apple» или iTunes, появится здесь.", "A way without a network: a messenger, mail, a cloud or a cable. On the computer use “File from iPhone…” and “File for iPhone…”. A file put into Project A with Apple Devices or iTunes shows up here."))

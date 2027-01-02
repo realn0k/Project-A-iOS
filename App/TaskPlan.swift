@@ -98,7 +98,7 @@ struct TaskPlanView: View {
     }
 
     private func cell(_ d: Day) -> some View {
-        let p = store.book.progress(d)
+        let p = store.progress(d)
         let on = d == picked, today = d == store.today
         return VStack(spacing: 4) {
             Text("\(d.dayOfMonth)").font(.subheadline.weight(today || on ? .bold : .regular)).monospacedDigit().foregroundStyle(on ? Color.white : today ? .accent : .primary)
@@ -139,12 +139,12 @@ struct TaskPlanView: View {
     @ViewBuilder
     private var agenda: some View {
         let days = (0..<span).map { picked + $0 }
-        let busy = days.filter { !store.book.tasks(on: $0).isEmpty }
+        let busy = days.filter { !store.tasks(on: $0).isEmpty }
         if busy.isEmpty {
             EmptyState(icon: "calendar", title: L("Две недели свободны", "Two free weeks"), text: L("С \(Names.dayMonth(picked, today: store.today)) дел нет.", "Nothing from \(Names.dayMonth(picked, today: store.today))."))
         }
         ForEach(busy) { d in
-            let list = store.sorted(store.book.tasks(on: d), d)
+            let list = store.sorted(store.tasks(on: d), d)
             let minutes = list.reduce(0) { $0 + ($1.length ?? 0) }
             HStack(spacing: 8) {
                 Button { open(d) } label: {
@@ -227,7 +227,7 @@ struct TaskListsView: View {
                     smart(.habits, "flame.fill", "#FF9F0A")
                     smart(.important, "exclamationmark.circle.fill", "#FF453A")
                     smart(.inbox, "tray.fill", "#8E8E93")
-                    if !store.book.overdue(today: store.today).isEmpty { smart(.overdue, "clock.badge.exclamationmark.fill", "#FF7A45") }
+                    if !store.overdue.isEmpty { smart(.overdue, "clock.badge.exclamationmark.fill", "#FF7A45") }
                     smart(.archive, "archivebox.fill", "#66D4CF")
                 }
                 SectionTitle(L("Мои списки", "My lists"), icon: "folder.fill") {
@@ -273,7 +273,7 @@ struct TaskListsView: View {
     private func card(_ l: TaskList) -> some View {
         let all = store.book.overview().filter { $0.list == l.id }
         let live = all.filter { !store.book.isEnded($0.id, today: store.today) }
-        let day = store.book.tasks(on: store.today).filter { $0.list == l.id }
+        let day = store.tasks(on: store.today).filter { $0.list == l.id }
         let done = day.filter { store.book.isDone($0, store.today) }.count
         return NavigationLink { TaskListDetail(filter: .list(l.id)) } label: {
             tile(l.icon, l.color, l.name, "\(live.count)", day.isEmpty ? nil : Double(done) / Double(day.count))

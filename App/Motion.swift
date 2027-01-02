@@ -119,7 +119,7 @@ struct Ring: View {
                         style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .opacity(shown > 0 ? 1 : 0)
-                .shadow(color: value >= 1 && Motion.full ? color.opacity(0.55) : .clear, radius: 5)
+                .shadow(color: value >= 1 && Motion.full ? color.opacity(0.55) : .clear, radius: value >= 1 && Motion.full ? 5 : 0)
         }
         .padding(width / 2)
         .onAppear { Motion.run(Motion.slow) { shown = value } }

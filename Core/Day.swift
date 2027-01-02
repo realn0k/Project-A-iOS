@@ -13,9 +13,14 @@ struct Day: Hashable, Comparable, Codable, Identifiable {
         ordinal = Day.ordinal(year, month, day)
     }
 
-    init(_ date: Date, calendar: Calendar = Day.calendar) {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        ordinal = Day.ordinal(c.year ?? 1970, c.month ?? 1, c.day ?? 1)
+    init(_ date: Date) { ordinal = Day.local(date).day }
+
+    /// Day and second of the day in the current time zone. Lists ask for it many times, and a
+    /// calendar takes far longer to answer.
+    static func local(_ date: Date) -> (day: Int, second: Int) {
+        let t = Int(date.timeIntervalSince1970.rounded(.down)) + TimeZone.current.secondsFromGMT(for: date)
+        let day = t >= 0 ? t / 86400 : (t - 86399) / 86400
+        return (day, t - day * 86400)
     }
 
     /// Parses `yyyy-MM-dd`. Anything else, including impossible dates, gives nil.
@@ -41,11 +46,13 @@ struct Day: Hashable, Comparable, Codable, Identifiable {
         try c.encode(key)
     }
 
-    static var calendar: Calendar {
+    static let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.firstWeekday = 2
+        // Made once, so it has to follow the phone into another time zone.
+        c.timeZone = .autoupdatingCurrent
         return c
-    }
+    }()
 
     static var today: Day { Day(Date()) }
 
@@ -140,10 +147,7 @@ enum Clock {
         return String(format: "%02d:%02d", m / 60, m % 60)
     }
 
-    static func minutes(of date: Date) -> Int {
-        let c = Day.calendar.dateComponents([.hour, .minute], from: date)
-        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
-    }
+    static func minutes(of date: Date) -> Int { Day.local(date).second / 60 }
 
     /// True when `minute` falls into the window, which may cross midnight.
     static func inside(_ minute: Int, from: Int, to: Int) -> Bool {

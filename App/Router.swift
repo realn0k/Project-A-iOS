@@ -139,7 +139,10 @@ final class Router {
 
 /// Gives widgets a fresh copy of today's data and applies the taps made on them.
 enum WidgetBridge {
-    static func update() {
+    private static let queue = DispatchQueue(label: "projecta.widgets", qos: .utility)
+
+    /// `wait` is for the moments when iOS may stop the app right after.
+    static func update(wait: Bool = true) {
         guard AppGroup.folder != nil else { return }
         let store = Store.shared
         var s = Snapshot()
@@ -177,16 +180,20 @@ enum WidgetBridge {
         s.weekGoal = max(1, store.active?.daysPerWeek ?? 3)
         s.weekStreak = VisitStats.weekStreak(store.visits, perWeek: s.weekGoal, today: store.today).current
         for i in 0..<14 { s.mind[store.today.ordinal - i] = store.book.sessions[store.today - i]?.reduce(0, +) }
-        s.save()
-        // Own pictures on tasks have to be in the shared folder too.
-        let icons = s.days.flatMap(\.tasks).map(\.icon).filter { $0.hasPrefix("img:") }
-        if !icons.isEmpty { copyIcons(Set(icons.map { String($0.dropFirst(4)) })) }
-        WidgetCenter.shared.reloadAllTimelines()
+        let ready = s, disk = store.disk
+        let work = {
+            ready.save()
+            // Own pictures on tasks have to be in the shared folder too.
+            let icons = ready.days.flatMap(\.tasks).map(\.icon).filter { $0.hasPrefix("img:") }
+            if !icons.isEmpty { copyIcons(Set(icons.map { String($0.dropFirst(4)) }), from: disk) }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        if wait { queue.sync(execute: work) } else { queue.async(execute: work) }
     }
 
-    private static func copyIcons(_ names: Set<String>) {
+    private static func copyIcons(_ names: Set<String>, from disk: Disk) {
         guard let target = AppGroup.folder?.appendingPathComponent("Icons", isDirectory: true) else { return }
-        let source = Store.shared.disk.folder("Icons"), files = FileManager.default
+        let source = disk.folder("Icons"), files = FileManager.default
         try? files.createDirectory(at: target, withIntermediateDirectories: true)
         for name in names where !files.fileExists(atPath: target.appendingPathComponent(name).path) {
             try? files.copyItem(at: source.appendingPathComponent(name), to: target.appendingPathComponent(name))

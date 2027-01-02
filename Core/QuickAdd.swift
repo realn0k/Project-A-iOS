@@ -18,6 +18,7 @@ struct QuickAdd: Equatable {
     }
 
     static func parse(_ text: String, today: Day = .today, now: Int = Clock.minutes(of: Date())) -> QuickAdd {
+        if text.allSatisfy(\.isWhitespace) { return QuickAdd() }
         var p = Parser(text: text, today: today, now: now)
         return p.run()
     }
@@ -53,9 +54,19 @@ struct QuickAdd: Equatable {
         static let left = "(?<=[\\s,(])"
         static let right = "(?=[\\s,.;!)])"
 
+        /// Ready patterns. There are about fifty, and making them takes longer than a letter is typed.
+        private static let known = NSCache<NSString, NSRegularExpression>()
+
+        static func expression(_ pattern: String) -> NSRegularExpression? {
+            if let re = known.object(forKey: pattern as NSString) { return re }
+            guard let re = try? NSRegularExpression(pattern: left + pattern + right, options: [.caseInsensitive]) else { return nil }
+            known.setObject(re, forKey: pattern as NSString)
+            return re
+        }
+
         /// Finds the pattern, cuts it out of the text and returns its groups.
         mutating func take(_ pattern: String) -> [String]? {
-            guard let re = try? NSRegularExpression(pattern: Parser.left + pattern + Parser.right, options: [.caseInsensitive]),
+            guard let re = Parser.expression(pattern),
                   let m = re.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
                   let whole = Range(m.range, in: text) else { return nil }
             var groups: [String] = []

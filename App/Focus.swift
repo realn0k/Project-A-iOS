@@ -35,7 +35,7 @@ struct FocusView: View {
 
     private var setup: some View {
         @Bindable var prefs = prefs
-        let open = store.sorted(store.book.tasks(on: store.today).filter { $0.kind == .manual && !store.book.isDone($0, store.today) }, store.today)
+        let open = store.sorted(store.tasks(on: store.today).filter { $0.kind == .manual && !store.book.isDone($0, store.today) }, store.today)
         return Group {
             ZStack {
                 Ring(value: 1, color: .accent.opacity(0.5), width: 14)
@@ -93,7 +93,7 @@ struct FocusView: View {
 
     @ViewBuilder
     private var today: some View {
-        let list = store.book.tasks(on: store.today).map { ($0, store.book.state($0.id, store.today).focus) }.filter { $0.1 >= 60 }.sorted { $0.1 > $1.1 }
+        let list = store.tasks(on: store.today).map { ($0, store.book.state($0.id, store.today).focus) }.filter { $0.1 >= 60 }.sorted { $0.1 > $1.1 }
         if !list.isEmpty {
             Card {
                 VStack(alignment: .leading, spacing: 9) {

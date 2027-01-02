@@ -46,7 +46,7 @@ struct TaskQuery: EntityStringQuery {
     private func open() -> [TaskEntity] {
         let store = Store.shared
         store.newDay()
-        let list = store.book.tasks(on: store.today).filter { $0.kind == .manual && !store.book.isDone($0, store.today) }
+        let list = store.tasks(on: store.today).filter { $0.kind == .manual && !store.book.isDone($0, store.today) }
         return store.sorted(list, store.today).map { TaskEntity(id: $0.id, title: $0.title) }
     }
 
@@ -79,7 +79,7 @@ struct CompleteTaskIntent: AppIntent {
         store.newDay()
         store.setTask(task.id, store.today, done: true)
         Launch.settle()
-        let p = store.book.progress(store.today)
+        let p = store.progress(store.today)
         return .result(dialog: p.done == p.total ? say("Готово. Все дела на сегодня сделаны!", "Done. Everything for today is finished!") : say("Готово. Осталось: \(p.total - p.done).", "Done. \(p.total - p.done) left."))
     }
 }
@@ -93,7 +93,7 @@ struct TodayIntent: AppIntent {
         let store = Store.shared
         store.newDay()
         let day = store.today, now = Clock.minutes(of: Date())
-        let left = store.sorted(store.book.tasks(on: day).filter { !store.book.isDone($0, day) && !store.book.state($0.id, day).skip }, day)
+        let left = store.sorted(store.tasks(on: day).filter { !store.book.isDone($0, day) && !store.book.state($0.id, day).skip }, day)
         var parts: [String] = []
         if left.isEmpty { parts.append(L("Дел на сегодня не осталось.", "No tasks are left for today.")) } else {
             parts.append(L("Осталось дел: \(left.count).", "Tasks left: \(left.count)."))

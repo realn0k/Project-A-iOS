@@ -34,12 +34,15 @@ final class Disk {
         }
     }
 
-    func write(_ name: String, _ lines: [String]) {
+    func write(_ name: String, _ lines: [String]) { write(name) { lines } }
+    func write(_ name: String, _ rows: StampedRows) { write(name) { rows.lines() } }
+
+    private func write(_ name: String, _ lines: @escaping () -> [String]) {
         guard !broken.contains(name) else { return }
         let target = url(name)
         queue.async { [weak self] in
             do {
-                try Data(Lines.join(lines).utf8).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try Data(Lines.join(lines()).utf8).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 self?.writeFailed = false
             } catch {
                 self?.writeFailed = true

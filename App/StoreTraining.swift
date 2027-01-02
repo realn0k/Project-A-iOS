@@ -469,7 +469,37 @@ extension Store {
 
     // MARK: Awards
 
-    func awardFacts() -> Awards.Facts {
+    /// Everything awards depend on. Years of tasks are looked through away from the main thread, and
+    /// only once per change.
+    @MainActor
+    func awardFacts() async -> Awards.Facts {
+        let now = revision, today = self.today, book = self.book
+        if let known = knownFacts, known.revision == now, known.day == today { return known.facts }
+        let tasks = await Task.detached(priority: .utility) { TaskFacts(book, today: today) }.value
+        var f = otherFacts()
+        f.tasksDone = tasks.done
+        f.perfectDays = tasks.perfect
+        f.bestHabitStreak = tasks.bestStreak
+        if revision == now { knownFacts = (now, today, f) }
+        return f
+    }
+
+    private struct TaskFacts {
+        var done = 0, perfect = 0, bestStreak = 0
+
+        init(_ book: TaskBook, today: Day) {
+            var day = max(book.series.values.compactMap(\.first?.from).min() ?? today, today - 1500)
+            while day <= today {
+                let p = book.progress(day)
+                done += p.done
+                if p.total > 0 && p.done == p.total { perfect += 1 }
+                day = day + 1
+            }
+            bestStreak = book.overview().filter { $0.repeats && $0.rule.kind != .quota }.map { book.streak($0.id, today: today).best }.max() ?? 0
+        }
+    }
+
+    private func otherFacts() -> Awards.Facts {
         var f = Awards.Facts()
         f.visits = visits.count
         f.bestWeekStreak = VisitStats.weekStreak(visits, perWeek: max(1, active?.daysPerWeek ?? 3), today: today).best
@@ -484,15 +514,6 @@ extension Store {
         f.weights = weights.count
         f.suppDays = suppTaken.keys.filter { let s = suppProgress($0); return s.total > 0 && s.done >= s.total }.count
         f.customExercises = custom.count
-        var day = book.series.values.compactMap(\.first?.from).min() ?? today
-        day = max(day, today - 1500)
-        while day <= today {
-            let p = book.progress(day)
-            f.tasksDone += p.done
-            if p.total > 0 && p.done == p.total { f.perfectDays += 1 }
-            day = day + 1
-        }
-        f.bestHabitStreak = book.overview().filter { $0.repeats && $0.rule.kind != .quota }.map { book.streak($0.id, today: today).best }.max() ?? 0
         f.journalDays = book.journalDays.count
         f.meditationMinutes = book.sessions.values.reduce(0) { $0 + $1.reduce(0, +) } / 60
         f.focusMinutes = focusTotal / 60
@@ -504,8 +525,10 @@ extension Store {
     var focusTotal: Int { UserDefaults.standard.integer(forKey: "focus.total") }
 
     /// Shows a message for awards earned since the last look.
-    func checkAwards() {
-        let got = Awards.all(awardFacts()).filter(\.got)
+    @MainActor
+    func checkAwards() async {
+        let got = Awards.all(await awardFacts()).filter(\.got)
+        if Task.isCancelled { return }
         let seen = Set(Prefs.shared.seenAwards)
         let new = got.filter { !seen.contains($0.id) }
         guard !new.isEmpty else { Prefs.shared.awardsReady = true; return }

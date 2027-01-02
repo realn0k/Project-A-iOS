@@ -161,14 +161,21 @@ enum Launch {
             FocusTimer.shared.check()
             MindTimer.shared.check()
             Notifier.shared.refreshStatus()
-            Store.shared.autoBackup()
-            Store.shared.checkAwards()
             Store.shared.outside()
+            // The rest can wait until the first screen is drawn and still.
+            calm?.cancel()
+            calm = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2))
+                if Task.isCancelled { return }
+                Store.shared.autoBackup()
+                await Store.shared.checkAwards()
+            }
             Sync.shared.start()
             Task { await Sync.shared.dailyCheck() }
         case .inactive:
             if lock.enabled { lock.covered = true }
         case .background:
+            calm?.cancel()
             lock.went(background: true)
             schedule()
             // The time to finish saving and sending after the app is closed.
@@ -186,6 +193,7 @@ enum Launch {
         }
     }
 
+    private static var calm: Task<Void, Never>?
     private static var backgroundId = UIBackgroundTaskIdentifier.invalid
 
     private static func endBackground() {

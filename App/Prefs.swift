@@ -39,7 +39,7 @@ final class Prefs {
     var haptics = Prefs.bool("ui.haptics", true) { didSet { set(haptics, "ui.haptics") } }
     var sounds = Prefs.bool("ui.sounds", false) { didSet { set(sounds, "ui.sounds") } }
     var glow = Prefs.bool("ui.glow", true) { didSet { set(glow, "ui.glow") } }
-    var blur = Prefs.bool("ui.blur", true) { didSet { set(blur, "ui.blur") } }
+    var blur = Prefs.bool("ui.blur", false) { didSet { set(blur, "ui.blur") } }
     var celebrate = Prefs.bool("ui.celebrate", true) { didSet { set(celebrate, "ui.celebrate") } }
     var font = Prefs.text("ui.font", "default") { didSet { set(font, "ui.font") } }
     var corners = Prefs.int("ui.corners", 20) { didSet { set(corners, "ui.corners") } }

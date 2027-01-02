@@ -25,6 +25,8 @@ struct RepeatRule: Hashable, Codable {
 
     /// Whether the rule falls on `day`, counting intervals from `anchor`.
     func falls(on day: Day, anchor: Day) -> Bool {
+        // A file made elsewhere may hold a zero, and dividing by it stops the app.
+        let n = max(1, self.n)
         guard day >= anchor || kind == .week && n == 1 || kind == .quota else { return false }
         switch kind {
         case .once:

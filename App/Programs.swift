@@ -693,7 +693,7 @@ struct ProgramWizard: View {
             question(L("Немного о тебе", "About you"), L("Для безопасного подбора упражнений. Остаётся только в приложении.", "To choose safe exercises. Stays in the app.")) {
                 HStack(spacing: 9) {
                     pick(L("Мужской", "Male"), "figure.stand", q.sex == "m") { q.sex = "m" }
-                    pick(L("Женский", "Female"), "figure.stand.dress", q.sex == "f") { q.sex = "f" }
+                    pick(L("Женский", "Female"), "figure.dress.line.vertical.figure", q.sex == "f") { q.sex = "f" }
                 }
                 Card {
                     VStack(spacing: 12) {

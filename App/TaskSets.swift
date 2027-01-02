@@ -271,8 +271,8 @@ struct ReviewView: View {
     @State private var finished = false
 
     var body: some View {
-        let p = store.book.progress(day)
-        let all = store.sorted(store.book.tasks(on: day).filter { !store.book.state($0.id, day).skip }, day)
+        let p = store.progress(day)
+        let all = store.sorted(store.tasks(on: day).filter { !store.book.state($0.id, day).skip }, day)
         let open = all.filter { !store.book.isDone($0, day) }
         NavigationStack {
             ScrollView {
@@ -349,7 +349,7 @@ struct ReviewView: View {
     private func finish() {
         finished = true
         store.setNote(day, note)
-        let p = store.book.progress(day)
+        let p = store.progress(day)
         if p.total > 0 && p.done == p.total { Party.shared.start() } else { Haptic.success() }
         dismiss()
     }

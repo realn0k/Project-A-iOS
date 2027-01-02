@@ -45,6 +45,59 @@ struct TaskSection: Identifiable {
 }
 
 extension Store {
+    struct Counted {
+        var tasks: [Day: [TaskItem]] = [:]
+        var progress: [Day: (done: Int, total: Int)] = [:]
+        var streaks: [String: Int] = [:]
+        var perfect: Int?
+        var overdue: [TaskItem]?
+    }
+
+    // All of these read `book` first: a view that asks has to follow the tasks even when the answer is known.
+
+    /// Tasks of a day by time.
+    func tasks(on day: Day) -> [TaskItem] {
+        let book = self.book
+        if let known = counted.tasks[day] { return known }
+        let list = book.tasks(on: day)
+        counted.tasks[day] = list
+        return list
+    }
+
+    func progress(_ day: Day) -> (done: Int, total: Int) {
+        let book = self.book
+        if let known = counted.progress[day] { return known }
+        let p = book.progress(day)
+        counted.progress[day] = p
+        return p
+    }
+
+    /// Current streak of a repeating task.
+    func streak(_ id: String) -> Int {
+        let book = self.book, today = self.today
+        if let known = counted.streaks[id] { return known }
+        let n = book.currentStreak(id, today: today)
+        counted.streaks[id] = n
+        return n
+    }
+
+    /// Days in a row when everything was done.
+    var perfectStreak: Int {
+        let book = self.book, today = self.today
+        if let known = counted.perfect { return known }
+        let n = book.perfectStreak(today: today)
+        counted.perfect = n
+        return n
+    }
+
+    var overdue: [TaskItem] {
+        let book = self.book, today = self.today
+        if let known = counted.overdue { return known }
+        let list = book.overdue(today: today)
+        counted.overdue = list
+        return list
+    }
+
     private func edit(_ change: (inout TaskBook) -> Void) {
         change(&book)
         touch("daily.txt", "tasks_plus.txt")
@@ -97,12 +150,12 @@ extension Store {
     private func finished(_ t: TaskItem, _ day: Day) {
         Haptic.success()
         Sound.play("tick")
-        let p = book.progress(day)
+        let p = progress(day)
         if day == today && p.total > 1 && p.done == p.total {
             Party.shared.start()
             Snack.shared.show(L("Все дела на сегодня сделаны!", "Everything is done for today!"), icon: "party.popper.fill")
         } else if t.repeats {
-            let n = book.currentStreak(t.id, today: today)
+            let n = streak(t.id)
             if [7, 14, 30, 50, 100, 200, 365].contains(n) && t.rule.kind != .quota {
                 Party.shared.start()
                 Snack.shared.show(L("«\(t.title)»: \(n) \(plural(n, "день", "дня", "дней")) подряд!", "“\(t.title)”: \(n) days in a row!"), icon: "flame.fill")
@@ -224,7 +277,7 @@ extension Store {
 
     /// Unfinished tasks of a day in sections, the way the user chose.
     func taskSections(_ day: Day, filter: String? = nil) -> (open: [TaskSection], done: [TaskItem]) {
-        let all = book.tasks(on: day).filter { filter == nil || $0.list == filter }
+        let all = tasks(on: day).filter { filter == nil || $0.list == filter }
         let done = sorted(all.filter { book.isDone($0, day) || book.state($0.id, day).skip }, day)
         let open = sorted(all.filter { !book.isDone($0, day) && !book.state($0.id, day).skip }, day)
         var out: [TaskSection] = []

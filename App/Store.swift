@@ -29,7 +29,9 @@ final class Store {
     var supplements: [Supplement] = []
     var suppTaken: [Day: [String: Set<Int>]] = [:]
     var custom: [LibraryExercise] = []
-    var book = TaskBook()
+    var book = TaskBook() { didSet { counted = Counted() } }
+    /// Answers about the tasks that many views need, counted once per change. See StoreTasks.swift.
+    @ObservationIgnored var counted = Counted()
     @ObservationIgnored private var settingsLines: [String] = []
     @ObservationIgnored private var proteinLines: [String] = []
 
@@ -41,6 +43,9 @@ final class Store {
     /// Servings left, by supplement id.
     var stock: [String: Double] = [:]
 
+    /// The last answer of `awardFacts`, good until something changes.
+    @ObservationIgnored var knownFacts: (revision: Int, day: Day, facts: Awards.Facts)?
+
     // Built in
     private(set) var library: [String: LibraryExercise] = [:]
     private(set) var libraryOrder: [String] = []
@@ -48,7 +53,7 @@ final class Store {
     private(set) var foodTable: [FoodItem] = []
 
     /// Changes at midnight, so every screen follows the new day.
-    var today = Day.today
+    var today = Day.today { didSet { counted = Counted() } }
     /// Unsent changes for the computer.
     var changedFiles: Set<String> = []
     var changedKeys: Set<String> = []
@@ -69,6 +74,7 @@ final class Store {
     }
 
     func load() {
+        revision += 1
         // The list of the computer may be newer, but it has no technique tips.
         library = [:]
         libraryOrder = []
@@ -184,7 +190,14 @@ final class Store {
 
     func flush() {
         flushTask?.cancel()
-        for name in dirty { disk.write(name, lines(of: name)) }
+        for name in dirty {
+            switch name {
+            // A year of tasks is thousands of lines: they are put together away from the main thread.
+            case "daily.txt": disk.write(name, book.base)
+            case "tasks_plus.txt": disk.write(name, book.plus)
+            default: disk.write(name, lines(of: name))
+            }
+        }
         dirty = []
     }
 
@@ -200,8 +213,9 @@ final class Store {
         outsideTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(700))
             if Task.isCancelled { return }
-            Notifier.shared.replan()
-            WidgetBridge.update()
+            await Notifier.shared.replanSoon()
+            if Task.isCancelled { return }
+            WidgetBridge.update(wait: false)
         }
     }
 
