@@ -387,7 +387,8 @@ final class ScreensTests: XCTestCase {
             XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(name)")
         }
         link("tasks")
-        for title in ["Старая привычка", "Пункты", "Кружок", "Очень длинное"] {
+        // In the order of the list, which stays where it was scrolled to.
+        for title in ["Старая привычка", "Очень длинное", "Кружок", "Пункты"] {
             tab("tasks")
             segment("day")
             guard reach(text(title)) else { XCTFail("no task \(title)"); continue }
