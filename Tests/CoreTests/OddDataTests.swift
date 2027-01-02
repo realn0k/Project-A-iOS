@@ -159,6 +159,14 @@ final class OddDataTests: XCTestCase {
         }
     }
 
+    /// Foundation itself stops the app on these.
+    func testControlCharactersInJson() {
+        for bad in ["{\"\u{0}c\":1}", "{\"c\u{1}\":1}", "{\"c\":\"\u{2}\"}"] { XCTAssertNil(Json.decode(TaskState.self, bad)) }
+        XCTAssertEqual(Json.decode(TaskState.self, "{\"c\":3}")?.count, 3)
+        let list = TaskList(name: "Две\nстроки\u{1}", icon: "", color: "")
+        XCTAssertEqual(Json.decode(TaskList.self, Json.encode(list)), list, "what the app writes must be read again")
+    }
+
     /// The largest numbers in every field of the files in JSON.
     func testHugeNumbers() {
         for n in ["9223372036854775807", "-9223372036854775808", "1e300", "0", "-7"] {

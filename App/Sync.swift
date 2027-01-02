@@ -189,7 +189,7 @@ final class Sync {
             let content = try await download()
             // Something was ticked meanwhile: it goes first, the rest comes next time.
             if pending { return }
-            take(content)
+            take(content, h)
             if h.asks { prefs.handledPush = h.push }
         } else if !news && !pending && h.asks {
             prefs.handledPush = h.push
@@ -214,9 +214,10 @@ final class Sync {
     }
 
     @MainActor
-    private func take(_ content: Backup.Content) {
+    private func take(_ content: Backup.Content, _ h: Hello) {
         store.apply(content, fromComputer: true)
-        if let stamp = content.meta["stamp"] { prefs.pcStamp = stamp }
+        // Without a stamp the same data would be loaded again every three seconds.
+        prefs.pcStamp = content.meta["stamp"] ?? h.stamp
         prefs.lastPull = Backup.stamp(Date())
         prefs.syncOnce = true
         offer = false
@@ -242,7 +243,7 @@ final class Sync {
         await manual(L("Загружаю с компьютера…", "Loading from the computer…"), L("Готово: данные загружены", "Done: data loaded")) {
             let h = try await self.hello()
             self.pc = h
-            self.take(try await self.download())
+            self.take(try await self.download(), h)
             if h.asks { self.prefs.handledPush = h.push }
         }
     }

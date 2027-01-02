@@ -24,7 +24,8 @@ enum Demo {
         prefs.english = has("english")
         prefs.ownBackground = has("light") ? "light" : ""
         // Every test starts from the same data, whatever the previous one left.
-        for key in ["timer.rest", "focus.state", "mind.end"] { UserDefaults.standard.removeObject(forKey: key) }
+        prefs.startTab = "today"
+        for key in ["timer.rest", "focus.state", "mind.end", "startTab", "quietHours", "privateTasks"] { UserDefaults.standard.removeObject(forKey: key) }
         let store = Store.shared
         store.reset(Set(Store.Part.allCases))
         store.markSent()
@@ -38,6 +39,24 @@ enum Demo {
         // The workout test needs something to train, whatever the day.
         if has("train"), store.planned(store.today).isRest { store.swapDay(store.today, to: store.active?.trainingDays.first?.index) }
         store.outside()
+        if has("old") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { old(store) } }
+    }
+
+    /// Leaves what version 1 had, so that the next start is the first one after the update. Its
+    /// computer is switched off.
+    private static func old(_ store: Store) {
+        store.flushNow()
+        store.disk.delete("tasks_plus.txt")
+        store.disk.finish()
+        let d = UserDefaults.standard
+        for key in ["app.version", "reminders.v2", "tabs.v2", "startTab.v2", "lastTab.v2", "ui.motion", "sync.mode", "updates.day"] { d.removeObject(forKey: key) }
+        d.set(5, forKey: "startTab")
+        d.set(2, forKey: "quietHours")
+        d.set(true, forKey: "privateTasks")
+        d.set(true, forKey: "ui.anim")
+        d.set("192.168.77.77", forKey: "pc.host")
+        d.set("482153", forKey: "pc.code")
+        d.set(true, forKey: "sync.once")
     }
 
     /// What old versions, the computer and files edited by hand can leave behind. Written as files

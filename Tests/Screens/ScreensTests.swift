@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 /// Walks through the app in a simulator with sample data, keeps a picture of every screen and
@@ -286,6 +287,72 @@ final class ScreensTests: XCTestCase {
             shot("again-" + name, wait: 5_000_000)
             XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(name)")
         }
+    }
+
+    /// Opens the app that is locked with the code by Face ID, at the start and after a while outside.
+    func testFace() {
+        launch()
+        usleep(1_500_000)
+        XCUIDevice.shared.press(.home)
+        usleep(1_000_000)
+        face(enrolled: true)
+        app.terminate()
+        mark("open with a face")
+        app.launchArguments = ["-trace", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU", "-pin.on", "1", "-pin.hash", "b140fa780e38ae14c756e2970be60b743239ae97604e4a9ff8b6a6ad48c38ee0"]
+        app.launch()
+        // iOS asks once whether the app may use Face ID.
+        let allow = home.buttons.matching(NSPredicate(format: "label IN %@", ["Allow", "OK"])).firstMatch
+        if allow.waitForExistence(timeout: 8) { shot("ask"); allow.tap() }
+        XCTAssertTrue(look(), "Face ID did not open the app")
+        shot("open", wait: 3_000_000)
+        XCUIDevice.shared.press(.home)
+        usleep(2_000_000)
+        mark("come back with a face")
+        app.activate()
+        XCTAssertTrue(look(), "Face ID did not open the app again")
+        shot("back", wait: 3_000_000)
+        XCTAssertEqual(app.state, .runningForeground, "the app closed itself")
+        face(enrolled: false)
+    }
+
+    /// Shows the right face to the simulator until the lock is gone.
+    private func look() -> Bool {
+        for _ in 0..<8 {
+            notify_post("com.apple.BiometricKit_Sim.pearl.match")
+            let bar = app.buttons["tab.today"]
+            if until(2.5, { bar.exists && bar.isHittable }) { return true }
+        }
+        keepTree(app)
+        return false
+    }
+
+    private func face(enrolled: Bool) {
+        var token: Int32 = 0
+        notify_register_check("com.apple.BiometricKit.enrollmentChanged", &token)
+        notify_set_state(token, enrolled ? 1 : 0)
+        notify_post("com.apple.BiometricKit.enrollmentChanged")
+        notify_cancel(token)
+    }
+
+    /// The first start after the update from version 1: its settings and tasks are read, its computer
+    /// is switched off and the news are shown.
+    func testUpdate() {
+        launch("old")
+        usleep(3_000_000)
+        app.terminate()
+        mark("first start after the update")
+        app.launchArguments = ["-trace", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launch()
+        let ok = app.buttons["Понятно"].firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: 25), "no news after the update")
+        shot("news", wait: 1_500_000)
+        ok.tap()
+        XCTAssertTrue(until(6) { !ok.exists }, "the news stay")
+        // Version 1 opened the tasks first, and so does this one.
+        shot("after", wait: 6_000_000)
+        XCTAssertTrue(reach(text("Отправить отчёт")), "the tasks of version 1 are gone")
+        shot("after-end")
+        XCTAssertEqual(app.state, .runningForeground, "the app closed itself")
     }
 
     /// Old, damaged and unusual data: every screen has to open, also at the next start.

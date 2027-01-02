@@ -84,27 +84,38 @@ final class Lock {
         }
     }
 
-    static var bioName: String {
-        let c = LAContext()
-        _ = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-        switch c.biometryType {
-        case .faceID: return "Face ID"
-        case .touchID: return "Touch ID"
-        default: return ""
+    /// "Face ID", "Touch ID", or nothing when the iPhone has neither or the app may not use it.
+    private(set) var bioName = ""
+    /// Questions about Face ID go to another program of iOS and can take seconds right after a start,
+    /// so they are never asked on the main thread.
+    private static let queue = DispatchQueue(label: "projecta.lock", qos: .userInitiated)
+
+    func lookForBiometrics() {
+        Lock.queue.async {
+            let c = LAContext()
+            _ = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+            let name = c.biometryType == .faceID ? "Face ID" : c.biometryType == .touchID ? "Touch ID" : ""
+            DispatchQueue.main.async { if self.bioName != name { self.bioName = name } }
         }
     }
 
     func askBiometrics() {
         guard locked, biometrics, !asking else { return }
-        let c = LAContext()
-        c.localizedFallbackTitle = ""
-        guard c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return }
         asking = true
-        c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: L("Вход в Project A", "Open Project A")) { ok, _ in
-            DispatchQueue.main.async {
-                self.asking = false
-                if ok { self.unlock() }
-            }
+        let reason = L("Вход в Project A", "Open Project A")
+        Lock.queue.async {
+            let c = LAContext()
+            c.localizedFallbackTitle = ""
+            guard c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return self.answered(false) }
+            c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { ok, _ in self.answered(ok) }
+        }
+    }
+
+    private func answered(_ ok: Bool) {
+        DispatchQueue.main.async {
+            self.asking = false
+            // The code may have been typed meanwhile.
+            if ok && self.locked { self.unlock() }
         }
     }
 }
@@ -146,7 +157,7 @@ struct PinPad: View {
                 }
                 HStack(spacing: 22) {
                     if bio {
-                        Button { Lock.shared.askBiometrics() } label: { Image(systemName: Lock.bioName == "Touch ID" ? "touchid" : "faceid").font(.title).frame(width: 76, height: 76) }.accessibilityLabel(Lock.bioName)
+                        Button { Lock.shared.askBiometrics() } label: { Image(systemName: Lock.shared.bioName == "Touch ID" ? "touchid" : "faceid").font(.title).frame(width: 76, height: 76) }.accessibilityLabel(Lock.shared.bioName)
                     } else {
                         Color.clear.frame(width: 76, height: 76)
                     }
@@ -190,12 +201,15 @@ struct LockScreen: View {
             TimelineView(.periodic(from: .now, by: 1)) { time in
                 let wait = lock.blockedUntil.map { Int($0.timeIntervalSince(time.date).rounded(.up)) } ?? 0
                 PinPad(title: L("Введи код-пароль", "Enter the PIN"), note: wait > 0 ? L("Слишком много попыток. Подожди \(wait) с.", "Too many attempts. Wait \(wait) s.") : lock.wrong > 0 ? L("Неверный код", "Wrong PIN") : "",
-                       bio: lock.biometrics && !Lock.bioName.isEmpty) { lock.enter($0) }
+                       bio: lock.biometrics && !lock.bioName.isEmpty) { lock.enter($0) }
                     .disabled(wait > 0)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { lock.askBiometrics() } }
+        .onAppear {
+            lock.lookForBiometrics()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { lock.askBiometrics() }
+        }
     }
 }
 

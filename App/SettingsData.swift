@@ -23,7 +23,7 @@ struct LockPage: View {
                         Text(L("Сразу", "At once")).tag(0)
                         ForEach([1, 5, 15, 60], id: \.self) { Text(L("Через \(Fmt.duration(minutes: $0))", "After \(Fmt.duration(minutes: $0))")).tag($0) }
                     }
-                    if !Lock.bioName.isEmpty { Toggle(Lock.bioName, isOn: $lock.biometrics) }
+                    if !lock.bioName.isEmpty { Toggle(lock.bioName, isOn: $lock.biometrics) }
                 }
             } footer: {
                 Text(L("Четыре цифры. Код хранится только на этом iPhone. Если забудешь его, поможет лишь переустановка приложения, поэтому держи свежую копию данных.", "Four digits, kept on this iPhone only. If you forget them, only reinstalling helps, so keep a fresh backup."))
@@ -32,6 +32,7 @@ struct LockPage: View {
         }
         .page(SettingsPage.lock.title, inline: true)
         .animation(Motion.spring, value: lock.enabled)
+        .onAppear { lock.lookForBiometrics() }
         .sheet(item: $setup) { PinSetup(remove: $0 == .remove) }
     }
 }

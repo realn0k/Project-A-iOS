@@ -206,6 +206,9 @@ enum Json {
     }
 
     static func decode<T: Decodable>(_ type: T.Type, _ text: String) -> T? {
-        try? JSONDecoder().decode(type, from: Data(text.utf8))
+        // Foundation stops the whole app on a control character inside a name, instead of an error.
+        // What the app writes itself never has one.
+        if text.utf8.contains(where: { $0 < 0x20 }) { return nil }
+        return try? JSONDecoder().decode(type, from: Data(text.utf8))
     }
 }
