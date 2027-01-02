@@ -186,47 +186,9 @@ struct TaskDayView: View {
     }
 
     private func row(_ t: TaskItem) -> some View {
-        TaskRow(task: t, day: day, selecting: selecting, picked: picked.contains(t.id)) {
-            if selecting {
-                Haptic.select()
-                Motion.run(Motion.snappy) { if picked.remove(t.id) == nil { picked.insert(t.id) } }
-            } else {
-                router.sheet = .task(t.id, day)
-            }
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: true) { if !selecting { swipe(prefs.swipeRight, t) } }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if !selecting {
-                swipe(prefs.swipeLeft, t)
-                if prefs.swipeLeft != "edit" { swipe("edit", t) }
-                if prefs.swipeLeft != "delete" { swipe("delete", t) }
-            }
-        }
-        .contextMenu { TaskMenu(task: t, day: day, edit: { editing = t }, remove: { remove(t) }) }
-        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.95)), removal: .opacity))
+        DayTask(task: t, day: day, selecting: selecting, picked: $picked, editing: $editing, removing: $removing)
+            .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.95)), removal: .opacity))
     }
-
-    @ViewBuilder
-    private func swipe(_ kind: String, _ t: TaskItem) -> some View {
-        let done = store.book.isDone(t, day)
-        switch kind {
-        case "done" where t.kind == .manual:
-            Button(done ? L("Снять", "Undo") : L("Готово", "Done"), systemImage: done ? "arrow.uturn.backward" : "checkmark") { Motion.run { store.toggleTask(t, day) } }.tint(.good)
-        case "tomorrow":
-            Button(day > store.today ? L("Сегодня", "Today") : L("Завтра", "Tomorrow"), systemImage: "arrow.right") { Motion.run { store.moveTask(t, from: day, to: day > store.today ? store.today : store.today + 1) } }.tint(.warn)
-        case "skip":
-            Button(L("Пропуск", "Skip"), systemImage: "forward.fill") { Motion.run { store.skipTask(t, day, true) } }.tint(.gray)
-        case "focus":
-            Button(L("Фокус", "Focus"), systemImage: "scope") { router.sheet = .focus(t.id) }.tint(.indigo)
-        case "edit":
-            Button(L("Изменить", "Edit"), systemImage: "pencil") { editing = t }.tint(.accent)
-        case "delete":
-            Button(L("Удалить", "Delete"), systemImage: "trash") { remove(t) }.tint(.bad)
-        default: EmptyView()
-        }
-    }
-
-    private func remove(_ t: TaskItem) { if t.repeats { removing = t } else { Motion.run { store.deleteTask(t) } } }
 
     private func reorder(_ all: [TaskSection], _ section: TaskSection, _ from: IndexSet, _ to: Int) {
         var items = section.items.map(\.id)
@@ -287,6 +249,69 @@ struct TaskDayView: View {
         .background(Color.good.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .transition(Motion.pop)
     }
+}
+
+/// A task in the list of a day with its swipes and its menu. It is a view of its own, because every
+/// part written right into the list makes the type of the whole list longer, and iOS needs seconds
+/// to put such a type together when the tab opens.
+private struct DayTask: View {
+    var task: TaskItem
+    var day: Day
+    var selecting: Bool
+    @Binding var picked: Set<String>
+    @Binding var editing: TaskItem?
+    @Binding var removing: TaskItem?
+    @Environment(Store.self) private var store
+    @Environment(Prefs.self) private var prefs
+
+    private struct Swipe: Identifiable {
+        var id: String
+        var title: String
+        var icon: String
+        var color: Color
+        var run: () -> Void
+    }
+
+    var body: some View {
+        TaskRow(task: task, day: day, selecting: selecting, picked: selecting && picked.contains(task.id), open: tap)
+            .swipeActions(edge: .leading, allowsFullSwipe: true) { buttons([prefs.swipeRight]) }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) { buttons([prefs.swipeLeft] + ["edit", "delete"].filter { $0 != prefs.swipeLeft }) }
+            .contextMenu { TaskMenu(task: task, day: day, edit: { editing = task }, remove: remove) }
+    }
+
+    private func buttons(_ kinds: [String]) -> some View {
+        ForEach(selecting ? [] : kinds.compactMap(swipe)) { s in
+            Button(s.title, systemImage: s.icon, action: s.run).tint(s.color)
+        }
+    }
+
+    private func swipe(_ kind: String) -> Swipe? {
+        let later = day > store.today
+        switch kind {
+        case "done" where task.kind == .manual:
+            let done = store.book.isDone(task, day)
+            return Swipe(id: kind, title: done ? L("Снять", "Undo") : L("Готово", "Done"), icon: done ? "arrow.uturn.backward" : "checkmark", color: .good) { Motion.run { store.toggleTask(task, day) } }
+        case "tomorrow":
+            return Swipe(id: kind, title: later ? L("Сегодня", "Today") : L("Завтра", "Tomorrow"), icon: "arrow.right", color: .warn) { Motion.run { store.moveTask(task, from: day, to: later ? store.today : store.today + 1) } }
+        case "skip":
+            return Swipe(id: kind, title: L("Пропуск", "Skip"), icon: "forward.fill", color: .gray) { Motion.run { store.skipTask(task, day, true) } }
+        case "focus":
+            return Swipe(id: kind, title: L("Фокус", "Focus"), icon: "scope", color: .indigo) { Router.shared.sheet = .focus(task.id) }
+        case "edit":
+            return Swipe(id: kind, title: L("Изменить", "Edit"), icon: "pencil", color: .accent) { editing = task }
+        case "delete":
+            return Swipe(id: kind, title: L("Удалить", "Delete"), icon: "trash", color: .bad, run: remove)
+        default: return nil
+        }
+    }
+
+    private func tap() {
+        guard selecting else { Router.shared.sheet = .task(task.id, day); return }
+        Haptic.select()
+        Motion.run(Motion.snappy) { if picked.remove(task.id) == nil { picked.insert(task.id) } }
+    }
+
+    private func remove() { if task.repeats { removing = task } else { Motion.run { store.deleteTask(task) } } }
 }
 
 private struct DayHeader: View {
