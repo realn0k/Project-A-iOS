@@ -33,6 +33,10 @@ on:
         description: Устройство в симуляторе
         type: string
         default: iPhone 13
+      fast:
+        description: С оптимизацией, как в выпуске
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}-${{ github.event_name == 'push' && 'push' || github.run_id }}
@@ -94,15 +98,16 @@ jobs:
     name: "Экраны: ${{ matrix.part }}"
     if: inputs.screens
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks testTimers", "testSync testCards testWidgets"]') }}
+        part: ${{ fromJSON(inputs.only != '' && format('["{0}"]', inputs.only) || '["testTour testWorkout", "testDaily", "testSheets testLight testWelcome", "testSettings testEnglish", "testTasks testLinks testTimers", "testSync testCards testWidgets"]') }}
     env:
       ONLY: ${{ matrix.part }}
       IOS: ${{ inputs.ios }}
       DEVICE: ${{ inputs.device }}
+      FAST: ${{ inputs.fast }}
     steps:
       - uses: actions/checkout@v4
       - run: bash tools/xcode.sh

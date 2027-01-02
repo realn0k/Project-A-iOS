@@ -227,6 +227,61 @@ final class ScreensTests: XCTestCase {
         shot("welcome", wait: 2_500_000)
     }
 
+    // MARK: Every day
+
+    /// A while of ordinary use, then the app is closed and opened again with what it has saved.
+    func testDaily() {
+        launch()
+        for round in 1...2 {
+            tab("tasks")
+            mark("still on tasks")
+            shot("tasks-\(round)", wait: 5_000_000)
+            scroll(2)
+            app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            let strip = dayButton("Среда,")
+            XCTAssertNotNil(strip, "no days above the tasks")
+            mark("other weeks")
+            strip?.swipeLeft()
+            usleep(900_000)
+            dayButton("Вторник,")?.tap()
+            shot("week-\(round)", wait: 2_500_000)
+            for s in ["plan", "lists", "stats", "day"] { segment(s); usleep(900_000) }
+            for t in ["training", "food", "supps", "progress", "today"] { tab(t); usleep(900_000) }
+            tab("tasks")
+            mark("still with all tabs open")
+            usleep(5_000_000)
+            XCUIDevice.shared.press(.home)
+            usleep(1_500_000)
+            app.activate()
+            XCTAssertTrue(app.buttons["tab.today"].waitForExistence(timeout: 10), "the app did not come back")
+        }
+        XCTAssertEqual(app.state, .runningForeground, "the app is gone")
+        for name in ["today", "tasks", "code"] {
+            app.terminate()
+            mark("open again: " + name)
+            var args = ["-trace", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU", "-startTab.v2", name == "today" ? "today" : "tasks"]
+            // The code is 2580.
+            if name == "code" { args += ["-pin.on", "1", "-pin.hash", "b140fa780e38ae14c756e2970be60b743239ae97604e4a9ff8b6a6ad48c38ee0"] }
+            app.launchArguments = args
+            app.launch()
+            if name == "code" {
+                XCTAssertTrue(app.buttons["2"].firstMatch.waitForExistence(timeout: 10), "no place for the code")
+                usleep(1_000_000)
+                for n in ["2", "5", "8", "0"] { app.buttons[n].firstMatch.tap(); usleep(250_000) }
+            }
+            let ask = home.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Don")).firstMatch
+            if ask.exists { ask.tap() }
+            XCTAssertTrue(app.buttons["tab.today"].waitForExistence(timeout: 20), "the app did not open: \(name)")
+            shot("again-" + name, wait: 5_000_000)
+            XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(name)")
+        }
+    }
+
+    private func dayButton(_ start: String) -> XCUIElement? {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).allElementsBoundByIndex.first { $0.isHittable }
+    }
+
     // MARK: Actions
 
     /// Adds tasks by a phrase, opens one and ticks it.

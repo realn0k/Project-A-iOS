@@ -8,8 +8,9 @@ enum Demo {
     nonisolated static func has(_ name: String) -> Bool { CommandLine.arguments.contains("-" + name) }
 
     static func start() {
+        // `-trace` alone keeps the data of the start before.
+        if has("demo") || has("trace") { Trace.start() }
         guard has("demo") else { return }
-        Trace.start()
         let prefs = Prefs.shared
         prefs.welcomed = !has("welcome")
         prefs.version = AppInfo.version
