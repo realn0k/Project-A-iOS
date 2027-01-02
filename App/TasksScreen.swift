@@ -342,7 +342,7 @@ private struct DayHeader: View {
             Button {
                 Haptic.select()
                 Motion.run { selecting.toggle(); picked = [] }
-            } label: { Image(systemName: selecting ? "xmark" : "checkmark.circle.badge.plus").font(.subheadline.weight(.bold)).contentTransition(.symbolEffect(.replace)).frame(width: 36, height: 36).background(Color.raised, in: Circle()) }
+            } label: { Image(systemName: selecting ? "xmark" : "checklist").font(.subheadline.weight(.bold)).contentTransition(.symbolEffect(.replace)).frame(width: 36, height: 36).background(Color.raised, in: Circle()) }
                 .buttonStyle(.press)
                 .accessibilityLabel(L("Выбрать несколько", "Select several"))
             if p.total > 0 {

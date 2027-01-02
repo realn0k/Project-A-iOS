@@ -288,6 +288,58 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    /// Old, damaged and unusual data: every screen has to open, also at the next start.
+    func testWild() {
+        launch("wild")
+        for round in ["first", "again"] {
+            if round == "again" {
+                // What was changed above is saved when the app leaves the screen.
+                XCUIDevice.shared.press(.home)
+                usleep(1_500_000)
+                app.terminate()
+                mark("open again")
+                app.launchArguments = ["-trace", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+                app.launch()
+            }
+            XCTAssertTrue(app.buttons["tab.today"].waitForExistence(timeout: 20), "the app did not open: \(round)")
+            look("today")
+            tab("tasks")
+            look("tasks")
+            for s in ["plan", "lists", "stats"] { segment(s); look("tasks-" + s) }
+            tab("training")
+            look("training")
+            for s in ["calendar", "programs", "library"] { segment(s); look("training-" + s) }
+            for t in ["food", "supps", "progress"] { tab(t); look(t) }
+        }
+        for name in ["new", "templates", "journal", "meditation", "focus", "review", "eat", "weight", "measures", "awards", "settings"] {
+            link(name)
+            covered(name)
+            shot("sheet-" + name)
+            XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(name)")
+        }
+        link("tasks")
+        for title in ["Старая привычка", "Пункты", "Кружок", "Очень длинное"] {
+            tab("tasks")
+            segment("day")
+            guard reach(text(title)) else { XCTFail("no task \(title)"); continue }
+            text(title).tap()
+            covered(title)
+            shot("task", wait: 1_500_000)
+            scroll(2)
+            shot("task-2")
+            link("tasks")
+            XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(title)")
+        }
+    }
+
+    /// A screen from its top to its end.
+    private func look(_ name: String) {
+        shot(name, wait: 1_500_000)
+        scroll(3)
+        shot(name + "-end")
+        XCTAssertEqual(app.state, .runningForeground, "the app closed itself: \(name)")
+    }
+
     /// The middle of a day in the week on the screen. Asking a day of another week whether it can be
     /// tapped stops the test.
     private func dayButton(_ start: String) -> XCUICoordinate? {

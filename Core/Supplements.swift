@@ -74,9 +74,9 @@ struct Supplement: Hashable, Identifiable {
         if let v = map["days"], ["all", "training", "rest", "custom"].contains(v) { s.days = v }
         if let v = map["mask"].flatMap({ Int($0) }), v & 127 != 0 { s.mask = v & 127 }
         if let v = map["start"].flatMap(Day.init(key:)) { s.start = v }
-        s.courseWeeks = max(0, map["course"].flatMap { Int($0) } ?? 0)
-        s.breakWeeks = max(0, map["break"].flatMap { Int($0) } ?? 0)
-        s.loadDays = max(0, map["loadDays"].flatMap { Int($0) } ?? 0)
+        s.courseWeeks = (map["course"].flatMap { Int($0) } ?? 0).within(0...5000)
+        s.breakWeeks = (map["break"].flatMap { Int($0) } ?? 0).within(0...5000)
+        s.loadDays = (map["loadDays"].flatMap { Int($0) } ?? 0).within(0...5000)
         s.loadDose = max(0, map["loadDose"].flatMap(Fmt.double) ?? 0)
         s.loadTimes = min(6, max(0, map["loadTimes"].flatMap { Int($0) } ?? 0))
         s.remind = map["remind"] != "0"

@@ -25,7 +25,7 @@ enum VisitStats {
 
     /// Weeks in a row with at least `perWeek` visits. The current week counts only when it is done.
     static func weekStreak(_ visits: Set<Day>, perWeek: Int, today: Day) -> (current: Int, best: Int) {
-        guard let first = visits.min(), perWeek > 0 else { return (0, 0) }
+        guard let first = visits.min().map({ max($0, today - 7320) }), perWeek > 0 else { return (0, 0) }
         var week = first.weekStart, run = 0, best = 0
         while week <= today {
             let n = count(visits, from: week, to: week + 6)

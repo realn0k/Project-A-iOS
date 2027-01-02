@@ -283,13 +283,13 @@ struct FoodItem: Hashable, Identifiable, Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
-        let v = try c.decode([Double].self, forKey: .values)
+        let v = try c.decode([Double].self, forKey: .values).map { $0.within(0...1_000_000) }
         values = v + Array(repeating: 0, count: max(0, 7 - v.count))
-        serving = try c.decodeIfPresent(Double.self, forKey: .serving) ?? 100
+        serving = (try c.decodeIfPresent(Double.self, forKey: .serving) ?? 100).within(0...1_000_000)
         servingName = try c.decodeIfPresent(String.self, forKey: .servingName) ?? ""
         barcode = try c.decodeIfPresent(String.self, forKey: .barcode)
         favorite = try c.decodeIfPresent(Bool.self, forKey: .favorite) ?? false
-        used = try c.decodeIfPresent(Int.self, forKey: .used) ?? 0
+        used = (try c.decodeIfPresent(Int.self, forKey: .used) ?? 0).within(0...1_000_000)
         custom = try c.decodeIfPresent(Bool.self, forKey: .custom) ?? false
     }
 

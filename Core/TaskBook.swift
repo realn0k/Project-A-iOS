@@ -158,9 +158,14 @@ struct TaskBook {
         (0..<7).filter { isDone(item, week.weekStart + $0) }.count
     }
 
+    /// Nothing is counted further back than twenty years: a wrong date in a file must not mean two
+    /// thousand years of counting.
+    private static let longest = 7320
+
     /// Current and best streak. For weekly quotas the unit is a week, otherwise a planned day.
     func streak(_ id: String, today: Day) -> (current: Int, best: Int) {
-        guard let first = firstDay(id), let item = latest(id) else { return (0, 0) }
+        guard let born = firstDay(id), let item = latest(id) else { return (0, 0) }
+        let first = max(born, today - TaskBook.longest)
         var run = 0, best = 0
         if item.rule.kind == .quota {
             var week = first.weekStart
@@ -185,7 +190,8 @@ struct TaskBook {
 
     /// The same current streak, counted back from today: a long history costs nothing.
     func currentStreak(_ id: String, today: Day) -> Int {
-        guard let first = firstDay(id), let item = latest(id) else { return 0 }
+        guard let born = firstDay(id), let item = latest(id) else { return 0 }
+        let first = max(born, today - TaskBook.longest)
         var run = 0
         if item.rule.kind == .quota {
             var week = today.weekStart
@@ -210,7 +216,7 @@ struct TaskBook {
     /// Done and planned days between two dates, today counted only when done.
     func totals(_ id: String, from: Day, to: Day, today: Day) -> (done: Int, due: Int) {
         var done = 0, due = 0
-        var day = max(from, firstDay(id) ?? from)
+        var day = max(from, firstDay(id) ?? from, today - TaskBook.longest)
         while day <= min(to, today) {
             switch status(id, day) {
             case .done: done += 1; due += 1
@@ -667,14 +673,14 @@ struct BaseTask: Equatable {
         t.note = e.note ?? ""
         t.list = e.list
         t.tags = e.tags ?? []
-        t.length = e.length
-        t.goal = max(1, e.goal ?? 1)
+        t.length = e.length.map { $0.within(0...10_080) }
+        t.goal = (e.goal ?? 1).within(1...100_000)
         t.unit = e.unit ?? ""
         t.subtasks = e.subtasks ?? []
-        t.alerts = e.alerts ?? [0]
-        t.nag = e.nag ?? 0
+        t.alerts = (e.alerts ?? [0]).map { $0.within(-1440...525_600) }
+        t.nag = (e.nag ?? 0).within(0...1440)
         t.carry = e.carry ?? true
-        t.carried = e.carried ?? 0
+        t.carried = (e.carried ?? 0).within(0...100_000)
         return t
     }
 }
@@ -701,12 +707,12 @@ struct TaskTemplate: Codable {
         t.note = extra.note ?? ""
         t.list = extra.list
         t.tags = extra.tags ?? []
-        t.length = extra.length
-        t.goal = max(1, extra.goal ?? 1)
+        t.length = extra.length.map { $0.within(0...10_080) }
+        t.goal = (extra.goal ?? 1).within(1...100_000)
         t.unit = extra.unit ?? ""
         t.subtasks = extra.subtasks ?? []
-        t.alerts = extra.alerts ?? [0]
-        t.nag = extra.nag ?? 0
+        t.alerts = (extra.alerts ?? [0]).map { $0.within(-1440...525_600) }
+        t.nag = (extra.nag ?? 0).within(0...1440)
         t.carry = extra.carry ?? true
         return t
     }

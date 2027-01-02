@@ -30,12 +30,92 @@ enum Demo {
         store.markSent()
         Theme.shared.apply(profile: store.profile)
         guard !has("empty") else { return }
+        guard !has("wild") else { return wild(store) }
         profile(store)
         workouts(store)
         food(store)
         tasks(store)
         // The workout test needs something to train, whatever the day.
         if has("train"), store.planned(store.today).isRest { store.swapDay(store.today, to: store.active?.trainingDays.first?.index) }
+        store.outside()
+    }
+
+    /// What old versions, the computer and files edited by hand can leave behind. Written as files
+    /// and read like at a normal start: nothing of it may stop the app.
+    private static func wild(_ store: Store) {
+        let today = store.today, disk = store.disk
+        func b(_ text: String) -> String { Data(text.utf8).base64EncodedString() }
+        func day(_ n: Int) -> String { (today + n).key }
+        let long = String(repeating: "Очень длинное название без конца ", count: 15)
+
+        var daily: [String] = [], plus: [String] = []
+        /// A row as version 1 wrote it, and for some tasks the one of version 2 next to it.
+        func task(_ id: String, _ from: Int, _ title: String, mask: Int = 127, until: Int? = nil, time: String = "-", icon: Int = 0, kind: Int = 0, more: ((inout TaskItem) -> Void)? = nil) {
+            daily.append("T.\(id).\(day(from))\t10\t\(mask)|\(until.map(day) ?? "-")|\(time)|\(icon)|\(icon)|\(kind)|\(b(title))|\(icon % 2)")
+            guard let more else { return }
+            var t = TaskItem(title: title, on: today + from, rule: .daily)
+            more(&t)
+            plus.append("X.\(id).\(day(from))\t10\t\(Json.encode(TaskExtra(t)))")
+        }
+        task("v1a", -500, "Старая привычка", time: "07:30", icon: 3)
+        task("v1b", -40, "По будням", mask: 31, time: "23:59", icon: 99)
+        task("v1c", 0, "Разовая", until: 0)
+        task("v1d", -5, "Забытая", until: -5, time: "00:00")
+        task("v1e", -30, "Дневник", kind: 1)
+        task("v1f", -30, "Медитация", kind: 2)
+        task("v1g", -9, "", time: "25:99", icon: -4)
+        task("old", -3650, "Десять лет назад", mask: 1)
+        daily.append("T.far.0001-01-01\t10\t127|-|12:00|1|1|0|\(b("Две тысячи лет"))|0")
+        daily.append("T.end.\(day(-60))\t10\t127|-|-|1|1|0|\(b("Закончилась"))|0")
+        daily.append("T.end.\(day(-20))\t11\t-")
+        task("w1", -20, long, time: "22:30") { $0.length = 9999; $0.goal = 99_999; $0.icon = "👨‍👩‍👧‍👦"; $0.note = long; $0.alerts = [0, 1440, -5, 525_600]; $0.nag = 1 }
+        task("w2", -20, "Кружок") { $0.icon = "img:missing.jpg"; $0.color = "red"; $0.list = "gone"; $0.tags = ["", "метка", "метка", long] }
+        task("w3", -20, "Пункты") { $0.icon = ""; $0.color = ""; $0.subtasks = [Subtask(id: "x", title: "Первый"), Subtask(id: "x", title: "Тот же номер"), Subtask(id: "", title: "")] }
+        task("w4", -20, "Три раза в неделю") { $0.rule = RepeatRule(.quota, n: 30); $0.icon = "sf:not.a.symbol" }
+        task("w5", -20, "Раз в сто дней") { $0.rule = RepeatRule(.days, n: 100_000); $0.icon = "img:%%%" }
+        task("w6", -33, "31 число") { $0.rule = RepeatRule(.month, n: 1); $0.time = 1439; $0.length = 600 }
+        task("w7", 3, "Ещё не началась") { $0.rule = RepeatRule(.week, n: 2, mask: 0) }
+        for back in 0..<40 {
+            let d = day(-back)
+            daily.append("D.\(d).v1a\t20\t\(back % 5 == 0 ? 0 : 1)")
+            if back % 3 == 0 { daily.append("M.\(d).\(back)\t20\t\(back * 3000)") }
+            plus.append("R.\(d)\t20\t{\"m\":\(back % 9 - 1),\"e\":99}")
+            let at = back % 2 == 0 ? "-5" : "99999999999999"
+            plus.append("S.\(d).w1\t20\t{\"c\":\(back * 7000),\"f\":\(back * 9000),\"t\":\(at)}")
+        }
+        daily += ["J.\(day(-1))\t20\t\(b(long))", "J.\(day(0))\t20\t###", "broken", "", "\t\t\t", "D..\t1\t1", "T.x\t1\t1"]
+        plus += ["L.l1\t10\t{\"i\":\"l1\",\"n\":\"\",\"g\":\"\",\"c\":\"\",\"o\":0}", "L.l2\t10\t{\"i\":\"l2\",\"n\":\"\(long)\",\"g\":\"🏠\",\"c\":\"#12\",\"o\":-1e300}", "L.l3\t10\t{}"]
+        plus += ["O.v1a\t10\t1e300", "O.w1\t10\tx", "P.p1\t10\t{}", "X.v1b.\(day(-40))\t10\t{\"icon\":1}"]
+
+        var food: [String] = []
+        for back in 0..<12 {
+            let time = ["", "8:00", "99:99"][back % 3], name = back % 2 == 0 ? "" : long
+            food.append("\(day(-back))\tsame\t\(time)\t\(name)\t999999999999\t-5\t1e9\tx\t\t0.0001\t100000")
+        }
+        let picture = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        var files: [String: [String]] = ["daily.txt": daily, "tasks_plus.txt": plus, "food.txt": food]
+        files["profile.txt"] = ["track=-", "height=0", "weight=0", "age=x", "sex=", "goal=?", "goal.kcal=-1", "goal.water=0", "activeProgram=77", "theme=?", "theme.accent=zzz",
+                                "workoutTime=99:99", "remindNutrTimes=,,;", "remindNutrKeys=-", "proteinPerKg=-3", "customPerKg=1", "bar=0"]
+        files["weight.txt"] = ["\(day(-9))\t0", "\(day(-8))\t0.1", "\(day(-2))\t99999", "\(day(5))\t70", "x\ty"]
+        files["measures.txt"] = ["\(day(-5))\twaist\t0", "\(day(-4))\twaist\t-80", "\(day(-4))\tnose\t12"]
+        files["visits.txt"] = ["0001-01-01", day(-1), day(-1), day(0), day(40), "2026-02-30"]
+        files["programs.txt"] = ["P\tmine\t", "D\t0\t\t", "E\t0\tgone\t0\t\t", "E\t0\tmy_1\t99\t0\t", "E\t0\tmy_1\t3\tдо отказа\t", "E\t0\tmy_2\t3\t30–45 с\t", "D\t1\tОтдых", "P\tmine\tВторая с тем же номером", "P\tempty\tБез дней"]
+        files["custom_exercises.txt"] = ["my_1\tСвоё с картинкой\tГрудь\tГрудные\tТрицепс\t0\tbase\tГантели\tЗачем\tРаз|Два\timg:\(picture)\t2",
+                                         "my_2\tСвоё с эмодзи\tНет такой\t\t\t9\t?\t\t\t\t🏋️‍♂️\t99", "my_3\t\t\t\t\t\t\t\t\t\timg:???\t", "short"]
+        files["workouts.txt"] = ["\(day(0))\t0\tmy_1:99,gone:0\tgone,gone\tmy_2", "\(day(-1))\t-2\t\t\t", "\(day(-2))\t6\tmy_2:-4\t\t"]
+        files["sets.txt"] = ["\(day(0))\tmy_1\t[{\"i\":\"a\",\"w\":0,\"r\":0,\"d\":true},{\"i\":\"a\",\"w\":1e9,\"r\":99999,\"d\":true,\"t\":1e15},{\"i\":\"c\",\"k\":\"?\"}]",
+                             "\(day(-1))\tgone\t[{\"i\":\"a\",\"w\":50,\"r\":5,\"d\":true}]", "\(day(-1))\tmy_2\t[]"]
+        files["sessions.txt"] = ["\(day(0))\t{\"s\":5,\"f\":99,\"o\":[\"gone\",\"my_1\",\"my_1\"],\"g\":[[],[\"my_1\"],[\"gone\",\"my_2\"]]}", "\(day(-1))\t{\"s\":1e300,\"e\":-1,\"f\":-3}"]
+        files["strength.txt"] = ["same\tmy_1\t\(day(-3))\tW\t0\t0", "same\tmy_1\t\(day(-2))\tM\t100000\t1", "same\tgone\t\(day(3))\tW\t50\t99999"]
+        files["foods.txt"] = ["{\"i\":\"a\",\"n\":\"\",\"v\":[]}", "{\"i\":\"a\",\"n\":\"Каша\",\"v\":[1e300,-1],\"s\":0}", "{}"]
+        files["supplements.txt"] = ["id=a\tname=Креатин\tdose=0\ttimes=,,\tdays=?\tmask=0\tstart=0001-01-01\tcourse=1\tbreak=99999\tloadDays=99999\tloadDose=5\tloadTimes=99\ticon=\tcolor=",
+                                    "id=a\tname=Тот же номер\ttimes=08:00,08:00,08:00", "id=b\tname=\(long)\tcourse=-3\tstart=\(day(30))\tnutr=1e9,,x\tmode=day\ticon=img:missing.png"]
+        files["supp_log.txt"] = ["\(day(0))\ta\t99", "\(day(0))\tgone\t0", "\(day(-1))\ta\t-1"]
+        files["supp_stock.txt"] = ["a\t-5", "gone\t1e9"]
+        for (name, lines) in files { disk.write(name, lines) }
+        disk.finish()
+        store.load()
+        store.newDay()
         store.outside()
     }
 

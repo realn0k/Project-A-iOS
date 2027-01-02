@@ -22,6 +22,8 @@ since = {name: releases.get(year, (99, 0)) for name, year in data["symbols"].ite
 word = r"[a-z0-9]+(?:\.[a-z0-9]+)*"
 # In these places the text can only be the name of a symbol.
 named = re.compile(r'(?:systemImage|systemName|systemImageName|icon)\s*:\s*"(' + word + r')"|sf:(' + word + r")")
+# "systemName: on ? "a" : "b"": both are names.
+either = re.compile(r'(?:systemImage|systemName|systemImageName)\s*:[^,"]*\?\s*"(' + word + r')"\s*:\s*"(' + word + r')"')
 quoted = re.compile(r'"(' + word + r')"')
 
 bad, others = 0, set()
@@ -30,7 +32,7 @@ files += [p for p in sorted(glob.glob("Resources/*.txt")) if not p.endswith("ico
 for path in files:
     with open(path, encoding="utf-8") as f:
         for number, line in enumerate(f, 1):
-            sure = {a or b for a, b in named.findall(line)}
+            sure = {a or b for a, b in named.findall(line)} | {n for pair in either.findall(line) for n in pair}
             # Any other text that happens to be a symbol is one as well.
             words = set(quoted.findall(line))
             maybe = {t for t in words if t in since}

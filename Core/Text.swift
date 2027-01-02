@@ -11,7 +11,7 @@ func L(_ ru: String, _ en: String) -> String { Lang.english ? en : ru }
 
 /// "1 задача", "2 задачи", "5 задач".
 func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
-    let a = abs(n) % 100, b = a % 10
+    let a = Int(n.magnitude % 100), b = a % 10
     if a > 10 && a < 20 { return many }
     if b == 1 { return one }
     return (2...4).contains(b) ? few : many
@@ -151,6 +151,12 @@ enum Names {
         default: return (0..<7).filter { mask >> $0 & 1 == 1 }.map { weekdaysShort[$0] }.joined(separator: ", ")
         }
     }
+}
+
+extension Comparable {
+    /// Keeps a number from a file inside sensible limits. Counting on with a huge one stops the app,
+    /// and then it stops at every start.
+    func within(_ limits: ClosedRange<Self>) -> Self { min(max(self, limits.lowerBound), limits.upperBound) }
 }
 
 /// Helpers for the tab-separated files.

@@ -18,6 +18,8 @@ struct RepeatRule: Hashable, Codable {
         self.mask = mask & 127
     }
 
+    enum CodingKeys: String, CodingKey { case kind, n, mask }
+
     static let once = RepeatRule(.once)
     static let daily = RepeatRule(.week)
 
@@ -65,6 +67,13 @@ struct RepeatRule: Hashable, Codable {
         case .quota:
             return L("\(n) \(plural(n, "раз", "раза", "раз")) в неделю", n == 1 ? "once a week" : "\(n) times a week")
         }
+    }
+}
+
+extension RepeatRule {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try c.decode(Kind.self, forKey: .kind), n: (try c.decode(Int.self, forKey: .n)).within(1...10_000), mask: try c.decode(Int.self, forKey: .mask))
     }
 }
 
@@ -176,11 +185,11 @@ struct TaskState: Codable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 0
+        count = (try c.decodeIfPresent(Int.self, forKey: .count) ?? 0).within(0...1_000_000)
         subs = try c.decodeIfPresent([String].self, forKey: .subs) ?? []
         skip = try c.decodeIfPresent(Bool.self, forKey: .skip) ?? false
-        focus = try c.decodeIfPresent(Int.self, forKey: .focus) ?? 0
-        at = try c.decodeIfPresent(Double.self, forKey: .at)
+        focus = (try c.decodeIfPresent(Int.self, forKey: .focus) ?? 0).within(0...86_400)
+        at = try c.decodeIfPresent(Double.self, forKey: .at).map { $0.within(0...1e11) }
     }
 }
 
@@ -206,8 +215,8 @@ struct DayMood: Codable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        mood = try c.decodeIfPresent(Int.self, forKey: .mood) ?? 0
-        energy = try c.decodeIfPresent(Int.self, forKey: .energy) ?? 0
+        mood = (try c.decodeIfPresent(Int.self, forKey: .mood) ?? 0).within(0...5)
+        energy = (try c.decodeIfPresent(Int.self, forKey: .energy) ?? 0).within(0...5)
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
 }

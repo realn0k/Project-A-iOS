@@ -99,7 +99,7 @@ struct TrainingProgram: Hashable, Identifiable {
                 out[out.count - 1].days[i] = day
             case "E" where p.count >= 5:
                 guard !out.isEmpty, let i = Int(p[1]), (0..<7).contains(i), !p[2].isEmpty else { continue }
-                let e = PlanExercise(exId: p[2], sets: max(1, Int(p[3]) ?? 3), reps: p[4], note: p.count > 5 ? p[5] : "")
+                let e = PlanExercise(exId: p[2], sets: (Int(p[3]) ?? 3).within(1...100), reps: p[4], note: p.count > 5 ? p[5] : "")
                 out[out.count - 1].days[i].exercises.append(e)
             default: continue
             }
@@ -208,7 +208,7 @@ struct WorkoutLog: Hashable {
             if let n = Int(p[1]), (-2...6).contains(n) { log.day = n }
             for pair in p[2].components(separatedBy: ",") {
                 let parts = pair.components(separatedBy: ":")
-                if !parts[0].isEmpty { log.done[parts[0]] = max(1, parts.count > 1 ? Int(parts[1]) ?? 3 : 3) }
+                if !parts[0].isEmpty { log.done[parts[0]] = (parts.count > 1 ? Int(parts[1]) ?? 3 : 3).within(1...100) }
             }
             log.extra = unique(p[3])
             if p.count > 4 { log.removed = unique(p[4]) }
@@ -247,7 +247,7 @@ struct StrengthRecord: Hashable, Identifiable {
         lines.compactMap { line in
             let p = line.components(separatedBy: "\t")
             guard p.count >= 5, let day = Day(key: p[2]), let w = Fmt.double(p[4]) else { return nil }
-            return StrengthRecord(id: p[0], exId: p[1], day: day, isMax: p[3] == "M", weight: w, reps: p.count > 5 ? max(1, Int(p[5]) ?? 1) : 1)
+            return StrengthRecord(id: p[0], exId: p[1], day: day, isMax: p[3] == "M", weight: w, reps: p.count > 5 ? (Int(p[5]) ?? 1).within(1...10_000) : 1)
         }
     }
 
@@ -293,6 +293,19 @@ struct SetEntry: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey { case id = "i", kind = "k", weight = "w", reps = "r", rpe = "e", done = "d", at = "t" }
 }
 
+extension SetEntry {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? Ids.new()
+        kind = (try? c.decodeIfPresent(SetKind.self, forKey: .kind)) ?? .work
+        weight = (try c.decodeIfPresent(Double.self, forKey: .weight) ?? 0).within(0...100_000)
+        reps = (try c.decodeIfPresent(Int.self, forKey: .reps) ?? 0).within(0...100_000)
+        rpe = (try c.decodeIfPresent(Double.self, forKey: .rpe) ?? 0).within(0...10)
+        done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        at = try c.decodeIfPresent(Double.self, forKey: .at).map { $0.within(0...1e11) }
+    }
+}
+
 /// Details of a training session. New in version 2.
 struct SessionInfo: Codable, Hashable {
     var start: Double?
@@ -319,10 +332,10 @@ struct SessionInfo: Codable, Hashable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        start = try c.decodeIfPresent(Double.self, forKey: .start)
-        end = try c.decodeIfPresent(Double.self, forKey: .end)
+        start = try c.decodeIfPresent(Double.self, forKey: .start).map { $0.within(0...1e11) }
+        end = try c.decodeIfPresent(Double.self, forKey: .end).map { $0.within(0...1e11) }
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
-        feel = try c.decodeIfPresent(Int.self, forKey: .feel) ?? 0
+        feel = (try c.decodeIfPresent(Int.self, forKey: .feel) ?? 0).within(0...5)
         supersets = try c.decodeIfPresent([[String]].self, forKey: .supersets) ?? []
         order = try c.decodeIfPresent([String].self, forKey: .order) ?? []
         notes = try c.decodeIfPresent([String: String].self, forKey: .notes) ?? [:]
@@ -352,7 +365,7 @@ enum Strength {
     static func time(_ text: String) -> (value: Int, minutes: Bool)? {
         let t = text.lowercased()
         guard isTime(t), let n = t.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap({ Int($0) }).first else { return nil }
-        return (n, t.contains("мин") || t.contains("min"))
+        return (min(n, 100_000), t.contains("мин") || t.contains("min"))
     }
 
     /// "8–10" → (8, 10), "до отказа" → (0, 0). Times such as "30–45 с" have no rep range.
@@ -362,7 +375,7 @@ enum Strength {
         if t.contains("отказ") || t.contains("failure") { return (0, 0) }
         let nums = t.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap { Int($0) }
         guard let first = nums.first, first > 0, first <= 1000 else { return nil }
-        let second = nums.count > 1 && nums[1] > 0 ? nums[1] : first
+        let second = nums.count > 1 && nums[1] > 0 ? min(nums[1], 1000) : first
         return (min(first, second), max(first, second))
     }
 
@@ -425,9 +438,9 @@ enum Strength {
 
     /// Plates for one side of the bar, and what cannot be loaded with the plates given.
     static func plates(total: Double, bar: Double, available: [Double]) -> (plates: [Double], missing: Double) {
-        var left = (total - bar) / 2, out: [Double] = []
+        var left = (min(total, 2000) - bar) / 2, out: [Double] = []
         guard left > 0 else { return ([], 0) }
-        for p in available.sorted(by: >) where p > 0 {
+        for p in available.sorted(by: >) where p >= 0.1 {
             while left >= p - 0.0001 { out.append(p); left -= p }
         }
         return (out, max(0, (left * 2 * 1000).rounded() / 1000))
