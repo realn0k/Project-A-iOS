@@ -19,4 +19,6 @@ codesign --force --sign - --entitlements Support/Widgets.entitlements --generate
 codesign --force --sign - --entitlements Support/App.entitlements --generate-entitlement-der "$app"
 codesign --verify --deep --strict "$app"
 (cd build && zip -qry "ProjectA-$version-b$build.ipa" Payload)
+# Turns the addresses in a crash report into names.
+(cd build/ProjectA.xcarchive/dSYMs && zip -qry ../../symbols.zip .)
 ls -l build/*.ipa

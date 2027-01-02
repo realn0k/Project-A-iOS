@@ -56,6 +56,7 @@ enum Launch {
     private static var wiped = false
 
     static func start() {
+        Safety.begin()
         #if DEBUG
         Demo.start()
         #endif
@@ -97,6 +98,7 @@ enum Launch {
 
     /// Everything outside the app follows a change at once: iOS may put the app back to sleep right after it.
     static func settle() {
+        Safety.settled()
         Store.shared.flushNow()
         Notifier.shared.replan()
         WidgetBridge.update()
@@ -118,10 +120,15 @@ enum Launch {
             ready = true
             if let url = link { link = nil; Router.shared.open(url) }
         }
-        if let s = shortcut { shortcut = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { run(s) } } else if news && link == nil {
+        if let s = shortcut { shortcut = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { run(s) } } else if news && link == nil && !Safety.calm {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { if Router.shared.sheet == nil { Router.shared.sheet = .news } }
         }
         news = false
+        if Safety.calm {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                Snack.shared.show(L("Прошлые запуски обрывались, открываю в простом виде. Отчёт: Настройки → О приложении", "The last starts failed, so this is a simple one. Report: Settings → About"), icon: "bandage.fill")
+            }
+        }
     }
 
     /// Forgets everything. The app has to be opened again afterwards.
@@ -166,7 +173,7 @@ enum Launch {
             calm?.cancel()
             calm = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(2))
-                if Task.isCancelled { return }
+                if Task.isCancelled || Safety.calm { return }
                 Store.shared.autoBackup()
                 await Store.shared.checkAwards()
             }
@@ -175,6 +182,7 @@ enum Launch {
         case .inactive:
             if lock.enabled { lock.covered = true }
         case .background:
+            Safety.settled()
             calm?.cancel()
             lock.went(background: true)
             schedule()

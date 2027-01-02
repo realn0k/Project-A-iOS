@@ -5,7 +5,7 @@ import UIKit
 /// All animations go through here, so the intensity setting works everywhere. The system switch
 /// "Reduce Motion" turns the big movements off as well.
 enum Motion {
-    static var level: Int { UIAccessibility.isReduceMotionEnabled ? min(1, Prefs.shared.motion) : Prefs.shared.motion }
+    static var level: Int { UIAccessibility.isReduceMotionEnabled || Safety.calm ? min(1, Prefs.shared.motion) : Prefs.shared.motion }
     static var on: Bool { level > 0 }
     static var full: Bool { level == 2 }
 

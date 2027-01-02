@@ -503,6 +503,14 @@ struct AboutPage: View {
                 Text(L("Данные хранятся на этом iPhone. По сети приложение обращается только к твоему компьютеру, к GitHub при проверке обновлений и к Open Food Facts, когда сканируешь штрихкод: туда уходит только его номер.", "Your data stays on this iPhone. The app connects only to your computer, to GitHub when checking for updates, and to Open Food Facts when you scan a barcode: only its number is sent.")).font(.subheadline)
             }
             .rowBackground()
+            if let report = Safety.report {
+                Section {
+                    ShareLink(item: report) { Label(L("Отправить отчёт о сбое", "Share the crash report"), systemImage: "bandage.fill") }
+                } footer: {
+                    Text(L("Приложение закрывалось с ошибкой. В отчёте место в коде и модель iPhone, твоих данных в нём нет.", "The app was closed by an error. The report holds the place in the code and the iPhone model, none of your data."))
+                }
+                .rowBackground()
+            }
             Section {
                 Button(L("Показать приветствие ещё раз", "Show the welcome again"), systemImage: "hand.wave.fill") {
                     Router.shared.clear()

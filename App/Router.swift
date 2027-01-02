@@ -71,7 +71,7 @@ final class Router {
     private init() {
         let p = Prefs.shared
         let first = p.startTab == "last" ? p.lastTab : p.startTab
-        tab = visible.first { $0.rawValue == first } ?? visible.first ?? .today
+        tab = visible.first { $0.rawValue == first && !Safety.calm } ?? visible.first ?? .today
     }
 
     var visible: [TabID] {
